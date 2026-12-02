@@ -44,6 +44,10 @@ final class AdminReturnSubscriber implements EventSubscriberInterface
 
         // Après un enregistrement réussi : retour à la page d'où l'on vient.
         if ($request->isMethod('POST') && $response instanceof RedirectResponse && AdminReturn::isFormRoute($route)) {
+            if ($request->attributes->getBoolean(AdminReturn::KEEP_REDIRECT)) {
+                return;
+            }
+
             $back = $this->adminReturn->read($request);
             $here = parse_url($request->getRequestUri(), \PHP_URL_PATH);
             $target = parse_url($response->getTargetUrl(), \PHP_URL_PATH);

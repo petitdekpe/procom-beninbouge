@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\CouncilAppointment;
 use App\Entity\CouncilMeeting;
 use App\Entity\Document;
 use App\Entity\Enum\ArticleStatus;
@@ -9,6 +10,7 @@ use App\Form\CouncilMeetingAdminType;
 use App\Repository\ArticleRepository;
 use App\Repository\CouncilMeetingRepository;
 use App\Service\DocumentLibrary;
+use App\Service\ImageUploader;
 use App\Service\SeoMetadataGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +36,7 @@ final class CouncilMeetingController extends AbstractController
         private CouncilMeetingRepository $councilRepository,
         private ArticleRepository $articleRepository,
         private DocumentLibrary $documentLibrary,
+        private ImageUploader $imageUploader,
         private SeoMetadataGenerator $seo,
         private EntityManagerInterface $entityManager,
     ) {
@@ -61,6 +64,7 @@ final class CouncilMeetingController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->handleDocuments($council, $form);
+            $this->handleAppointmentPhotos($form);
             $this->applyDefaults($council);
 
             $this->entityManager->persist($council);
@@ -88,6 +92,7 @@ final class CouncilMeetingController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $removed = $this->handleDocuments($council, $form);
+            $this->handleAppointmentPhotos($form);
             $this->applyDefaults($council);
 
             $this->entityManager->flush();
@@ -165,10 +170,43 @@ final class CouncilMeetingController extends AbstractController
     }
 
     /**
+     * Photo de chaque nomination : un fichier téléversé remplace l'actuelle
+     * (recadrée en carré), la case la retire.
+     */
+    private function handleAppointmentPhotos(FormInterface $form): void
+    {
+        foreach ($form->get('appointments') as $row) {
+            $appointment = $row->getData();
+            if (!$appointment instanceof CouncilAppointment) {
+                continue;
+            }
+
+            $file = $row->get('photoFile')->getData();
+            if ($file instanceof UploadedFile) {
+                $appointment->setPhoto($this->imageUploader->uploadAvatar($file));
+            } elseif ($row->get('removePhoto')->getData()) {
+                $appointment->setPhoto(null);
+            }
+        }
+    }
+
+    /**
      * Same "only fill when blank" reasoning as ArticleSaver::applyDefaults().
      */
     private function applyDefaults(CouncilMeeting $council): void
     {
+        // Les nominations gardent l'ordre des lignes du formulaire.
+        $rank = 0;
+        foreach ($council->getAppointments() as $appointment) {
+            $appointment->setSortOrder($rank++);
+        }
+
+        // Les nominations gardent l'ordre des lignes du formulaire.
+        $rank = 0;
+        foreach ($council->getAppointments() as $appointment) {
+            $appointment->setSortOrder($rank++);
+        }
+
         if (!$council->getSlug() && $council->getTitle()) {
             $council->setSlug($this->seo->uniqueSlug(
                 $council->getTitle(),

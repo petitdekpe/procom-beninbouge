@@ -92,9 +92,19 @@ class CouncilMeeting
     #[ORM\OrderBy(['publishedAt' => 'DESC', 'id' => 'DESC'])]
     private Collection $articles;
 
+    /**
+     * Nominations décidées en conseil (nom, poste, bio facultative), dans l'ordre de saisie.
+     *
+     * @var Collection<int, CouncilAppointment>
+     */
+    #[ORM\OneToMany(targetEntity: CouncilAppointment::class, mappedBy: 'councilMeeting', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sortOrder' => 'ASC', 'id' => 'ASC'])]
+    private Collection $appointments;
+
     public function __construct()
     {
         $this->articles = new ArrayCollection();
+        $this->appointments = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
     }
@@ -314,6 +324,31 @@ class CouncilMeeting
     public function getArticles(): Collection
     {
         return $this->articles;
+    }
+
+    /**
+     * @return Collection<int, CouncilAppointment>
+     */
+    public function getAppointments(): Collection
+    {
+        return $this->appointments;
+    }
+
+    public function addAppointment(CouncilAppointment $appointment): static
+    {
+        if (!$this->appointments->contains($appointment)) {
+            $this->appointments->add($appointment);
+            $appointment->setCouncilMeeting($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAppointment(CouncilAppointment $appointment): static
+    {
+        $this->appointments->removeElement($appointment);
+
+        return $this;
     }
 
     /**

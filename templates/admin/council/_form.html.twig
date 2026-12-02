@@ -12,6 +12,10 @@
                     <button type="button" class="bo-stepper-tab">Articles</button>
                     <span class="bo-stepper-sep">›</span>
                 {% endif %}
+                <button type="button" class="bo-stepper-tab">Nominations</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Nominations</button>
+                <span class="bo-stepper-sep">›</span>
                 <button type="button" class="bo-stepper-tab">Présentation</button>
                 <span class="bo-stepper-sep">›</span>
                 <button type="button" class="bo-stepper-tab">Publication</button>
@@ -54,11 +58,15 @@
     </div>
 
     {% if council.id and articles is defined %}
-        <div class="bo-step">
+        <div class="bo-step" data-step="articles">
             {% include 'admin/council/_articles.html.twig' %}
         </div>
-
     {% endif %}
+
+    <div class="bo-step" data-step="nominations">
+        {% include 'admin/council/_appointments.html.twig' %}
+    </div>
+
     <div class="bo-step">
         <div class="bo-form-row">{{ form_row(form.showSummary) }}</div>
         <div class="bo-form-row">{{ form_row(form.summary) }}</div>

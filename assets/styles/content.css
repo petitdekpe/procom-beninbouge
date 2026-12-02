@@ -1052,3 +1052,60 @@ a.bb-page-link:hover {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Nominations d'un conseil : nom, poste, biographie facultative. */
+.bb-appointments {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.bb-appointment {
+    padding: 18px 20px;
+    border: 1px solid var(--bb-line, rgba(0, 0, 0, 0.12));
+    border-radius: 12px;
+    background: var(--bb-surface, transparent);
+}
+
+.bb-appointment-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bb-surface-alt, rgba(0, 0, 0, 0.07));
+    color: var(--bb-ink-muted);
+    font-weight: 800;
+    font-size: 22px;
+}
+
+.bb-appointment-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bb-appointment-name {
+    margin: 0;
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+.bb-appointment-position {
+    margin: 4px 0 0;
+    color: var(--bb-ink-muted);
+    font-weight: 600;
+}
+
+.bb-appointment-bio {
+    margin: 10px 0 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+}

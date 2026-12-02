@@ -171,6 +171,17 @@
         .bo-richtext.bo-richtext-collapsible .ql-editor{min-height:140px;max-height:220px;overflow-y:auto}
         .bo-richtext.bo-richtext-collapsible.is-expanded .ql-editor{max-height:none;min-height:340px}
         .bo-richtext-toggle{margin-top:8px}
+        .bo-appointment{border:1px solid var(--sp-line,#ddd);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+        .bo-appointment-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+        .bo-appointment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+        .bo-appointment-photo{display:flex;align-items:flex-start;gap:14px}
+        .bo-appointment-photo>div{flex:1;min-width:0}
+        .bo-appointment-photo img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}
+        @media (max-width:700px){.bo-appointment-grid{grid-template-columns:minmax(0,1fr)}}
+        .bo-appointment{border:1px solid var(--sp-line,#ddd);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+        .bo-appointment-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+        .bo-appointment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+        @media (max-width:700px){.bo-appointment-grid{grid-template-columns:minmax(0,1fr)}}
         .bo-wizard-footer{display:flex;justify-content:space-between;margin-top:26px;padding:18px 0;border-top:1px solid var(--sp-border);position:sticky;bottom:0;z-index:5;background:#fff}
         .bo-card:has(.bo-wizard){overflow:clip}
         .bo-wizard-head-actions{display:flex;align-items:center;gap:14px;flex:none}
@@ -821,7 +832,9 @@
                         if (tabs[i]) tabs[i].classList.add('has-error');
                     }
                 });
-                show(errorStep >= 0 ? errorStep : 0);
+                // Une adresse en #etape (ex. « #articles ») ouvre directement cette étape.
+                var hashStep = steps.findIndex(function (step) { return step.dataset.step && '#' + step.dataset.step === window.location.hash; });
+                show(errorStep >= 0 ? errorStep : Math.max(hashStep, 0));
 
                 if (form) {
                     // Modifications non enregistrées : le navigateur demande confirmation avant de quitter.

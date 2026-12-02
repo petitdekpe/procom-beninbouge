@@ -19,6 +19,9 @@ final class AdminReturn
 {
     public const COOKIE = 'bo_back';
 
+    /** Attribut de requête posé par un contrôleur dont la redirection est voulue : elle n'est pas remplacée par la page mémorisée. */
+    public const KEEP_REDIRECT = '_bo_keep_redirect';
+
     private const MAX_LENGTH = 1500;
 
     /** Pages d'admin qui sont des formulaires ou des actions : jamais une destination de retour. */

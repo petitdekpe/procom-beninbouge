@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Admin\AdminReturn;
 use App\Entity\Article;
 use App\Entity\CouncilMeeting;
 use App\Entity\Enum\ArticleStatus;
@@ -99,7 +100,7 @@ final class ArticleController extends AbstractController
                 ? 'Article enregistré comme brouillon : il est attribué à un autre auteur et devra être validé par un administrateur avant diffusion.'
                 : 'Article créé.');
 
-            return $this->redirectToRoute('admin_article_index');
+            return $this->redirectAfterSave($request, $article);
         }
 
         return $this->render('admin/article/new.html.twig', [
@@ -129,7 +130,7 @@ final class ArticleController extends AbstractController
                 ? 'Article enregistré comme brouillon : il est attribué à un autre auteur et devra être validé par un administrateur avant diffusion.'
                 : 'Article mis à jour.');
 
-            return $this->redirectToRoute('admin_article_index');
+            return $this->redirectAfterSave($request, $article);
         }
 
         return $this->render('admin/article/edit.html.twig', [
@@ -250,6 +251,23 @@ final class ArticleController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_article_trash');
+    }
+
+    /**
+     * Un article rattaché à un Conseil des ministres ramène à la liste des
+     * articles de ce conseil (si l'on peut le gérer) ; sinon, comportement
+     * habituel : retour à la page précédente de l'admin.
+     */
+    private function redirectAfterSave(Request $request, Article $article): Response
+    {
+        $council = $article->getCouncilMeeting();
+        if (null !== $council && $this->isGranted('council.manage')) {
+            $request->attributes->set(AdminReturn::KEEP_REDIRECT, true);
+
+            return $this->redirect($this->generateUrl('admin_council_edit', ['id' => $council->getId()]).'#articles');
+        }
+
+        return $this->redirectToRoute('admin_article_index');
     }
 
     /**

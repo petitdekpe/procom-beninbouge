@@ -1,0 +1,45 @@
+{# Nominations du conseil (étape « Nominations » du formulaire). Attend : form (avec form.appointments). #}
+{% macro row(entry) %}
+    <div class="bo-appointment" data-collection-row>
+        <div class="bo-appointment-head">
+            <strong>Nomination <span data-collection-number></span></strong>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="collection#remove">Retirer</button>
+        </div>
+        <div class="bo-appointment-grid">
+            <div class="bo-form-row">{{ form_row(entry.name) }}</div>
+            <div class="bo-form-row">{{ form_row(entry.position) }}</div>
+        </div>
+        <div class="bo-form-row">{{ form_row(entry.bio) }}</div>
+        <div class="bo-appointment-photo">
+            {% if entry.vars.data and entry.vars.data.photo %}
+                <img src="{{ entry.vars.data.photo }}" alt="" width="64" height="64">
+            {% endif %}
+            <div>
+                <div class="bo-form-row">{{ form_row(entry.photoFile) }}</div>
+                {% if entry.vars.data and entry.vars.data.photo %}
+                    <div class="bo-form-row">{{ form_row(entry.removePhoto) }}</div>
+                {% else %}
+                    {% do entry.removePhoto.setRendered %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% set appointments = form.appointments %}
+<div class="bo-page-head" style="margin-bottom:8px">
+    <h2 class="bo-page-title" style="font-size:18px">Nominations</h2>
+</div>
+<p class="bo-muted" style="margin:0 0 16px">Les personnes nommées en conseil : nom, poste et, si l'on veut, une courte biographie. Elles s'affichent sur la page publique du conseil, dans l'ordre de cette liste.</p>
+
+{{ form_errors(appointments) }}
+<div data-controller="collection"
+     data-collection-index-value="{{ appointments|length }}"
+     data-collection-prototype-value="{{ _self.row(appointments.vars.prototype)|e('html_attr') }}">
+    <div data-collection-target="items">
+        {% for entry in appointments %}{{ _self.row(entry) }}{% endfor %}
+    </div>
+    <p class="bo-empty" data-collection-target="empty">Aucune nomination pour ce conseil.</p>
+    <button type="button" class="bo-btn bo-btn-accent" data-action="collection#add">+ Ajouter une nomination</button>
+</div>
+{% do appointments.setRendered %}

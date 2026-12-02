@@ -39,7 +39,7 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertMatchesRegularExpression('/_test(_[A-Za-z0-9]+)?$/', (string) $connection->getDatabase(), 'Les tests ne vident qu’une base de test.');
 
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['council_meeting', 'article_document', 'document', 'article', 'recap', 'home_section', 'author', 'user', 'category'] as $table) {
+        foreach (['council_appointment', 'council_meeting', 'article_document', 'document', 'article', 'recap', 'home_section', 'author', 'user', 'category'] as $table) {
             $connection->executeStatement('DELETE FROM `'.$table.'`');
         }
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS=1');
@@ -268,6 +268,88 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertLessThan(strpos($html, 'id="council_meeting_admin_summary"'), strpos($html, 'Articles associés'));
     }
 
+    public function testAdminManagesAppointmentsAndTheyShowOnPublicPage(): void
+    {
+        $council = $this->persistCouncil('-1 day', false);
+        $this->asAdmin();
+
+        $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('data-collection-prototype-value', (string) $this->client->getResponse()->getContent(), 'étape Nominations avec prototype de ligne');
+
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $values = $form->getPhpValues();
+        $values['council_meeting_admin']['appointments'] = [
+            0 => ['name' => 'Awa Koffi', 'position' => 'Directrice générale de l’ANAC', 'bio' => "Ingénieure.
+Ex-conseillère technique."],
+            1 => ['name' => 'Jean Dossou', 'position' => 'Préfet du Zou', 'bio' => ''],
+            2 => ['name' => '', 'position' => ''],
+        ];
+        $files = $form->getPhpFiles();
+        $files['council_meeting_admin']['appointments'][0]['photoFile'] = $this->png();
+        $this->client->request('POST', $form->getUri(), $values, $files);
+        self::assertResponseRedirects();
+
+        $this->em()->clear();
+        $saved = $this->em()->getRepository(CouncilMeeting::class)->find($council->getId());
+        self::assertCount(2, $saved->getAppointments(), 'la ligne vide est ignorée');
+        $photo = $saved->getAppointments()[0]->getPhoto();
+        self::assertNotNull($photo, 'photo téléversée');
+        self::assertNull($saved->getAppointments()[1]->getPhoto(), 'photo facultative');
+        $this->files[] = \dirname(__DIR__).'/public'.$photo;
+        self::assertSame('Awa Koffi', $saved->getAppointments()[0]->getName());
+        self::assertNull($saved->getAppointments()[1]->getBio(), 'biographie facultative');
+
+        $this->client->request('GET', '/conseil-des-ministres/'.$saved->getSlug());
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Directrice générale de l’ANAC', $html);
+        self::assertStringContainsString('Préfet du Zou', $html);
+        self::assertStringContainsString('src="'.$photo.'"', $html, 'photo affichée');
+        self::assertStringContainsString('>JD<', $html, 'initiales à défaut de photo');
+        self::assertLessThan(strpos($html, 'Jean Dossou'), strpos($html, 'Awa Koffi'), 'ordre de saisie');
+        self::assertLessThan(strpos($html, 'Nominations'), strpos($html, 'Articles associés'), 'nominations après les articles');
+
+        // Retrait d'une nomination depuis le formulaire : supprimée en base.
+        $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $values = $form->getPhpValues();
+        $values['council_meeting_admin']['appointments'][0]['removePhoto'] = '1';
+        $this->client->request('POST', $form->getUri(), $values, $form->getPhpFiles());
+        $this->em()->clear();
+        $saved = $this->em()->getRepository(CouncilMeeting::class)->find($council->getId());
+        self::assertNull($saved->getAppointments()[0]->getPhoto(), 'photo retirée par la case');
+
+        $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $values = $form->getPhpValues();
+        unset($values['council_meeting_admin']['appointments'][0]);
+        $this->client->request('POST', $form->getUri(), $values, $form->getPhpFiles());
+        $this->em()->clear();
+        $saved = $this->em()->getRepository(CouncilMeeting::class)->find($council->getId());
+        self::assertCount(1, $saved->getAppointments());
+        self::assertSame('Jean Dossou', $saved->getAppointments()[0]->getName());
+    }
+
+    public function testSavingCouncilArticleReturnsToCouncilArticlesList(): void
+    {
+        $council = $this->persistCouncil('-1 day', false);
+        $article = $this->persistArticle('Article du conseil', ArticleStatus::Draft, $council);
+        $this->asAdmin();
+
+        // Même avec une « page précédente » mémorisée (liste des articles), on revient au conseil.
+        $this->client->request('GET', '/admin/articles');
+        $crawler = $this->client->request('GET', '/admin/articles/'.$article->getId().'/edit');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form());
+        self::assertResponseRedirects('/admin/conseils-des-ministres/'.$council->getId().'/edit#articles');
+
+        // Un article sans conseil garde le comportement habituel.
+        $other = $this->persistArticle('Autre article', ArticleStatus::Draft, null);
+        $crawler = $this->client->request('GET', '/admin/articles/'.$other->getId().'/edit');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form());
+        self::assertResponseRedirects('/admin/articles');
+    }
+
     /** Le HTML entre le premier $from après $offset et le premier $to après lui. */
     private function between(string $html, string $from, string $to, int|false $offset): string
     {
@@ -341,6 +423,16 @@ final class CouncilMeetingTest extends WebTestCase
         $this->files[] = $path;
 
         return new UploadedFile($path, 'compte-rendu.pdf', 'application/pdf', null, true);
+    }
+
+    private function png(): UploadedFile
+    {
+        $path = sys_get_temp_dir().'/portrait-'.bin2hex(random_bytes(4)).'.png';
+        $image = imagecreatetruecolor(40, 60);
+        imagepng($image, $path);
+        $this->files[] = $path;
+
+        return new UploadedFile($path, 'portrait.png', 'image/png', null, true);
     }
 
     private function em(): EntityManagerInterface

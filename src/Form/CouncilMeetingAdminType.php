@@ -2,12 +2,14 @@
 
 namespace App\Form;
 
+use App\Entity\CouncilAppointment;
 use App\Entity\CouncilMeeting;
 use App\Entity\Enum\ArticleStatus;
 use App\Service\DocumentLibrary;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -53,6 +55,18 @@ final class CouncilMeetingAdminType extends AbstractType
                 'help' => 'Le texte de la page du conseil (principales décisions, contexte…). Un extrait s\'affiche sur l\'accueil.',
             ])
         ;
+
+        // Nominations : lignes ajoutées / retirées dans le formulaire (collection_controller.js).
+        $builder->add('appointments', CollectionType::class, [
+            'label' => false,
+            'entry_type' => CouncilAppointmentType::class,
+            'entry_options' => ['label' => false],
+            'allow_add' => true,
+            'allow_delete' => true,
+            'by_reference' => false,
+            'delete_empty' => static fn (?CouncilAppointment $a): bool => null === $a || (null === $a->getName() && null === $a->getPosition()),
+            'error_bubbling' => false,
+        ]);
 
         // Deux documents facultatifs, mêmes règles : un fichier remplace l'actuel
         // (le lien de téléchargement reste le même), la case le retire.

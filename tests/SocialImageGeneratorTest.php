@@ -2,6 +2,8 @@
 
 namespace App\Tests;
 
+use App\Entity\Article;
+use App\Entity\CouncilMeeting;
 use App\Service\SocialImageGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -99,6 +101,29 @@ final class SocialImageGeneratorTest extends TestCase
         self::assertNull($generator->forPath('https://example.com/missing.webp'));
         self::assertNull($generator->forPath('https://example.com/missing.webp'));
         self::assertSame(1, $calls);
+    }
+
+    public function testBundledCouncilCoverGetsAShareImage(): void
+    {
+        $this->filesystem->mkdir($this->publicDir.'/images');
+        $this->filesystem->copy(\dirname(__DIR__).'/public'.CouncilMeeting::DEFAULT_COVER, $this->publicDir.CouncilMeeting::DEFAULT_COVER);
+
+        $path = $this->generator()->forPath(CouncilMeeting::DEFAULT_COVER);
+
+        self::assertNotNull($path);
+        self::assertSame(SocialImageGenerator::WIDTH, getimagesize($this->publicDir.$path)[0]);
+    }
+
+    public function testCouncilArticleFallsBackToDefaultCover(): void
+    {
+        $article = new Article();
+        self::assertNull($article->getDisplayCoverImage());
+
+        $article->setCouncilMeeting(new CouncilMeeting());
+        self::assertSame(CouncilMeeting::DEFAULT_COVER, $article->getDisplayCoverImage());
+
+        $article->setCoverImage('/uploads/images/own.webp');
+        self::assertSame('/uploads/images/own.webp', $article->getDisplayCoverImage());
     }
 
     public function testNonUploadPathsAreIgnored(): void

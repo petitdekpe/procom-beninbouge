@@ -28,6 +28,9 @@ class CouncilMeeting
     /** Durée pendant laquelle un conseil tout juste publié reste en tête d'accueil. */
     public const FRESH_DAYS = 7;
 
+    /** Vignette des conseils et couverture par défaut de leurs articles (fichier dans public/images/). */
+    public const DEFAULT_COVER = '/images/conseil-des-ministres-defaut.jpg';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

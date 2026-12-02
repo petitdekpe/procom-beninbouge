@@ -15,6 +15,7 @@
         ogTitle: council.metaTitle ?: council.title,
         metaDescription: councilDescription,
         canonicalUrl: councilUrl,
+        ogImage: constant('App\\Entity\\CouncilMeeting::DEFAULT_COVER'),
         structuredData: council.structuredData,
     }) }}
     {% if not council.published %}<meta name="robots" content="noindex, nofollow">{% endif %}
@@ -76,31 +77,29 @@
                 </div>
             </header>
 
-            {# ===== DOCUMENTS ===== #}
-            <div class="bb-container">
-                <div class="bb-prose">
-                    {% if council.downloads|length > 0 %}
-                        <section class="bb-docs" aria-labelledby="council-docs-title">
-                            <h2 id="council-docs-title" class="bb-docs-title">Documents à télécharger</h2>
-                            <ul class="bb-docs-list">
-                                {% for download in council.downloads %}
-                                    {% set document = download.document %}
-                                    <li>
-                                        <a href="{{ path('app_document_download', { slug: document.slug }) }}" class="bb-doc" download>
-                                            <span class="bb-doc-ext">{{ document.extension ?: 'DOC' }}</span>
-                                            <span class="bb-doc-name">{{ download.label }}</span>
-                                            {% if document.size is not null %}
-                                                <span class="bb-doc-size">{% if document.size >= 1048576 %}{{ (document.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (document.size / 1024)|round(0, 'ceil') }} Ko{% endif %}</span>
-                                            {% endif %}
-                                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-                                        </a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </section>
-                    {% endif %}
-                </div>
-            </div>
+            {# ===== DOCUMENTS (mis en avant : juste sous le titre) ===== #}
+            {% if council.downloads|length > 0 %}
+                <section class="bb-container bb-council-dl" aria-labelledby="council-docs-title">
+                    <h2 id="council-docs-title" class="bb-council-dl-title">Documents à télécharger</h2>
+                    <ul class="bb-council-dl-list{{ council.downloads|length == 1 ? ' bb-council-dl-list--single' : '' }}">
+                        {% for download in council.downloads %}
+                            {% set document = download.document %}
+                            <li>
+                                <a href="{{ path('app_document_download', { slug: document.slug }) }}" class="bb-council-dl-item" download>
+                                    <span class="bb-council-dl-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+                                    </span>
+                                    <span class="bb-council-dl-text">
+                                        <span class="bb-council-dl-label">{{ download.label }}</span>
+                                        <span class="bb-council-dl-meta">{{ document.extension ?: 'DOC' }}{% if document.size is not null %} · {% if document.size >= 1048576 %}{{ (document.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (document.size / 1024)|round(0, 'ceil') }} Ko{% endif %}{% endif %}</span>
+                                    </span>
+                                    <span class="bb-btn bb-btn--gold bb-council-dl-btn">Télécharger</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
 
             {# ===== ARTICLES ASSOCIÉS ===== #}
             <section class="bb-container bb-section--tight" aria-labelledby="council-articles-title">
@@ -127,9 +126,9 @@
                     <ul class="bb-appointments">
                         {% for appointment in council.appointments %}
                             <li class="bb-appointment">
-                                <span class="bb-appointment-photo" aria-hidden="true">
+                                <span class="bb-appointment-photo{{ appointment.photo ? ' bb-appointment-photo--image' }}" aria-hidden="true">
                                     {%- if appointment.photo -%}
-                                        <img src="{{ appointment.photo }}" alt="" loading="lazy" width="72" height="72">
+                                        <img src="{{ appointment.photo }}" alt="" loading="lazy">
                                     {%- else -%}
                                         {{- appointment.initials -}}
                                     {%- endif -%}

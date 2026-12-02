@@ -11,7 +11,7 @@
         metaDescription: metaDescription,
         canonicalUrl: articleUrl,
         ogType: 'article',
-        ogImage: article.coverImage,
+        ogImage: article.displayCoverImage,
         structuredData: article.structuredData,
     }) }}
     {% if article.status.value != 'published' %}<meta name="robots" content="noindex, nofollow">{% endif %}
@@ -95,10 +95,10 @@
                 </div>
             </header>
 
-            {% if article.coverImage %}
+            {% if article.displayCoverImage %}
                 <figure class="bb-container bb-article-cover">
                     <div class="bb-article-cover-frame">
-                        <img src="{{ article.coverImage }}" alt="" fetchpriority="high">
+                        <img src="{{ article.displayCoverImage }}" alt="" fetchpriority="high">
                     </div>
                 </figure>
             {% endif %}

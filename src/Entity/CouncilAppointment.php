@@ -38,7 +38,7 @@ class CouncilAppointment
     #[Assert\Length(max: 3000)]
     private ?string $bio = null;
 
-    /** Photo facultative (URL d'une image téléversée, recadrée en carré). */
+    /** Photo facultative (URL d'une image téléversée, affichée en entier). */
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $photo = null;
 

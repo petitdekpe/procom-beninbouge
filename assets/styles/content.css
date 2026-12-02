@@ -1021,6 +1021,21 @@ a.bb-page-link:hover {
     color: var(--bb-green-text);
 }
 
+.bb-council-row-thumb {
+    display: block;
+    margin-bottom: 10px;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+.bb-council-row-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .bb-council-row-title {
     font-size: clamp(18px, 1.8vw, 22px);
     font-weight: 800;
@@ -1085,10 +1100,21 @@ a.bb-page-link:hover {
     font-size: 22px;
 }
 
-.bb-appointment-photo img {
+.bb-appointment-photo--image {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    border-radius: 8px;
+    background: transparent;
+}
+
+/* Photo entière : sa proportion d'origine, sans recadrage (hauteur plafonnée). */
+.bb-appointment-photo img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 340px;
+    border-radius: 8px;
 }
 
 .bb-appointment-name {
@@ -1108,4 +1134,106 @@ a.bb-page-link:hover {
     margin: 10px 0 0;
     font-size: 14.5px;
     line-height: 1.55;
+}
+
+/* Documents à télécharger d'un conseil : bandeau mis en avant, juste sous le titre. */
+.bb-council-dl {
+    margin-block: 8px 28px;
+    padding: clamp(18px, 3vw, 28px);
+    border-radius: var(--bb-r-lg, 16px);
+    background: var(--bb-petrol);
+    color: var(--bb-white);
+}
+
+.bb-council-dl-title {
+    margin: 0 0 14px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--bb-green-light, rgba(255, 255, 255, .8));
+}
+
+.bb-council-dl-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bb-council-dl-list--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.bb-council-dl-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 100%;
+    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: var(--bb-r-md);
+    background: rgba(255, 255, 255, .08);
+    color: var(--bb-white);
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.bb-council-dl-item:hover,
+.bb-council-dl-item:focus-visible {
+    background: rgba(255, 255, 255, .15);
+    border-color: var(--bb-gold);
+}
+
+.bb-council-dl-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--bb-gold);
+    color: var(--bb-black);
+}
+
+.bb-council-dl-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.bb-council-dl-label {
+    font-size: clamp(18px, 2vw, 22px);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.bb-council-dl-meta {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    opacity: .75;
+}
+
+.bb-council-dl-btn {
+    flex: none;
+}
+
+@media (max-width: 700px) {
+    .bb-council-dl-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bb-council-dl-item {
+        flex-wrap: wrap;
+    }
+
+    .bb-council-dl-btn {
+        width: 100%;
+        justify-content: center;
+    }
 }

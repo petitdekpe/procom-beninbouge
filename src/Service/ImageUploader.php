@@ -31,6 +31,7 @@ final class ImageUploader
 {
     private const QUALITY = 82;
     private const AVATAR_SIZE = 480;
+    private const PHOTO_MAX_SIDE = 1200;
 
     public function __construct(
         #[Autowire('%kernel.project_dir%/public/uploads/images')]
@@ -88,6 +89,35 @@ final class ImageUploader
         $filename = $this->reserveFilename($file);
         $this->ensureUploadDir();
         $this->writeWebp($square, $this->uploadDir.\DIRECTORY_SEPARATOR.$filename);
+
+        return $this->urlFor($filename);
+    }
+
+    /**
+     * Photo affichée en entier (nominations d'un conseil) : aucun recadrage,
+     * seulement redressée selon l'orientation EXIF et réduite si son grand
+     * côté dépasse PHOTO_MAX_SIDE.
+     */
+    public function uploadPhoto(UploadedFile $file): string
+    {
+        $image = $this->decode($file);
+        imagepalettetotruecolor($image);
+
+        $longSide = max(imagesx($image), imagesy($image));
+        if ($longSide > self::PHOTO_MAX_SIDE) {
+            $ratio = self::PHOTO_MAX_SIDE / $longSide;
+            $scaled = imagecreatetruecolor((int) round(imagesx($image) * $ratio), (int) round(imagesy($image) * $ratio));
+            imagealphablending($scaled, false);
+            imagesavealpha($scaled, true);
+            imagecopyresampled($scaled, $image, 0, 0, 0, 0, imagesx($scaled), imagesy($scaled), imagesx($image), imagesy($image));
+            $image = $scaled;
+        }
+
+        $image = $this->applyExifOrientation($image, $file);
+
+        $filename = $this->reserveFilename($file);
+        $this->ensureUploadDir();
+        $this->writeWebp($image, $this->uploadDir.\DIRECTORY_SEPARATOR.$filename);
 
         return $this->urlFor($filename);
     }

@@ -171,7 +171,7 @@ final class CouncilMeetingController extends AbstractController
 
     /**
      * Photo de chaque nomination : un fichier téléversé remplace l'actuelle
-     * (recadrée en carré), la case la retire.
+     * (entière, sans recadrage), la case la retire.
      */
     private function handleAppointmentPhotos(FormInterface $form): void
     {
@@ -183,7 +183,7 @@ final class CouncilMeetingController extends AbstractController
 
             $file = $row->get('photoFile')->getData();
             if ($file instanceof UploadedFile) {
-                $appointment->setPhoto($this->imageUploader->uploadAvatar($file));
+                $appointment->setPhoto($this->imageUploader->uploadPhoto($file));
             } elseif ($row->get('removePhoto')->getData()) {
                 $appointment->setPhoto(null);
             }

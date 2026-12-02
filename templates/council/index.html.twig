@@ -9,6 +9,7 @@
         ogTitle: 'Conseil des ministres | ' ~ site_settings().siteName,
         metaDescription: 'Les grandes décisions et les comptes rendus des Conseils des ministres du Bénin à télécharger, et les articles de ' ~ site_settings().siteName ~ ' qui les accompagnent.',
         canonicalUrl: councilIndexUrl,
+        ogImage: constant('App\\Entity\\CouncilMeeting::DEFAULT_COVER'),
     }) }}
 {% endblock %}
 
@@ -31,6 +32,7 @@
                     {% for council in councils %}
                         <li class="bb-council-row">
                             <div class="bb-council-row-date">
+                                <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-council-row-thumb" tabindex="-1" aria-hidden="true"><img src="{{ constant('App\\Entity\\CouncilMeeting::DEFAULT_COVER') }}" alt="" width="547" height="365" loading="lazy"></a>
                                 <time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.meetingDate|french_date }}</time>
                             </div>
                             <div class="bb-council-row-body">

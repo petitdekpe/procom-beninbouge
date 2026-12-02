@@ -297,6 +297,7 @@ Ex-conseillère technique."],
         self::assertNotNull($photo, 'photo téléversée');
         self::assertNull($saved->getAppointments()[1]->getPhoto(), 'photo facultative');
         $this->files[] = \dirname(__DIR__).'/public'.$photo;
+        self::assertSame([40, 60], array_slice(getimagesize(\dirname(__DIR__).'/public'.$photo), 0, 2), 'image entière : ni recadrée ni déformée');
         self::assertSame('Awa Koffi', $saved->getAppointments()[0]->getName());
         self::assertNull($saved->getAppointments()[1]->getBio(), 'biographie facultative');
 

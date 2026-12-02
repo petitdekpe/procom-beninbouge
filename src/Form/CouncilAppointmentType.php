@@ -28,7 +28,7 @@ final class CouncilAppointmentType extends AbstractType
             ])
             ->add('photoFile', AvatarFileType::class, [
                 'label' => 'Photo (facultatif)',
-                'help' => 'JPEG, PNG, WebP ou GIF, 5 Mo maximum. Visage centré conseillé : la photo est recadrée en carré.',
+                'help' => 'JPEG, PNG, WebP ou GIF, 5 Mo maximum. La photo est affichée en entier, sans recadrage.',
             ])
             ->add('removePhoto', CheckboxType::class, [
                 'label' => 'Retirer la photo',

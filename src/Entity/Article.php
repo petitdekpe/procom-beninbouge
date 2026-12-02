@@ -557,6 +557,20 @@ class Article implements SoftDeletableInterface
         return $this;
     }
 
+    /**
+     * Couverture à afficher : celle de l'article, sinon, pour un article
+     * rattaché à un Conseil des ministres, la photo par défaut des conseils.
+     * getCoverImage() reste la valeur saisie (formulaire d'admin).
+     */
+    public function getDisplayCoverImage(): ?string
+    {
+        if (null !== $this->coverImage && '' !== $this->coverImage) {
+            return $this->coverImage;
+        }
+
+        return null !== $this->councilMeeting ? CouncilMeeting::DEFAULT_COVER : null;
+    }
+
     public function getCouncilMeeting(): ?CouncilMeeting
     {
         return $this->councilMeeting;
@@ -581,7 +595,7 @@ class Article implements SoftDeletableInterface
             '@type' => 'Article',
             'headline' => $this->title,
             'description' => $this->metaDescription,
-            'image' => $this->coverImage,
+            'image' => $this->getDisplayCoverImage(),
             'datePublished' => $this->publishedAt?->format(\DateTimeInterface::ATOM),
             'dateModified' => $this->updatedAt?->format(\DateTimeInterface::ATOM),
             'articleSection' => $this->category?->getName(),

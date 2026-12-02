@@ -21,6 +21,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Le fichier est mis en cache dans public/uploads/social, sous un nom qui
  * dépend du chemin et de la date de modification de la source : remplacer
  * la couverture produit un nouveau fichier, donc une nouvelle URL.
+ * Les images fournies avec le site (/images/…, ex. la couverture par défaut
+ * des Conseils des ministres) sont traitées de la même façon.
+ *
  * Les couvertures importées d'un autre site (URL http/https, souvent du
  * WebP) sont téléchargées une fois puis traitées de la même façon ; en cas
  * d'échec du téléchargement, on réessaie au plus une fois par heure.
@@ -77,7 +80,7 @@ final class SocialImageGenerator
         }
 
         $path = parse_url($url, \PHP_URL_PATH);
-        if (!\is_string($path) || !str_starts_with($path, '/uploads/') || str_contains($path, '..') || str_starts_with($path, self::PUBLIC_PREFIX)) {
+        if (!\is_string($path) || !(str_starts_with($path, '/uploads/') || str_starts_with($path, '/images/')) || str_contains($path, '..') || str_starts_with($path, self::PUBLIC_PREFIX)) {
             return null;
         }
 

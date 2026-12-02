@@ -6,6 +6,7 @@ use App\Entity\CouncilMeeting;
 use App\Entity\Enum\ArticleStatus;
 use App\Service\DocumentLibrary;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -34,17 +35,40 @@ final class CouncilMeetingAdminType extends AbstractType
             ->add('summary', TextareaType::class, [
                 'label' => 'Présentation',
                 'required' => false,
-                'attr' => ['rows' => 6],
-                'help' => 'Quelques lignes sur les principales décisions : affichées sur l\'accueil et en tête de la page du conseil (texte brut).',
+                'attr' => [
+                    'rows' => 14,
+                    'data-controller' => 'rich-text',
+                    'data-rich-text-upload-url-value' => '/admin/editor/upload-image',
+                    'data-rich-text-size-value' => 'tall',
+                ],
+                'help' => 'Le texte de la page du conseil (principales décisions, contexte…). Un extrait s\'affiche sur l\'accueil.',
             ])
-            ->add('reportFile', FileType::class, [
-                'label' => $options['has_report'] ? 'Remplacer le compte rendu' : 'Compte rendu (fichier à télécharger)',
-                'required' => false,
-                'mapped' => false,
-                'help' => DocumentLibrary::ALLOWED_FORMATS_LABEL.', '.str_replace('M', ' Mo', DocumentLibrary::MAX_SIZE).' maximum.'
-                    .($options['has_report'] ? ' Le lien de téléchargement reste le même.' : ' Obligatoire : sans compte rendu, le conseil n\'est pas affiché sur le site.'),
-                'constraints' => [DocumentLibrary::fileConstraint()],
-            ])
+        ;
+
+        // Deux documents facultatifs, mêmes règles : un fichier remplace l'actuel
+        // (le lien de téléchargement reste le même), la case le retire.
+        foreach ([
+            'decisions' => ['Les grandes décisions', $options['has_decisions']],
+            'report' => ['Le compte rendu', $options['has_report']],
+        ] as $name => [$label, $has]) {
+            $builder
+                ->add($name.'File', FileType::class, [
+                    'label' => $has ? $label.' : remplacer le fichier' : $label.' (fichier à télécharger)',
+                    'required' => false,
+                    'mapped' => false,
+                    'help' => DocumentLibrary::ALLOWED_FORMATS_LABEL.', '.str_replace('M', ' Mo', DocumentLibrary::MAX_SIZE).' maximum. Facultatif.'
+                        .($has ? ' Le lien de téléchargement reste le même.' : ''),
+                    'constraints' => [DocumentLibrary::fileConstraint()],
+                ])
+                ->add('remove'.ucfirst($name), CheckboxType::class, [
+                    'label' => 'Retirer ce document',
+                    'required' => false,
+                    'mapped' => false,
+                ])
+            ;
+        }
+
+        $builder
             ->add('status', ChoiceType::class, [
                 'label' => 'Statut',
                 'choices' => [
@@ -68,8 +92,10 @@ final class CouncilMeetingAdminType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => CouncilMeeting::class,
+            'has_decisions' => false,
             'has_report' => false,
         ]);
+        $resolver->setAllowedTypes('has_decisions', 'bool');
         $resolver->setAllowedTypes('has_report', 'bool');
     }
 }

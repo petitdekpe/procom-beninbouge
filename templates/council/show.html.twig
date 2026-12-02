@@ -1,11 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{# Page d'un Conseil des ministres : présentation, bouton de téléchargement du
-   compte rendu, puis les articles que la rédaction y a rattachés (créés
-   uniquement depuis l'admin). Styles : .bb-council-page* dans assets/styles/content.css. #}
+{# Page d'un Conseil des ministres, construite comme la page d'un article :
+   fil d'Ariane, pastille, titre sur deux lignes (libellé puis date), date et
+   partage, documents à télécharger (grandes décisions, compte rendu), présentation
+   en texte enrichi, puis articles associés. Tout est géré depuis
+   l'admin. Styles : .bb-article*, .bb-prose, .bb-docs* (content.css). #}
 {% set councilUrl = url('app_council_show', { slug: council.slug }) %}
 {% set councilDescription = (council.metaDescription ?: council.summary ?: council.title)|excerpt(180) %}
-{% set report = council.report %}
 
 {% block title %}{{ council.metaTitle ?: council.title }} | {{ site_settings().siteName }}{% endblock %}
 
@@ -20,6 +21,16 @@
 {% endblock %}
 
 {% block body %}
+{% set shareLinks = [
+    { label: 'Partager sur Facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' ~ councilUrl|url_encode,
+      icon: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>' },
+    { label: 'Partager sur X', href: 'https://twitter.com/intent/tweet?url=' ~ councilUrl|url_encode ~ '&text=' ~ council.title|url_encode,
+      icon: '<path fill="currentColor" stroke="none" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77zm-1.08 16.18h1.7L7.4 4.73H5.58z"/>' },
+    { label: 'Partager sur WhatsApp', href: 'https://wa.me/?text=' ~ (council.title ~ ' ' ~ councilUrl)|url_encode,
+      icon: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>' },
+    { label: 'Partager sur LinkedIn', href: 'https://www.linkedin.com/sharing/share-offsite/?url=' ~ councilUrl|url_encode,
+      icon: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2zM4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>' },
+] %}
 <div>
     {% if not council.published %}
         <div class="bb-preview-banner" role="status">
@@ -30,35 +41,77 @@
     {{ include('partials/_header.html.twig') }}
 
     <main id="contenu">
-        <header class="bb-container bb-phead">
-            <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
-                <a href="{{ path('app_home') }}">Accueil</a>
-                <span aria-hidden="true">/</span>
-                <a href="{{ path('app_council_index') }}">Conseil des ministres</a>
-            </nav>
-            <span class="bb-kicker bb-phead-kicker"><span class="bb-dot" aria-hidden="true"></span>Gouvernement</span>
-            {# Titre sur deux lignes : « Conseil des ministres » puis la date. Le titre complet reste dans <title> et le SEO. #}
-            <h1 class="bb-display bb-phead-title bb-council-page-title">
-                <span>Conseil des ministres</span>
-                <span class="bb-accent-forest"><time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.dateLabel }}</time></span>
-            </h1>
-            {% if council.summary %}<p class="bb-lead bb-phead-lead">{{ council.summary|nl2br }}</p>{% endif %}
-        </header>
+        <article class="bb-article">
+            {# ===== EN-TÊTE ===== #}
+            <header class="bb-container bb-article-head">
+                <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
+                    <a href="{{ path('app_home') }}">Accueil</a>
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ path('app_council_index') }}">Conseil des ministres</a>
+                </nav>
 
-        <section class="bb-container bb-section--tight" aria-labelledby="council-report-title">
-            <h2 id="council-report-title" class="bb-docs-title">Compte rendu</h2>
-            <a href="{{ path('app_document_download', { slug: report.slug }) }}" class="bb-doc bb-council-page-doc" download>
-                <span class="bb-doc-ext">{{ report.extension ?: 'DOC' }}</span>
-                <span class="bb-doc-name">{{ report.name }}</span>
-                {% if report.size is not null %}
-                    <span class="bb-doc-size">{% if report.size >= 1048576 %}{{ (report.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (report.size / 1024)|round(0, 'ceil') }} Ko{% endif %}</span>
+                <div class="bb-article-chips">
+                    <a href="{{ path('app_council_index') }}" class="bb-chip"><span class="bb-dot" aria-hidden="true"></span>Gouvernement</a>
+                </div>
+
+                <h1 class="bb-display bb-article-title bb-council-page-title">
+                    <span>Conseil des ministres</span>
+                    <span class="bb-accent-forest">{{ council.dateLabel }}</span>
+                </h1>
+
+                <div class="bb-article-meta">
+                    <p class="bb-article-byline">
+                        <time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.meetingDate|french_date }}</time>
+                        {% if council.downloads|length > 0 %}<span aria-hidden="true">·</span><span>{{ council.downloads|length }} document{{ council.downloads|length > 1 ? 's' }} à télécharger</span>{% endif %}
+                    </p>
+                    <ul class="bb-share" aria-label="Partager la page">
+                        {% for share in shareLinks %}
+                            <li>
+                                <a href="{{ share.href }}" target="_blank" rel="noopener" class="bb-icon-btn bb-share-link" aria-label="{{ share.label }}">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ share.icon|raw }}</svg>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </header>
+
+            {# ===== CORPS ===== #}
+            <div class="bb-container">
+                <div class="bb-prose">
+                    {% if council.downloads|length > 0 %}
+                        <section class="bb-docs" aria-labelledby="council-docs-title">
+                            <h2 id="council-docs-title" class="bb-docs-title">Documents à télécharger</h2>
+                            <ul class="bb-docs-list">
+                                {% for download in council.downloads %}
+                                    {% set document = download.document %}
+                                    <li>
+                                        <a href="{{ path('app_document_download', { slug: document.slug }) }}" class="bb-doc" download>
+                                            <span class="bb-doc-ext">{{ document.extension ?: 'DOC' }}</span>
+                                            <span class="bb-doc-name">{{ download.label }}</span>
+                                            {% if document.size is not null %}
+                                                <span class="bb-doc-size">{% if document.size >= 1048576 %}{{ (document.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (document.size / 1024)|round(0, 'ceil') }} Ko{% endif %}</span>
+                                            {% endif %}
+                                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                    {% endif %}
+                </div>
+
+                {% if council.summary %}
+                    <div class="bb-article-body bb-prose">{{ council.summary|rich_text }}</div>
                 {% endif %}
-                <span class="bb-btn bb-btn--cta">Télécharger</span>
-            </a>
-        </section>
+            </div>
+        </article>
 
+        {# ===== ARTICLES ASSOCIÉS ===== #}
         <section class="bb-container bb-section--tight" aria-labelledby="council-articles-title">
-            <h2 id="council-articles-title" class="bb-docs-title">Articles associés</h2>
+            <div class="bb-sec-head">
+                <h2 id="council-articles-title" class="bb-display bb-h2">Articles associés</h2>
+            </div>
             {% if articles|length > 0 %}
                 <div class="bb-grid-3" data-controller="impression-tracker" data-impression-tracker-context-value="council_page">
                     {% for article in articles %}

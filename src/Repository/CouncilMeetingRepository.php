@@ -9,7 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * Un conseil n'est public que publié ET avec son compte rendu.
+ * Un conseil n'est public que publié (ses documents sont facultatifs).
  *
  * @extends ServiceEntityRepository<CouncilMeeting>
  */
@@ -53,7 +53,6 @@ class CouncilMeetingRepository extends ServiceEntityRepository
         return (int) $this->createQueryBuilder('c')
             ->select('COUNT(c.id)')
             ->andWhere('c.status = :status')
-            ->andWhere('c.report IS NOT NULL')
             ->setParameter('status', ArticleStatus::Published)
             ->getQuery()
             ->getSingleScalarResult();
@@ -63,7 +62,6 @@ class CouncilMeetingRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('c')
             ->andWhere('c.status = :status')
-            ->andWhere('c.report IS NOT NULL')
             ->setParameter('status', ArticleStatus::Published);
     }
 }

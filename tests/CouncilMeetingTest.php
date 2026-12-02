@@ -73,7 +73,7 @@ final class CouncilMeetingTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAdminCreatesCouncilWithReportAndItShowsOnHome(): void
+    public function testAdminCreatesCouncilWithBothDocumentsAndItShowsOnHome(): void
     {
         $this->asAdmin();
 
@@ -85,6 +85,7 @@ final class CouncilMeetingTest extends WebTestCase
             'council_meeting_admin[summary]' => 'Les ministres ont adopté trois décrets.',
             'council_meeting_admin[status]' => 'published',
         ]);
+        $form['council_meeting_admin[decisionsFile]']->upload($this->pdf());
         $form['council_meeting_admin[reportFile]']->upload($this->pdf());
         $this->client->submit($form);
 
@@ -94,24 +95,21 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertSame('conseil-des-ministres-du-mercredi-2-decembre-2026', $council->getSlug());
         self::assertTrue($council->isPublished());
         self::assertNotNull($council->getPublishedAt());
+        self::assertNotNull($council->getDecisions(), 'les grandes décisions sont enregistrées dans la documenthèque');
         self::assertNotNull($council->getReport(), 'le compte rendu est enregistré dans la documenthèque');
+        self::assertNotSame($council->getDecisions()->getSlug(), $council->getReport()->getSlug());
+        $this->files[] = \dirname(__DIR__).'/public'.$council->getDecisions()->getFilePath();
         $this->files[] = \dirname(__DIR__).'/public'.$council->getReport()->getFilePath();
-
-        // Sans compte rendu, la création est refusée.
-        $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/new');
-        $form = $crawler->selectButton('Enregistrer')->form([
-            'council_meeting_admin[meetingDate]' => '2026-12-09',
-        ]);
-        $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame(1, $this->em()->getRepository(CouncilMeeting::class)->count([]));
 
         // Publié à l'instant : juste après le bandeau, avant « Récap », et pas deux fois.
         $html = $this->home();
         self::assertSame(1, substr_count($html, 'id="conseil-des-ministres"'));
         self::assertStringContainsString('bb-council--fresh', $html);
         self::assertStringContainsString('/documents/'.$council->getReport()->getSlug(), $html);
-        self::assertStringContainsString('Télécharger le compte rendu', $html);
+        self::assertStringContainsString('/documents/'.$council->getDecisions()->getSlug(), $html);
+        self::assertStringContainsString('Les grandes décisions', $html);
+        self::assertStringContainsString('Le compte rendu', $html);
+        self::assertStringContainsString('Voir plus', $html);
         self::assertSame('', trim(strip_tags($this->between($html, '</section>', 'id="conseil-des-ministres"', strpos($html, 'bb-ticker')))), 'juste après le bandeau « En continu »');
     }
 
@@ -159,10 +157,13 @@ final class CouncilMeetingTest extends WebTestCase
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString($published->getTitle(), $html);
         // Titre sur deux lignes : le libellé, puis la date.
-        self::assertMatchesRegularExpression('#<h1[^>]*>\s*<span>Conseil des ministres</span>\s*<span[^>]*><time[^>]*>du mercredi 25 novembre 2026</time></span>\s*</h1>#', $html);
+        self::assertMatchesRegularExpression('#<h1[^>]*>\s*<span>Conseil des ministres</span>\s*<span[^>]*>du mercredi 25 novembre 2026</span>\s*</h1>#', $html);
         self::assertStringNotContainsString('Article rattaché brouillon', $html);
         self::assertStringNotContainsString('Article sans conseil', $html);
         self::assertStringContainsString('/documents/'.$council->getReport()->getSlug(), $html);
+        self::assertStringContainsString('/documents/'.$council->getDecisions()->getSlug(), $html);
+        self::assertStringContainsString('<strong>conseil</strong>', $html, 'présentation en texte enrichi');
+        self::assertStringContainsString('bb-article-body', $html, 'structure de la page article');
 
         $this->client->request('GET', '/conseil-des-ministres');
         self::assertResponseIsSuccessful();
@@ -170,6 +171,42 @@ final class CouncilMeetingTest extends WebTestCase
 
         $this->client->request('GET', '/sitemap.xml');
         self::assertStringContainsString('/conseil-des-ministres/'.$council->getSlug(), (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testCouncilWithoutDocumentShowsOnlySeeMore(): void
+    {
+        $council = $this->persistCouncil('-1 day', false);
+
+        $html = $this->home();
+        self::assertSame(1, substr_count($html, 'id="conseil-des-ministres"'));
+        self::assertStringContainsString('Voir plus', $html);
+        self::assertStringNotContainsString('/documents/', $html);
+        self::assertStringNotContainsString('bb-council-file', $html);
+
+        $this->em()->clear();
+        $this->client->request('GET', '/conseil-des-ministres/'.$council->getSlug());
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Documents à télécharger', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAdminCanRemoveADocument(): void
+    {
+        $council = $this->persistCouncil('-1 day');
+        $id = $council->getId();
+        $keptSlug = $council->getDecisions()->getSlug();
+        $this->asAdmin();
+
+        $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$id.'/edit');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $form['council_meeting_admin[removeReport]']->tick();
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+
+        $this->em()->clear();
+        $council = $this->em()->find(CouncilMeeting::class, $id);
+        self::assertNull($council->getReport());
+        self::assertSame($keptSlug, $council->getDecisions()->getSlug());
+        self::assertNull($this->em()->getRepository(\App\Entity\Document::class)->findOneBy(['slug' => 'compte-rendu-test']), 'le document retiré quitte la documenthèque');
     }
 
     public function testAdminCanCreateArticleLinkedToCouncil(): void
@@ -204,18 +241,21 @@ final class CouncilMeetingTest extends WebTestCase
         return (string) $this->client->getResponse()->getContent();
     }
 
-    private function persistCouncil(string $publishedAgo): CouncilMeeting
+    private function persistCouncil(string $publishedAgo, bool $withDocuments = true): CouncilMeeting
     {
-        $document = (new \App\Entity\Document())->setName('Compte rendu test')->setSlug('compte-rendu-test')->setFilePath('/uploads/documents/absent.pdf')->setMimeType('application/pdf')->setSize(2048);
-        $this->em()->persist($document);
-
         $council = (new CouncilMeeting())
             ->setSlug('conseil-25-novembre')
             ->setMeetingDate(new \DateTimeImmutable('2026-11-25'))
-            ->setSummary('Résumé du conseil.')
-            ->setReport($document)
+            ->setSummary('<p>Résumé du <strong>conseil</strong>.</p>')
             ->setStatus(ArticleStatus::Published)
             ->setPublishedAt(new \DateTimeImmutable($publishedAgo));
+        if ($withDocuments) {
+            foreach (['decisions' => 'Grandes decisions test', 'report' => 'Compte rendu test'] as $kind => $name) {
+                $document = (new \App\Entity\Document())->setName($name)->setSlug(strtolower(str_replace(' ', '-', $name)))->setFilePath('/uploads/documents/absent.pdf')->setMimeType('application/pdf')->setSize(2048);
+                $this->em()->persist($document);
+                'decisions' === $kind ? $council->setDecisions($document) : $council->setReport($document);
+            }
+        }
         $this->em()->persist($council);
         $this->em()->flush();
 

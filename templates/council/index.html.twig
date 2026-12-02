@@ -7,7 +7,7 @@
 {% block stylesheets %}
     {{ include('partials/_seo_meta.html.twig', {
         ogTitle: 'Conseil des ministres | ' ~ site_settings().siteName,
-        metaDescription: 'Les comptes rendus des Conseils des ministres du Bénin à télécharger, et les articles de ' ~ site_settings().siteName ~ ' qui les accompagnent.',
+        metaDescription: 'Les grandes décisions et les comptes rendus des Conseils des ministres du Bénin à télécharger, et les articles de ' ~ site_settings().siteName ~ ' qui les accompagnent.',
         canonicalUrl: councilIndexUrl,
     }) }}
 {% endblock %}
@@ -22,7 +22,7 @@
             kicker: 'Gouvernement',
             title: 'Conseil des',
             accent: 'ministres',
-            lead: 'Les comptes rendus à télécharger, et les articles de la rédaction qui les accompagnent.',
+            lead: 'Les grandes décisions et les comptes rendus à télécharger, et les articles de la rédaction qui les accompagnent.',
         }) }}
 
         <section class="bb-container bb-section--tight" aria-label="Liste des Conseils des ministres">
@@ -38,8 +38,10 @@
                                 {% if council.summary %}<p class="bb-council-row-summary">{{ council.summary|excerpt(200) }}</p>{% endif %}
                             </div>
                             <div class="bb-council-row-actions">
-                                <a href="{{ path('app_document_download', { slug: council.report.slug }) }}" class="bb-btn bb-btn--cta" download>Compte rendu ({{ council.report.extension ?: 'DOC' }})</a>
-                                <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-btn bb-btn--ghost">Voir</a>
+                                {% for download in council.downloads %}
+                                    <a href="{{ path('app_document_download', { slug: download.document.slug }) }}" class="bb-btn bb-btn--cta" download>{{ download.label }} ({{ download.document.extension ?: 'DOC' }})</a>
+                                {% endfor %}
+                                <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-btn bb-btn--ghost">Voir plus</a>
                             </div>
                         </li>
                     {% endfor %}

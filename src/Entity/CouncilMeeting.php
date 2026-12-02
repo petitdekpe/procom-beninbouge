@@ -10,14 +10,14 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Un Conseil des ministres : sa date, une courte présentation, son compte
- * rendu (un App\Entity\Document de la documenthèque, donc téléchargeable via
+ * Un Conseil des ministres : sa date, une présentation (texte enrichi), deux
+ * documents facultatifs (« Les grandes décisions » et « Le compte rendu »,
+ * des App\Entity\Document de la documenthèque, donc téléchargeables via
  * /documents/{slug}) et les articles que la rédaction y rattache. Contenu à
  * part entière, géré uniquement depuis /admin/conseils-des-ministres ; sa
  * page publique est /conseil-des-ministres/{slug}.
  *
- * Sur l'accueil, le dernier conseil publié (avec son compte rendu) s'affiche
- * juste après le bandeau « En continu » pendant FRESH_DAYS jours après sa
+ * Sur l'accueil, le dernier conseil publié s'affiche juste après le bandeau « En continu » pendant FRESH_DAYS jours après sa
  * publication, puis passe au-dessus de la section « Récap » (voir isFresh()).
  */
 #[ORM\Entity(repositoryClass: CouncilMeetingRepository::class)]
@@ -46,15 +46,16 @@ class CouncilMeeting
     #[Assert\NotNull(message: 'Indiquez la date du conseil.')]
     private ?\DateTimeImmutable $meetingDate = null;
 
-    /** Courte présentation (texte brut), affichée sur l'accueil et en tête de page. */
+    /** Présentation (HTML de l'éditeur riche, affichée avec le filtre rich_text). */
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $summary = null;
 
-    /**
-     * Compte rendu à télécharger. Obligatoire pour qu'un conseil soit
-     * affiché (contrôlé par le contrôleur d'admin : le fichier téléversé
-     * n'existe qu'après la validation du formulaire).
-     */
+    /** « Les grandes décisions » à télécharger (facultatif). */
+    #[ORM\ManyToOne(targetEntity: Document::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Document $decisions = null;
+
+    /** « Le compte rendu » à télécharger (facultatif). */
     #[ORM\ManyToOne(targetEntity: Document::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Document $report = null;
@@ -195,6 +196,18 @@ class CouncilMeeting
         return $this;
     }
 
+    public function getDecisions(): ?Document
+    {
+        return $this->decisions;
+    }
+
+    public function setDecisions(?Document $decisions): static
+    {
+        $this->decisions = $decisions;
+
+        return $this;
+    }
+
     public function getReport(): ?Document
     {
         return $this->report;
@@ -291,12 +304,23 @@ class CouncilMeeting
     }
 
     /**
-     * Vrai dès que le compte rendu est là : sans lui, le conseil n'a rien à
-     * présenter ni à faire télécharger.
+     * Les documents à télécharger, dans l'ordre d'affichage (grandes décisions,
+     * puis compte rendu) ; ceux qui n'existent pas sont omis. Liste vide : le
+     * conseil n'affiche alors que son bouton « Voir plus ».
+     *
+     * @return list<array{label: string, document: Document}>
      */
-    public function hasReport(): bool
+    public function getDownloads(): array
     {
-        return null !== $this->report;
+        $downloads = [];
+        if (null !== $this->decisions) {
+            $downloads[] = ['label' => 'Les grandes décisions', 'document' => $this->decisions];
+        }
+        if (null !== $this->report) {
+            $downloads[] = ['label' => 'Le compte rendu', 'document' => $this->report];
+        }
+
+        return $downloads;
     }
 
     /**
@@ -333,7 +357,7 @@ class CouncilMeeting
             '@context' => 'https://schema.org',
             '@type' => 'Event',
             'name' => $this->title,
-            'description' => $this->metaDescription ?: $this->summary ?: $this->title,
+            'description' => $this->metaDescription ?: $this->title,
             'startDate' => $this->meetingDate?->format('Y-m-d'),
             'eventStatus' => 'https://schema.org/EventScheduled',
         ];

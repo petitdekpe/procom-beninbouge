@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\CouncilMeeting;
+use App\Entity\Document;
 use App\Entity\Enum\ArticleStatus;
 use App\Form\CouncilMeetingAdminType;
 use App\Repository\ArticleRepository;
@@ -11,7 +12,6 @@ use App\Service\DocumentLibrary;
 use App\Service\SeoMetadataGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -59,7 +59,8 @@ final class CouncilMeetingController extends AbstractController
         $form = $this->createForm(CouncilMeetingAdminType::class, $council);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $this->handleReport($council, $form)) {
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->handleDocuments($council, $form);
             $this->applyDefaults($council);
 
             $this->entityManager->persist($council);
@@ -79,13 +80,22 @@ final class CouncilMeetingController extends AbstractController
     #[Route('/{id}/edit', name: 'admin_council_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
     public function edit(Request $request, CouncilMeeting $council): Response
     {
-        $form = $this->createForm(CouncilMeetingAdminType::class, $council, ['has_report' => $council->hasReport()]);
+        $form = $this->createForm(CouncilMeetingAdminType::class, $council, [
+            'has_decisions' => null !== $council->getDecisions(),
+            'has_report' => null !== $council->getReport(),
+        ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $this->handleReport($council, $form)) {
+        if ($form->isSubmitted() && $form->isValid()) {
+            $removed = $this->handleDocuments($council, $form);
             $this->applyDefaults($council);
 
             $this->entityManager->flush();
+
+            // Documents retirés : supprimés de la documenthèque une fois le conseil détaché.
+            foreach ($removed as $document) {
+                $this->documentLibrary->remove($document);
+            }
 
             $this->addFlash('success', 'Conseil des ministres mis à jour.');
 
@@ -103,15 +113,15 @@ final class CouncilMeetingController extends AbstractController
     public function delete(Request $request, CouncilMeeting $council): Response
     {
         if ($this->isCsrfTokenValid('submit', (string) $request->request->get('_token'))) {
-            $report = $council->getReport();
+            $documents = array_column($council->getDownloads(), 'document');
 
             // Les articles rattachés sont conservés (la base les détache).
             $this->entityManager->remove($council);
             $this->entityManager->flush();
 
-            // Le compte rendu a été téléversé pour ce conseil : il part avec lui.
-            if (null !== $report) {
-                $this->documentLibrary->remove($report);
+            // Les documents ont été téléversés pour ce conseil : ils partent avec lui.
+            foreach ($documents as $document) {
+                $this->documentLibrary->remove($document);
             }
 
             $this->addFlash('success', 'Conseil des ministres supprimé. Ses articles sont conservés.');
@@ -121,30 +131,37 @@ final class CouncilMeetingController extends AbstractController
     }
 
     /**
-     * Stores the uploaded report (replacing the file of the existing one, so
-     * its download link never changes) and makes sure the council ends up
-     * with one. Returns false — with an error on the form, which is then
-     * shown again — when it doesn't.
+     * Stores the uploaded documents (a file replaces the one already there,
+     * so its download link never changes; a ticked box removes it). Both
+     * documents are optional. Returns the documents to delete from the
+     * library once the council no longer points to them.
+     *
+     * @return list<Document>
      */
-    private function handleReport(CouncilMeeting $council, FormInterface $form): bool
+    private function handleDocuments(CouncilMeeting $council, FormInterface $form): array
     {
-        $file = $form->get('reportFile')->getData();
+        $removed = [];
 
-        if (!$file instanceof UploadedFile && !$council->hasReport()) {
-            $form->get('reportFile')->addError(new FormError('Un conseil a besoin de son compte rendu : téléversez le fichier à télécharger.'));
+        foreach ([
+            'decisions' => ['Grandes décisions', $council->getDecisions(...), $council->setDecisions(...)],
+            'report' => ['Compte rendu', $council->getReport(...), $council->setReport(...)],
+        ] as $name => [$label, $get, $set]) {
+            $file = $form->get($name.'File')->getData();
+            $current = $get();
 
-            return false;
-        }
-
-        if ($file instanceof UploadedFile) {
-            if (null !== $council->getReport()) {
-                $this->documentLibrary->attachFile($council->getReport(), $file);
-            } else {
-                $council->setReport($this->documentLibrary->createFromUpload($file, 'Compte rendu : '.$council->getTitle()));
+            if ($file instanceof UploadedFile) {
+                if (null !== $current) {
+                    $this->documentLibrary->attachFile($current, $file);
+                } else {
+                    $set($this->documentLibrary->createFromUpload($file, $label.' : '.$council->getTitle()));
+                }
+            } elseif (null !== $current && $form->get('remove'.ucfirst($name))->getData()) {
+                $set(null);
+                $removed[] = $current;
             }
         }
 
-        return true;
+        return $removed;
     }
 
     /**

@@ -1,14 +1,14 @@
-{# Conseil des ministres sur l'accueil : le dernier conseil publié, avec un
-   bouton de téléchargement de son compte rendu. Affiché par home/index.html.twig
-   à deux endroits selon son âge (App\Entity\CouncilMeeting::isFresh()) :
-   juste après le bandeau « En continu » pendant 7 jours (variante
-   « fresh »), puis juste au-dessus de la section « Récap ».
-   Attend : council (App\Entity\CouncilMeeting, publié, avec compte rendu).
+{# Conseil des ministres sur l'accueil : le dernier conseil publié, avec ses
+   documents à télécharger (grandes décisions, compte rendu : tous deux
+   facultatifs) et le bouton « Voir plus ». Sans document, seul « Voir plus »
+   s'affiche. Affiché par home/index.html.twig à deux endroits selon son âge
+   (App\Entity\CouncilMeeting::isFresh()) : juste après le bandeau « En
+   continu » pendant 7 jours (variante « fresh »), puis juste au-dessus de la
+   section « Récap ».
+   Attend : council (App\Entity\CouncilMeeting, publié).
    Rien n'est affiché sans conseil. Styles : .bb-council* dans assets/styles/home.css. #}
-{% if council and council.report %}
+{% if council %}
     {% set fresh = council.fresh %}
-    {% set report = council.report %}
-    {% set articlesCount = council.publishedArticles|length %}
     <section id="conseil-des-ministres" class="bb-container bb-council{{ fresh ? ' bb-council--fresh' : '' }}" aria-labelledby="council-title">
         <div class="bb-council-card">
             <div class="bb-council-visual" aria-hidden="true">
@@ -27,14 +27,15 @@
                     <p class="bb-council-summary">{{ council.summary|excerpt(260) }}</p>
                 {% endif %}
                 <div class="bb-council-actions">
-                    <a href="{{ path('app_document_download', { slug: report.slug }) }}" class="bb-btn {{ fresh ? 'bb-btn--gold' : 'bb-btn--cta' }}" download>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-                        Télécharger le compte rendu
-                        <span class="bb-council-file">({{ report.extension ?: 'DOC' }}{% if report.size is not null %} · {% if report.size >= 1048576 %}{{ (report.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (report.size / 1024)|round(0, 'ceil') }} Ko{% endif %}{% endif %})</span>
-                    </a>
-                    <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-btn bb-btn--ghost">
-                        {% if articlesCount > 0 %}Voir le conseil et {{ articlesCount }} article{{ articlesCount > 1 ? 's' }}{% else %}Voir le conseil{% endif %}
-                    </a>
+                    {% for download in council.downloads %}
+                        {% set document = download.document %}
+                        <a href="{{ path('app_document_download', { slug: document.slug }) }}" class="bb-btn {{ fresh ? 'bb-btn--gold' : 'bb-btn--cta' }}" download>
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+                            {{ download.label }}
+                            <span class="bb-council-file">({{ document.extension ?: 'DOC' }}{% if document.size is not null %} · {% if document.size >= 1048576 %}{{ (document.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (document.size / 1024)|round(0, 'ceil') }} Ko{% endif %}{% endif %})</span>
+                        </a>
+                    {% endfor %}
+                    <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-btn bb-btn--ghost">Voir plus</a>
                 </div>
             </div>
         </div>

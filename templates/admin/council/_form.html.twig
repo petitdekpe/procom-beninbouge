@@ -8,7 +8,7 @@
             <div class="bo-stepper">
                 <button type="button" class="bo-stepper-tab">Conseil</button>
                 <span class="bo-stepper-sep">›</span>
-                <button type="button" class="bo-stepper-tab">Compte rendu</button>
+                <button type="button" class="bo-stepper-tab">Documents</button>
                 <span class="bo-stepper-sep">›</span>
                 <button type="button" class="bo-stepper-tab">Publication</button>
                 <span class="bo-stepper-sep">›</span>
@@ -24,16 +24,24 @@
     </div>
 
     <div class="bo-step">
-        {% if council.report %}
-            <div class="bo-form-row">
-                <p style="margin:0 0 6px;font-weight:700">Compte rendu actuel</p>
-                <p class="bo-muted" style="margin:0">
-                    <a href="{{ path('app_document_download', { slug: council.report.slug }) }}" target="_blank" rel="noopener">{{ council.report.name }} ({{ council.report.extension }})</a>
-                    · {{ council.report.downloadCount }} téléchargement{{ council.report.downloadCount > 1 ? 's' }}
-                </p>
-            </div>
-        {% endif %}
-        <div class="bo-form-row">{{ form_row(form.reportFile) }}</div>
+        <p class="bo-muted" style="margin:0 0 16px">Deux documents facultatifs, proposés au téléchargement sur l'accueil et sur la page du conseil. Sans document, seul le bouton « Voir plus » s'affiche.</p>
+        {% for key, label in { decisions: 'Les grandes décisions', report: 'Le compte rendu' } %}
+            {% set document = key == 'decisions' ? council.decisions : council.report %}
+            <fieldset style="border:1px solid var(--sp-line, #ddd);border-radius:10px;padding:16px;margin:0 0 16px">
+                <legend style="padding:0 8px;font-weight:800">{{ label }}</legend>
+                {% if document %}
+                    <p class="bo-muted" style="margin:0 0 12px">
+                        Actuel :
+                        <a href="{{ path('app_document_download', { slug: document.slug }) }}" target="_blank" rel="noopener">{{ document.name }} ({{ document.extension }})</a>
+                        · {{ document.downloadCount }} téléchargement{{ document.downloadCount > 1 ? 's' }}
+                    </p>
+                {% endif %}
+                <div class="bo-form-row">{{ form_row(attribute(form, key ~ 'File')) }}</div>
+                {% if document %}
+                    <div class="bo-form-row">{{ form_row(attribute(form, 'remove' ~ key|capitalize)) }}</div>
+                {% endif %}
+            </fieldset>
+        {% endfor %}
     </div>
 
     <div class="bo-step">

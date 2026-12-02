@@ -52,7 +52,7 @@ final class CouncilMeetingController extends AbstractController
     {
         $council = $this->councilRepository->findOneBy(['slug' => $slug]);
 
-        if (!$council || !$council->hasReport() || (!$council->isPublished() && !$this->isGranted('admin.access'))) {
+        if (!$council || (!$council->isPublished() && !$this->isGranted('admin.access'))) {
             throw $this->createNotFoundException('Conseil des ministres introuvable.');
         }
 

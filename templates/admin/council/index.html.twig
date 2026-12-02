@@ -9,7 +9,7 @@
     </div>
     <p class="bo-muted" style="margin:-8px 0 20px">
         Le dernier conseil publié s'affiche en tête de l'accueil (juste après « En continu ») pendant {{ constant('App\\Entity\\CouncilMeeting::FRESH_DAYS') }} jours,
-        puis passe au-dessus de la section « Récap ». Il est présenté avec un bouton de téléchargement de son compte rendu.
+        puis passe au-dessus de la section « Récap ». Il est présenté avec ses documents à télécharger (grandes décisions et compte rendu, facultatifs) et un bouton « Voir plus ».
     </p>
 
     <div data-list-root>
@@ -24,7 +24,7 @@
             {% if councils|length > 0 %}
                 <table class="bo-table">
                     <thead>
-                        <tr><th>Conseil</th><th>Date</th><th>Statut</th><th>Compte rendu</th><th>Articles</th><th>Sur l'accueil</th><th></th></tr>
+                        <tr><th>Conseil</th><th>Date</th><th>Statut</th><th>Documents</th><th>Articles</th><th>Sur l'accueil</th><th></th></tr>
                     </thead>
                     <tbody>
                         {% for council in councils %}
@@ -33,11 +33,11 @@
                                 <td class="bo-muted">{{ council.meetingDate|date('d/m/Y') }}</td>
                                 <td class="bo-muted">{{ council.published ? 'Publié' : 'Brouillon' }}</td>
                                 <td class="bo-muted">
-                                    {% if council.report %}
-                                        {{ council.report.extension }} · {{ council.report.downloadCount }} téléch.
+                                    {% for download in council.downloads %}
+                                        <div>{{ download.label }} · {{ download.document.extension }} · {{ download.document.downloadCount }} téléch.</div>
                                     {% else %}
                                         —
-                                    {% endif %}
+                                    {% endfor %}
                                 </td>
                                 <td class="bo-muted">{{ council.articles|length }}</td>
                                 <td class="bo-muted">
@@ -48,11 +48,11 @@
                                     {% endif %}
                                 </td>
                                 <td style="text-align:right;white-space:nowrap">
-                                    {% if council.published and council.report %}
+                                    {% if council.published %}
                                         <a href="{{ path('app_council_show', { slug: council.slug }) }}" target="_blank" rel="noopener" class="bo-btn bo-btn-muted">Voir</a>
                                     {% endif %}
                                     <a href="{{ path('admin_council_edit', { id: council.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
-                                    <form method="post" action="{{ path('admin_council_delete', { id: council.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer ce conseil et son compte rendu ? Ses articles sont conservés.');">
+                                    <form method="post" action="{{ path('admin_council_delete', { id: council.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer ce conseil et ses documents ? Ses articles sont conservés.');">
                                         <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
                                         <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
                                     </form>

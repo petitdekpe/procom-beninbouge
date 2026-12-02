@@ -977,19 +977,9 @@ a.bb-page-link:hover {
     gap: 10px;
 }
 
-/* Deux lignes : le libellé, puis la date. On lève la largeur de 16ch des titres de page
-   (faite pour des titres courts) et on ajuste la taille pour que la date tienne sur une ligne. */
-.bb-council-page-title {
-    max-width: none;
-    font-size: clamp(30px, 7.2vw, 96px);
-}
-
+/* Titre de la page d'un conseil sur deux lignes : le libellé, puis la date. */
 .bb-council-page-title > span {
     display: block;
-}
-
-.bb-council-page-doc {
-    max-width: 760px;
 }
 
 @media (max-width: 900px) {

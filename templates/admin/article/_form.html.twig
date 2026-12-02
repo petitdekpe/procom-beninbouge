@@ -52,7 +52,11 @@
                 {% endif %}
             </div>
         {% endif %}
-        {% if form.status is defined %}<div class="bo-form-row">{{ form_row(form.status) }}</div>{% endif %}
+        {% if form.status is defined %}
+            <div class="bo-form-row">{{ form_row(form.status) }}</div>
+        {% else %}
+            <p class="bo-muted" style="margin:0 0 18px">Vous n'avez pas la permission de publier directement : l'article est enregistré en brouillon, puis suit le circuit de relecture (brouillon, relecture, correction, publication){% if not article.id %}. Une fois enregistré, envoyez-le en relecture depuis sa fiche{% endif %}.</p>
+        {% endif %}
         {% if form.publishedAt is defined %}<div class="bo-form-row">{{ form_row(form.publishedAt) }}</div>{% endif %}
         <h2 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--sp-muted);margin:24px 0 4px">Récapitulatif</h2>
         <div data-review></div>

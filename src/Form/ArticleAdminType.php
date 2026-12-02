@@ -26,9 +26,11 @@ use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\File;
 
 /**
- * The status/publishedAt fields are only exposed to ROLE_ADMIN. Everyone
- * else moves an article through the editorial workflow (Création →
- * Relecture → Correction → Publication) via the dedicated actions in
+ * The status/publishedAt fields are only exposed to users holding the
+ * "articles.publish" permission (every ROLE_ADMIN does; a new article then
+ * defaults to "Publié", see ArticleController::new()). Everyone else moves
+ * an article through the editorial workflow (Création → Relecture →
+ * Correction → Publication) via the dedicated actions in
  * App\Controller\Admin\ArticleController and App\Controller\Admin\WorkflowController
  * instead of picking a status directly — otherwise a journalist could
  * just select "Published" here and skip review entirely.
@@ -127,25 +129,63 @@ final class ArticleAdminType extends AbstractType
             ]);
         }
 
-        if ($this->security->isGranted('ROLE_ADMIN')) {
+        // Choix du statut : réservé à ceux qui ont la permission de publier
+        // (« articles.publish », donnée d'office aux administrateurs). Les autres
+        // suivent le circuit éditorial (Brouillon → Relecture → Correction →
+        // Publication) depuis le panneau de suivi de l'article.
+        if ($this->security->isGranted('articles.publish')) {
             $builder
                 ->add('status', ChoiceType::class, [
                     'label' => 'Statut',
-                    'help' => 'Réservé aux admins : court-circuite le workflow éditorial normal.',
-                    'choices' => array_combine(
-                        array_map(fn (ArticleStatus $s) => $s->name, ArticleStatus::cases()),
-                        ArticleStatus::cases(),
-                    ),
+                    'help' => 'Publié : en ligne dès l\'enregistrement. Programmé : en ligne à la date choisie ci-dessous. Brouillon : invisible sur le site.',
+                    'choices' => $this->statusChoices($options['data'] ?? null),
                     'choice_value' => fn (?ArticleStatus $status) => $status?->value,
                 ])
                 ->add('publishedAt', DateTimeType::class, [
                     'label' => 'Date de publication',
                     'required' => false,
                     'widget' => 'single_text',
-                    'help' => 'Laissé vide : réglée automatiquement à la publication.',
+                    'help' => 'Obligatoire (date et heure à venir) pour un article programmé. Sinon laissée vide : réglée automatiquement à la publication.',
                 ])
             ;
         }
+    }
+
+    /**
+     * Statuts proposés, en français. Les administrateurs ont les six (ils
+     * court-circuitent le circuit éditorial) ; les autres, la simple
+     * alternative brouillon / publié / programmé, plus le statut actuel de
+     * l'article s'il en a un autre (relecture, archive…) pour ne pas le perdre.
+     *
+     * @return array<string, ArticleStatus>
+     */
+    private function statusChoices(mixed $article): array
+    {
+        $labels = [
+            ArticleStatus::Published->value => 'Publié',
+            ArticleStatus::Draft->value => 'Brouillon',
+            ArticleStatus::Scheduled->value => 'Programmé',
+            ArticleStatus::InReview->value => 'En relecture',
+            ArticleStatus::InCorrection->value => 'En correction',
+            ArticleStatus::Archived->value => 'Archivé',
+        ];
+
+        $allowed = $this->security->isGranted('ROLE_ADMIN')
+            ? ArticleStatus::cases()
+            : [ArticleStatus::Published, ArticleStatus::Draft, ArticleStatus::Scheduled];
+        if ($article instanceof Article && !\in_array($article->getStatus(), $allowed, true)) {
+            $allowed[] = $article->getStatus();
+        }
+
+        $choices = [];
+        foreach ($labels as $value => $label) {
+            $status = ArticleStatus::from($value);
+            if (\in_array($status, $allowed, true)) {
+                $choices[$label] = $status;
+            }
+        }
+
+        return $choices;
     }
 
     public function configureOptions(OptionsResolver $resolver): void

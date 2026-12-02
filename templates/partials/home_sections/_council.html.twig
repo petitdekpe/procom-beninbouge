@@ -23,8 +23,8 @@
                 <h2 id="council-title" class="bb-display bb-council-title">
                     <a href="{{ path('app_council_show', { slug: council.slug }) }}">{{ council.title }}</a>
                 </h2>
-                {% if council.summary %}
-                    <p class="bb-council-summary">{{ council.summary|excerpt(260) }}</p>
+                {% if council.visibleSummary %}
+                    <p class="bb-council-summary">{{ council.visibleSummary|excerpt(260) }}</p>
                 {% endif %}
                 <div class="bb-council-actions">
                     {% for download in council.downloads %}

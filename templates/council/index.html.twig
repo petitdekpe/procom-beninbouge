@@ -35,7 +35,7 @@
                             </div>
                             <div class="bb-council-row-body">
                                 <h2 class="bb-council-row-title"><a href="{{ path('app_council_show', { slug: council.slug }) }}">{{ council.title }}</a></h2>
-                                {% if council.summary %}<p class="bb-council-row-summary">{{ council.summary|excerpt(200) }}</p>{% endif %}
+                                {% if council.visibleSummary %}<p class="bb-council-row-summary">{{ council.visibleSummary|excerpt(200) }}</p>{% endif %}
                             </div>
                             <div class="bb-council-row-actions">
                                 {% for download in council.downloads %}

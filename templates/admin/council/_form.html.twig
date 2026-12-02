@@ -19,7 +19,14 @@
     </div>
 
     <div class="bo-step">
-        <div class="bo-form-row">{{ form_row(form.meetingDate) }}</div>
+        <div class="bo-form-row bo-date-row" data-controller="council-date">
+            {{ form_row(form.meetingDate) }}
+            <div class="bo-date-preview" aria-live="polite">
+                <strong data-council-date-target="weekday"></strong>
+                <span data-council-date-target="title"></span>
+            </div>
+        </div>
+        <div class="bo-form-row">{{ form_row(form.showSummary) }}</div>
         <div class="bo-form-row">{{ form_row(form.summary) }}</div>
     </div>
 
@@ -39,6 +46,9 @@
                 <div class="bo-form-row">{{ form_row(attribute(form, key ~ 'File')) }}</div>
                 {% if document %}
                     <div class="bo-form-row">{{ form_row(attribute(form, 'remove' ~ key|capitalize)) }}</div>
+                {% else %}
+                    {# Rien à retirer : sans cette ligne, form_rest() afficherait la case en fin de formulaire. #}
+                    {% do attribute(form, 'remove' ~ key|capitalize).setRendered %}
                 {% endif %}
             </fieldset>
         {% endfor %}

@@ -17,6 +17,7 @@ use App\Service\EditorProfileProvisioner;
 use App\Service\ImageUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,6 +67,12 @@ final class ArticleController extends AbstractController
             $article->setAuthor($this->editorProfileProvisioner->ensureProfile($user));
         }
 
+        // Qui a la permission de publier n'a pas à le demander à chaque article :
+        // « Publié » est présélectionné (modifiable). Les autres restent en brouillon.
+        if ($this->isGranted('articles.publish')) {
+            $article->setStatus(ArticleStatus::Published);
+        }
+
         // « Rédiger un article pour ce conseil » (admin des Conseils des ministres).
         if ($request->isMethod('GET') && $this->isGranted('council.manage')) {
             $councilId = filter_var($request->query->get('conseil'), \FILTER_VALIDATE_INT);
@@ -77,7 +84,7 @@ final class ArticleController extends AbstractController
         $form = $this->createForm(ArticleAdminType::class, $article);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && !$this->scheduleIsInvalid($article, $form)) {
             $uploadedCover = $this->handleCoverImageUpload($article, $form);
             $this->handleDocumentUploads($article, $form);
 
@@ -112,7 +119,7 @@ final class ArticleController extends AbstractController
         $form = $this->createForm(ArticleAdminType::class, $article);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && !$this->scheduleIsInvalid($article, $form)) {
             $uploadedCover = $this->handleCoverImageUpload($article, $form);
             $this->handleDocumentUploads($article, $form);
 
@@ -254,6 +261,29 @@ final class ArticleController extends AbstractController
      * Moves an uploaded cover-image file into place and points
      * Article::$coverImage at it, taking priority over a hand-typed URL.
      */
+    /**
+     * Un article « Programmé » doit avoir une date de mise en ligne à venir
+     * (la commande de publication programmée s'appuie dessus) : sinon on
+     * réaffiche le formulaire avec l'erreur sur la date.
+     */
+    private function scheduleIsInvalid(Article $article, FormInterface $form): bool
+    {
+        if (ArticleStatus::Scheduled !== $article->getStatus()) {
+            return false;
+        }
+
+        $at = $article->getPublishedAt();
+        if (null !== $at && $at > new \DateTimeImmutable()) {
+            return false;
+        }
+
+        if ($form->has('publishedAt')) {
+            $form->get('publishedAt')->addError(new FormError('Pour un article programmé, choisissez une date et une heure à venir.'));
+        }
+
+        return true;
+    }
+
     private function handleCoverImageUpload(Article $article, FormInterface $form): bool
     {
         $file = $form->get('coverImageFile')->getData();

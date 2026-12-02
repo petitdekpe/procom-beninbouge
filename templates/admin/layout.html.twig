@@ -151,10 +151,15 @@
         .bo-form-row{margin-bottom:18px}
         .bo-form-row label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
         .bo-form-row input[type=text],.bo-form-row input[type=email],.bo-form-row input[type=password],.bo-form-row input[type=number],
-        .bo-form-row input[type=datetime-local],.bo-form-row textarea,.bo-form-row select{
+        .bo-form-row input[type=datetime-local],.bo-form-row input[type=date],.bo-form-row textarea,.bo-form-row select{
             width:100%;padding:10px 13px;border:1px solid var(--sp-border);border-radius:9px;font-family:inherit;font-size:14px;background:#fff
         }
         .bo-form-row select[multiple]{height:120px}
+        .bo-form-row input[type=date],.bo-form-row input[type=datetime-local]{max-width:280px;cursor:pointer}
+        .bo-date-preview{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 14px;border-left:3px solid var(--sp-accent);background:#f6f8f6;border-radius:0 9px 9px 0;font-size:13px}
+        .bo-date-preview strong{font-size:15px;font-weight:800}
+        .bo-date-preview span{color:var(--sp-muted)}
+        .bo-date-row.is-empty .bo-date-preview{border-left-color:var(--sp-border)}
         .bo-form-row input[type=checkbox]{width:auto;margin-right:8px}
         .bo-form-row .help,.bo-form-row .form-help,.bo-form-row .help-text{color:var(--sp-muted);font-size:12px;margin-top:5px}
         .bo-form-row ul{color:var(--sp-danger-text);font-size:12.5px;font-weight:700;list-style:none;margin-top:6px;padding:0}
@@ -162,7 +167,11 @@
         .bo-richtext .ql-container.ql-snow{border:1px solid var(--sp-border);border-radius:0 0 9px 9px;font-family:inherit;font-size:14px;background:#fff}
         .bo-richtext .ql-editor{min-height:140px}
         .bo-richtext.bo-richtext-tall .ql-editor{min-height:340px}
-        .bo-wizard-footer{display:flex;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid var(--sp-border)}
+        .bo-wizard-footer{display:flex;justify-content:space-between;margin-top:26px;padding:18px 0;border-top:1px solid var(--sp-border);position:sticky;bottom:0;z-index:5;background:#fff}
+        .bo-card:has(.bo-wizard){overflow:clip}
+        .bo-wizard-head-actions{display:flex;align-items:center;gap:14px;flex:none}
+        .bo-wizard-head-actions .bo-wizard-close{margin:0}
+        .bo-btn.is-saving{opacity:.65;pointer-events:none}
         .bo-review-row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid #f1f1f2;font-size:13.5px}
         .bo-review-row span{color:var(--sp-muted)}
         .bo-review-row strong{font-weight:700;text-align:right}
@@ -296,6 +305,8 @@
             .bo-richtext.bo-richtext-tall .ql-editor{min-height:260px}
             .bo-wizard-head{gap:12px;margin-bottom:16px;padding-bottom:12px}
             .bo-wizard-close{width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:-10px -10px 0 0;flex:none}
+            .bo-wizard-head-actions{display:contents}
+            .bo-wizard-head-save{display:none}
             .bo-stepper{gap:6px 8px;font-size:14px}
             .bo-stepper-tab{padding:6px 0}
             .bo-review-row{flex-direction:column;gap:2px}
@@ -603,7 +614,8 @@
                     });
                     wizard.querySelectorAll('[data-step-prev]').forEach(function (b) { b.style.display = current === 0 ? 'none' : ''; });
                     wizard.querySelectorAll('[data-step-next]').forEach(function (b) { b.style.display = current === steps.length - 1 ? 'none' : ''; });
-                    wizard.querySelectorAll('[data-step-submit]').forEach(function (b) { b.style.display = current === steps.length - 1 ? '' : 'none'; });
+                    // « Enregistrer » reste accessible à toutes les étapes : inutile de parcourir tout
+                    // l'assistant pour valider (« Suivant » ne sert qu'à relire étape par étape).
                     if (current === steps.length - 1) buildReview();
                 }
 
@@ -663,7 +675,50 @@
                     });
                 });
 
-                show(0);
+                // « Enregistrer » aussi en haut du formulaire, à côté de la croix de fermeture.
+                var form = wizard.tagName === 'FORM' ? wizard : wizard.querySelector('form');
+                var footerSubmit = wizard.querySelector('[data-step-submit]');
+                var head = wizard.querySelector('.bo-wizard-head');
+                var close = head ? head.querySelector('.bo-wizard-close') : null;
+                if (form && footerSubmit && close) {
+                    if (!form.id) form.id = 'bo-wizard-form-' + Math.random().toString(36).slice(2, 8);
+                    var headSave = document.createElement('button');
+                    headSave.type = 'submit';
+                    headSave.setAttribute('form', form.id);
+                    headSave.className = 'bo-btn bo-btn-accent bo-wizard-head-save';
+                    headSave.textContent = footerSubmit.textContent.trim();
+                    var actions = document.createElement('div');
+                    actions.className = 'bo-wizard-head-actions';
+                    close.parentNode.insertBefore(actions, close);
+                    actions.appendChild(headSave);
+                    actions.appendChild(close);
+                }
+
+                if (form) {
+                    // Un champ invalide dans une étape masquée bloquerait l'envoi sans rien montrer :
+                    // on affiche l'étape concernée avant que le navigateur ne signale l'erreur.
+                    form.addEventListener('invalid', function (event) {
+                        var index = steps.findIndex(function (step) { return step.contains(event.target); });
+                        if (index >= 0 && index !== current) show(index);
+                    }, true);
+
+                    // Un seul envoi à la fois : pas de doublon si l'on clique deux fois.
+                    var submitting = false;
+                    form.addEventListener('submit', function (event) {
+                        if (submitting) { event.preventDefault(); return; }
+                        submitting = true;
+                        setTimeout(function () {
+                            wizard.querySelectorAll('button[type=submit], [data-step-submit]').forEach(function (b) {
+                                b.classList.add('is-saving');
+                                if (b.hasAttribute('data-step-submit') || b.classList.contains('bo-wizard-head-save')) b.textContent = 'Enregistrement…';
+                            });
+                        }, 0);
+                    });
+                }
+
+                // Après un refus du serveur, on rouvre la première étape qui contient une erreur.
+                var errorStep = steps.findIndex(function (step) { return step.querySelector('.bo-form-row ul, .form-error-message'); });
+                show(errorStep >= 0 ? errorStep : 0);
             });
         })();
     </script>

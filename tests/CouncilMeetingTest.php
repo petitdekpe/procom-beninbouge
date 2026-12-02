@@ -79,6 +79,8 @@ final class CouncilMeetingTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/new');
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-controller="council-date"] input[type="date"]'), 'aperçu de la date en toutes lettres');
+        self::assertCount(1, $crawler->filter('input[name="council_meeting_admin[showSummary]"]'));
 
         $form = $crawler->selectButton('Enregistrer')->form([
             'council_meeting_admin[meetingDate]' => '2026-12-02',
@@ -89,7 +91,7 @@ final class CouncilMeetingTest extends WebTestCase
         $form['council_meeting_admin[reportFile]']->upload($this->pdf());
         $this->client->submit($form);
 
-        self::assertResponseRedirects();
+        self::assertResponseRedirects('/admin/conseils-des-ministres', null, 'après enregistrement : retour à la liste');
         $council = $this->council();
         self::assertSame('Conseil des ministres du mercredi 2 décembre 2026', $council->getTitle(), 'titre généré depuis la date');
         self::assertSame('conseil-des-ministres-du-mercredi-2-decembre-2026', $council->getSlug());
@@ -183,10 +185,41 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertStringNotContainsString('/documents/', $html);
         self::assertStringNotContainsString('bb-council-file', $html);
 
+        // Sans document, aucune case « Retirer » ne traîne dans le formulaire.
+        $this->asAdmin();
+        $this->em()->clear();
+        $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('removeReport', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('removeDecisions', (string) $this->client->getResponse()->getContent());
+
         $this->em()->clear();
         $this->client->request('GET', '/conseil-des-ministres/'.$council->getSlug());
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Documents à télécharger', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testHiddenSummaryIsNotShownAnywhere(): void
+    {
+        $council = $this->persistCouncil('-1 day');
+        $council->setShowSummary(false);
+        $this->em()->flush();
+
+        $html = $this->home();
+        self::assertSame(1, substr_count($html, 'id="conseil-des-ministres"'));
+        self::assertStringNotContainsString('Résumé du conseil', $html);
+
+        $this->em()->clear();
+        $this->client->request('GET', '/conseil-des-ministres/'.$council->getSlug());
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('Résumé du', $page);
+        self::assertStringNotContainsString('bb-article-body bb-prose', $page);
+
+        // Recochée : la présentation réapparaît.
+        $this->em()->find(CouncilMeeting::class, $council->getId())->setShowSummary(true);
+        $this->em()->flush();
+        self::assertStringContainsString('Résumé du', $this->home());
     }
 
     public function testAdminCanRemoveADocument(): void
@@ -197,6 +230,10 @@ final class CouncilMeetingTest extends WebTestCase
         $this->asAdmin();
 
         $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$id.'/edit');
+        // Chaque case « Retirer » est affichée une seule fois, dans le bloc de son document.
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertSame(1, substr_count($html, 'name="council_meeting_admin[removeReport]"'));
+        self::assertSame(1, substr_count($html, 'name="council_meeting_admin[removeDecisions]"'));
         $form = $crawler->selectButton('Enregistrer')->form();
         $form['council_meeting_admin[removeReport]']->tick();
         $this->client->submit($form);

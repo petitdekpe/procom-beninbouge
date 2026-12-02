@@ -30,7 +30,16 @@ final class CouncilMeetingAdminType extends AbstractType
                 'label' => 'Date du conseil',
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
-                'help' => 'Le titre est généré à partir de la date : « Conseil des ministres du mercredi 2 décembre 2026 ».',
+                'attr' => [
+                    'data-council-date-target' => 'input',
+                    'data-action' => 'input->council-date#update change->council-date#update',
+                ],
+                'help' => 'Le titre du conseil est généré à partir de la date.',
+            ])
+            ->add('showSummary', CheckboxType::class, [
+                'label' => 'Afficher la présentation sur le site',
+                'required' => false,
+                'help' => 'Décochée, la présentation est conservée mais ne s\'affiche ni sur l\'accueil ni sur la page du conseil.',
             ])
             ->add('summary', TextareaType::class, [
                 'label' => 'Présentation',

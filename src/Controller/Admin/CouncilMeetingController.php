@@ -66,9 +66,9 @@ final class CouncilMeetingController extends AbstractController
             $this->entityManager->persist($council);
             $this->entityManager->flush();
 
-            $this->addFlash('success', 'Conseil des ministres créé. Vous pouvez maintenant lui rattacher des articles.');
+            $this->addFlash('success', 'Conseil des ministres créé.');
 
-            return $this->redirectToRoute('admin_council_edit', ['id' => $council->getId()]);
+            return $this->redirectToRoute('admin_council_index');
         }
 
         return $this->render('admin/council/new.html.twig', [
@@ -99,7 +99,7 @@ final class CouncilMeetingController extends AbstractController
 
             $this->addFlash('success', 'Conseil des ministres mis à jour.');
 
-            return $this->redirectToRoute('admin_council_edit', ['id' => $council->getId()]);
+            return $this->redirectToRoute('admin_council_index');
         }
 
         return $this->render('admin/council/edit.html.twig', [
@@ -183,7 +183,7 @@ final class CouncilMeetingController extends AbstractController
         // Titre généré depuis la date et aucun champ SEO dans le formulaire :
         // les meta suivent toujours le titre et la présentation.
         $council->setMetaTitle($this->seo->metaTitle((string) $council->getTitle()));
-        $council->setMetaDescription($this->seo->metaDescription($council->getSummary() ?: (string) $council->getTitle()));
+        $council->setMetaDescription($this->seo->metaDescription($council->getVisibleSummary() ?: (string) $council->getTitle()));
 
         if (ArticleStatus::Published === $council->getStatus() && !$council->getPublishedAt()) {
             $council->setPublishedAt(new \DateTimeImmutable());

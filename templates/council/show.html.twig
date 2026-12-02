@@ -6,7 +6,7 @@
    en texte enrichi, puis articles associés. Tout est géré depuis
    l'admin. Styles : .bb-article*, .bb-prose, .bb-docs* (content.css). #}
 {% set councilUrl = url('app_council_show', { slug: council.slug }) %}
-{% set councilDescription = (council.metaDescription ?: council.summary ?: council.title)|excerpt(180) %}
+{% set councilDescription = (council.metaDescription ?: council.visibleSummary ?: council.title)|excerpt(180) %}
 
 {% block title %}{{ council.metaTitle ?: council.title }} | {{ site_settings().siteName }}{% endblock %}
 
@@ -101,8 +101,8 @@
                     {% endif %}
                 </div>
 
-                {% if council.summary %}
-                    <div class="bb-article-body bb-prose">{{ council.summary|rich_text }}</div>
+                {% if council.visibleSummary %}
+                    <div class="bb-article-body bb-prose">{{ council.visibleSummary|rich_text }}</div>
                 {% endif %}
             </div>
         </article>

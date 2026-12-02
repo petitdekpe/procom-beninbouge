@@ -50,6 +50,10 @@ class CouncilMeeting
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $summary = null;
 
+    /** Case « Afficher la présentation sur le site » : décochée, la présentation reste saisie mais n'est pas publiée. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $showSummary = true;
+
     /** « Les grandes décisions » à télécharger (facultatif). */
     #[ORM\ManyToOne(targetEntity: Document::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -206,6 +210,27 @@ class CouncilMeeting
         $this->decisions = $decisions;
 
         return $this;
+    }
+
+    public function isShowSummary(): bool
+    {
+        return $this->showSummary;
+    }
+
+    public function setShowSummary(bool $showSummary): static
+    {
+        $this->showSummary = $showSummary;
+
+        return $this;
+    }
+
+    /**
+     * La présentation telle qu'on peut l'afficher sur le site : null si elle
+     * est vide ou si l'équipe a décoché « Afficher la présentation ».
+     */
+    public function getVisibleSummary(): ?string
+    {
+        return $this->showSummary ? $this->summary : null;
     }
 
     public function getReport(): ?Document

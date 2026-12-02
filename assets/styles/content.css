@@ -465,6 +465,13 @@
     margin-top: 22px;
 }
 
+/* L'éditeur riche (Quill) écrit un paragraphe vide à chaque ligne sautée : avec
+   l'espacement entre paragraphes, cela doublait le vide. L'espacement normal suffit. */
+.bb-article-body p:empty,
+.bb-article-body p:has(> br:only-child) {
+    display: none;
+}
+
 .bb-article-body h2,
 .bb-article-body h3 {
     margin-top: 40px;

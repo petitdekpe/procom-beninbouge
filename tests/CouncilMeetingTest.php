@@ -314,7 +314,8 @@ Ex-conseillère technique."],
         // Une biographie crée un bouton « À propos » vers la page de la nomination ; sans biographie, pas de bouton.
         $awa = $saved->getAppointments()[0];
         $jean = $saved->getAppointments()[1];
-        $awaUrl = '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$awa->getId();
+        $awaUrl = '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$awa->getId().'-awa-koffi';
+        self::assertSame($awa->getId().'-awa-koffi', $awa->getRef(), 'le nom est dans l’adresse');
         self::assertSame(1, substr_count($html, 'bb-appointment-more'));
         self::assertStringContainsString('href="'.$awaUrl.'"', $html);
         self::assertStringNotContainsString('Ex-conseillère technique', $html, 'la biographie complète est sur la page de détail');
@@ -328,9 +329,15 @@ Ex-conseillère technique."],
         self::assertStringContainsString('src="'.$photo.'"', $detail, 'photo entière sur la page de détail');
         self::assertStringContainsString('href="/conseil-des-ministres/'.$saved->getSlug().'#council-appointments-title"', $detail, 'retour au conseil');
 
+        // Ancienne adresse (identifiant seul) ou nom périmé : redirection permanente vers l'adresse canonique.
+        foreach (['/nominations/'.$awa->getId(), '/nominations/'.$awa->getId().'-ancien-nom'] as $old) {
+            $this->client->request('GET', '/conseil-des-ministres/'.$saved->getSlug().$old);
+            self::assertResponseRedirects($awaUrl, 301);
+        }
+
         $this->client->request('GET', '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$jean->getId());
         self::assertResponseStatusCodeSame(404, 'pas de biographie, pas de page');
-        $this->client->request('GET', '/conseil-des-ministres/autre-conseil/nominations/'.$awa->getId());
+        $this->client->request('GET', '/conseil-des-ministres/autre-conseil/nominations/'.$awa->getId().'-awa-koffi');
         self::assertResponseStatusCodeSame(404);
 
         // Retrait d'une nomination depuis le formulaire : supprimée en base.

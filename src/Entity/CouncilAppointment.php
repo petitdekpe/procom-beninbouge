@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -110,6 +111,17 @@ class CouncilAppointment
         $this->photo = '' === $photo ? null : $photo;
 
         return $this;
+    }
+
+    /**
+     * Identifiant d'adresse : « 12-awa-koffi » (l'identifiant garantit l'unicité,
+     * le nom rend l'adresse lisible). Voir CouncilMeetingController::appointment().
+     */
+    public function getRef(): string
+    {
+        $slug = (string) (new AsciiSlugger('fr'))->slug((string) $this->name)->lower();
+
+        return $this->id.('' !== $slug ? '-'.mb_substr($slug, 0, 80) : '');
     }
 
     /** Initiales affichées à la place de la photo. */

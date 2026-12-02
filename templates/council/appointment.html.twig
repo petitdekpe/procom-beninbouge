@@ -3,7 +3,7 @@
 {# Page d'une nomination d'un Conseil des ministres (bouton « À propos ») :
    fil d'Ariane, nom, poste, photo entière et biographie, avec retour au
    conseil. Construite comme la page d'un article (.bb-article*, content.css). #}
-{% set pageUrl = url('app_council_appointment', { slug: council.slug, id: appointment.id }) %}
+{% set pageUrl = url('app_council_appointment', { slug: council.slug, ref: appointment.ref }) %}
 {% set pageTitle = appointment.name ~ ', ' ~ appointment.position %}
 
 {% block title %}{{ pageTitle }} | Conseil des ministres | {{ site_settings().siteName }}{% endblock %}

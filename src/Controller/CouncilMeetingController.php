@@ -47,9 +47,10 @@ final class CouncilMeetingController extends AbstractController
      * Page d'une nomination (bouton « À propos » de la carte) : nom, poste et
      * biographie. Une nomination sans biographie n'a pas de page.
      */
-    #[Route('/conseil-des-ministres/{slug}/nominations/{id}', name: 'app_council_appointment', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function appointment(string $slug, int $id): Response
+    #[Route('/conseil-des-ministres/{slug}/nominations/{ref}', name: 'app_council_appointment', methods: ['GET'], requirements: ['ref' => '\d+(-[a-z0-9-]*)?'])]
+    public function appointment(string $slug, string $ref): Response
     {
+        $id = (int) $ref;
         $council = $this->councilRepository->findOneBy(['slug' => $slug]);
 
         if (!$council || (!$council->isPublished() && !$this->isGranted('admin.access'))) {
@@ -58,6 +59,11 @@ final class CouncilMeetingController extends AbstractController
 
         foreach ($council->getAppointments() as $appointment) {
             if ($appointment->getId() === $id && $appointment->getBio()) {
+                // Adresse canonique « id-nom » : l'ancienne (« 12 » seul, ou nom modifié depuis) y redirige.
+                if ($ref !== $appointment->getRef()) {
+                    return $this->redirectToRoute('app_council_appointment', ['slug' => $council->getSlug(), 'ref' => $appointment->getRef()], Response::HTTP_MOVED_PERMANENTLY);
+                }
+
                 return $this->render('council/appointment.html.twig', [
                     'council' => $council,
                     'appointment' => $appointment,

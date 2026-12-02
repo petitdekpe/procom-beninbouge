@@ -79,7 +79,8 @@
 
             {# ===== DOCUMENTS (mis en avant : juste sous le titre) ===== #}
             {% if council.downloads|length > 0 %}
-                <section class="bb-container bb-council-dl" aria-labelledby="council-docs-title">
+                <section class="bb-container bb-council-dl-wrap" aria-labelledby="council-docs-title">
+                  <div class="bb-council-dl">
                     <h2 id="council-docs-title" class="bb-council-dl-title">Documents à télécharger</h2>
                     <ul class="bb-council-dl-list{{ council.downloads|length == 1 ? ' bb-council-dl-list--single' : '' }}">
                         {% for download in council.downloads %}
@@ -98,6 +99,7 @@
                             </li>
                         {% endfor %}
                     </ul>
+                  </div>
                 </section>
             {% endif %}
 
@@ -136,7 +138,7 @@
                                 <p class="bb-appointment-name">{{ appointment.name }}</p>
                                 <p class="bb-appointment-position">{{ appointment.position }}</p>
                                 {% if appointment.bio %}
-                                    <a href="{{ path('app_council_appointment', { slug: council.slug, id: appointment.id }) }}" class="bb-btn bb-btn--ghost bb-appointment-more" aria-label="À propos de {{ appointment.name }}">À propos</a>
+                                    <a href="{{ path('app_council_appointment', { slug: council.slug, ref: appointment.ref }) }}" class="bb-btn bb-btn--ghost bb-appointment-more" aria-label="À propos de {{ appointment.name }}">À propos</a>
                                 {% endif %}
                             </li>
                         {% endfor %}

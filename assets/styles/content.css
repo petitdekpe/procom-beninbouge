@@ -1140,13 +1140,20 @@ a.bb-page-link:hover {
     line-height: 1.55;
 }
 
-/* Documents à télécharger d'un conseil : bandeau mis en avant, juste sous le titre. */
-.bb-council-dl {
+/* Documents à télécharger d'un conseil : bandeau clair mis en avant, juste
+   sous le titre. Le conteneur (.bb-council-dl-wrap) donne les mêmes marges
+   latérales que la grille des articles ; le fond est sur la boîte à
+   l'intérieur, pour ne jamais déborder dans la marge. */
+.bb-council-dl-wrap {
     margin-block: 8px 28px;
+}
+
+.bb-council-dl {
     padding: clamp(18px, 3vw, 28px);
-    border-radius: var(--bb-r-lg, 16px);
-    background: var(--bb-petrol);
-    color: var(--bb-white);
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-lg);
+    background: var(--bb-surface-2);
+    color: var(--bb-ink);
 }
 
 .bb-council-dl-title {
@@ -1155,7 +1162,7 @@ a.bb-page-link:hover {
     font-weight: 800;
     letter-spacing: .5px;
     text-transform: uppercase;
-    color: var(--bb-green-light, rgba(255, 255, 255, .8));
+    color: var(--bb-green-text);
 }
 
 .bb-council-dl-list {
@@ -1165,6 +1172,10 @@ a.bb-page-link:hover {
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.bb-council-dl-list > li {
+    min-width: 0;
 }
 
 .bb-council-dl-list--single {
@@ -1177,17 +1188,17 @@ a.bb-page-link:hover {
     gap: 16px;
     height: 100%;
     padding: 18px 20px;
-    border: 1px solid rgba(255, 255, 255, .22);
+    border: 1px solid var(--bb-line);
     border-radius: var(--bb-r-md);
-    background: rgba(255, 255, 255, .08);
-    color: var(--bb-white);
-    transition: background .15s ease, border-color .15s ease;
+    background: var(--bb-surface);
+    color: var(--bb-ink);
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .bb-council-dl-item:hover,
 .bb-council-dl-item:focus-visible {
-    background: rgba(255, 255, 255, .15);
-    border-color: var(--bb-gold);
+    border-color: var(--bb-forest);
+    box-shadow: var(--bb-shadow);
 }
 
 .bb-council-dl-icon {
@@ -1214,13 +1225,14 @@ a.bb-page-link:hover {
     font-size: clamp(18px, 2vw, 22px);
     font-weight: 800;
     line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .bb-council-dl-meta {
     font-size: 13px;
     font-weight: 700;
     letter-spacing: .3px;
-    opacity: .75;
+    color: var(--bb-ink-muted);
 }
 
 .bb-council-dl-btn {

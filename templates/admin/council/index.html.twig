@@ -1,0 +1,69 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Conseil des ministres{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Conseil des ministres</h1>
+        <a href="{{ path('admin_council_new') }}" class="bo-btn bo-btn-accent">+ Nouveau conseil</a>
+    </div>
+    <p class="bo-muted" style="margin:-8px 0 20px">
+        Le dernier conseil publié s'affiche en tête de l'accueil (juste après « En continu ») pendant {{ constant('App\\Entity\\CouncilMeeting::FRESH_DAYS') }} jours,
+        puis passe au-dessus de la section « Récap ». Il est présenté avec un bouton de téléchargement de son compte rendu.
+    </p>
+
+    <div data-list-root>
+        <div class="bo-toolbar">
+            <div class="bo-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+                <input type="text" data-list-search placeholder="Rechercher un conseil">
+            </div>
+        </div>
+
+        <div class="bo-card">
+            {% if councils|length > 0 %}
+                <table class="bo-table">
+                    <thead>
+                        <tr><th>Conseil</th><th>Date</th><th>Statut</th><th>Compte rendu</th><th>Articles</th><th>Sur l'accueil</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for council in councils %}
+                            <tr data-search="{{ (council.title ~ ' ' ~ council.slug)|lower }}">
+                                <td>{{ council.title }}</td>
+                                <td class="bo-muted">{{ council.meetingDate|date('d/m/Y') }}</td>
+                                <td class="bo-muted">{{ council.published ? 'Publié' : 'Brouillon' }}</td>
+                                <td class="bo-muted">
+                                    {% if council.report %}
+                                        {{ council.report.extension }} · {{ council.report.downloadCount }} téléch.
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td class="bo-muted">{{ council.articles|length }}</td>
+                                <td class="bo-muted">
+                                    {% if latest and council.id == latest.id %}
+                                        {{ council.fresh ? 'En tête, jusqu\'au ' ~ council.freshUntil|date('d/m/Y') : 'Au-dessus de « Récap »' }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td style="text-align:right;white-space:nowrap">
+                                    {% if council.published and council.report %}
+                                        <a href="{{ path('app_council_show', { slug: council.slug }) }}" target="_blank" rel="noopener" class="bo-btn bo-btn-muted">Voir</a>
+                                    {% endif %}
+                                    <a href="{{ path('admin_council_edit', { id: council.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                    <form method="post" action="{{ path('admin_council_delete', { id: council.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer ce conseil et son compte rendu ? Ses articles sont conservés.');">
+                                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                        <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="bo-empty">Aucun Conseil des ministres pour le moment.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{# Page d'un Conseil des ministres : présentation, bouton de téléchargement du
+   compte rendu, puis les articles que la rédaction y a rattachés (créés
+   uniquement depuis l'admin). Styles : .bb-council-page* dans assets/styles/content.css. #}
+{% set councilUrl = url('app_council_show', { slug: council.slug }) %}
+{% set councilDescription = (council.metaDescription ?: council.summary ?: council.title)|excerpt(180) %}
+{% set report = council.report %}
+
+{% block title %}{{ council.metaTitle ?: council.title }} | {{ site_settings().siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: council.metaTitle ?: council.title,
+        metaDescription: councilDescription,
+        canonicalUrl: councilUrl,
+        structuredData: council.structuredData,
+    }) }}
+    {% if not council.published %}<meta name="robots" content="noindex, nofollow">{% endif %}
+{% endblock %}
+
+{% block body %}
+<div>
+    {% if not council.published %}
+        <div class="bb-preview-banner" role="status">
+            Aperçu d'un Conseil des ministres qui n'est pas encore public (Brouillon). Seuls les comptes éditeurs et admin voient cette page.
+        </div>
+    {% endif %}
+
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        <header class="bb-container bb-phead">
+            <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
+                <a href="{{ path('app_home') }}">Accueil</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ path('app_council_index') }}">Conseil des ministres</a>
+            </nav>
+            <span class="bb-kicker bb-phead-kicker"><span class="bb-dot" aria-hidden="true"></span>Gouvernement</span>
+            {# Titre sur deux lignes : « Conseil des ministres » puis la date. Le titre complet reste dans <title> et le SEO. #}
+            <h1 class="bb-display bb-phead-title bb-council-page-title">
+                <span>Conseil des ministres</span>
+                <span class="bb-accent-forest"><time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.dateLabel }}</time></span>
+            </h1>
+            {% if council.summary %}<p class="bb-lead bb-phead-lead">{{ council.summary|nl2br }}</p>{% endif %}
+        </header>
+
+        <section class="bb-container bb-section--tight" aria-labelledby="council-report-title">
+            <h2 id="council-report-title" class="bb-docs-title">Compte rendu</h2>
+            <a href="{{ path('app_document_download', { slug: report.slug }) }}" class="bb-doc bb-council-page-doc" download>
+                <span class="bb-doc-ext">{{ report.extension ?: 'DOC' }}</span>
+                <span class="bb-doc-name">{{ report.name }}</span>
+                {% if report.size is not null %}
+                    <span class="bb-doc-size">{% if report.size >= 1048576 %}{{ (report.size / 1048576)|number_format(1, ',', ' ') }} Mo{% else %}{{ (report.size / 1024)|round(0, 'ceil') }} Ko{% endif %}</span>
+                {% endif %}
+                <span class="bb-btn bb-btn--cta">Télécharger</span>
+            </a>
+        </section>
+
+        <section class="bb-container bb-section--tight" aria-labelledby="council-articles-title">
+            <h2 id="council-articles-title" class="bb-docs-title">Articles associés</h2>
+            {% if articles|length > 0 %}
+                <div class="bb-grid-3" data-controller="impression-tracker" data-impression-tracker-context-value="council_page">
+                    {% for article in articles %}
+                        {{ include('partials/_article_card.html.twig', { article: article, headingLevel: 3 }) }}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="bb-empty">Aucun article associé à ce conseil pour le moment.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+</div>
+{% endblock %}

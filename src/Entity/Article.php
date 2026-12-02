@@ -205,6 +205,15 @@ class Article implements SoftDeletableInterface
     #[ORM\InverseJoinColumn(onDelete: 'CASCADE')]
     private Collection $documents;
 
+    /**
+     * Conseil des ministres auquel l'article est rattaché (optionnel).
+     * Géré uniquement depuis l'admin (App\Entity\CouncilMeeting).
+     */
+    #[ApiProperty(readable: false, writable: false)]
+    #[ORM\ManyToOne(targetEntity: CouncilMeeting::class, inversedBy: 'articles')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?CouncilMeeting $councilMeeting = null;
+
     public function __construct()
     {
         $this->tags = new ArrayCollection();
@@ -544,6 +553,18 @@ class Article implements SoftDeletableInterface
     public function removeDocument(Document $document): static
     {
         $this->documents->removeElement($document);
+
+        return $this;
+    }
+
+    public function getCouncilMeeting(): ?CouncilMeeting
+    {
+        return $this->councilMeeting;
+    }
+
+    public function setCouncilMeeting(?CouncilMeeting $councilMeeting): static
+    {
+        $this->councilMeeting = $councilMeeting;
 
         return $this;
     }

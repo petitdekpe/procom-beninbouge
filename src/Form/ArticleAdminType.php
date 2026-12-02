@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Article;
 use App\Entity\Author;
 use App\Entity\Category;
+use App\Entity\CouncilMeeting;
 use App\Entity\Document;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Tag;
@@ -112,6 +113,19 @@ final class ArticleAdminType extends AbstractType
             ->add('featured', CheckboxType::class, ['label' => 'Mis en avant (À la une)', 'required' => false])
             ->add('pinned', CheckboxType::class, ['label' => 'Épinglé (bandeau alerte)', 'required' => false])
         ;
+
+        // Le rattachement à un Conseil des ministres est réservé à ceux qui les gèrent.
+        if ($this->security->isGranted('council.manage')) {
+            $builder->add('councilMeeting', EntityType::class, [
+                'label' => 'Conseil des ministres',
+                'class' => CouncilMeeting::class,
+                'choice_label' => 'title',
+                'required' => false,
+                'placeholder' => 'Aucun',
+                'query_builder' => fn (EntityRepository $repository) => $repository->createQueryBuilder('c')->orderBy('c.meetingDate', 'DESC'),
+                'help' => 'L\'article apparaîtra sur la page publique de ce conseil, une fois publié.',
+            ]);
+        }
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             $builder

@@ -1,0 +1,43 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Modifier le Conseil des ministres{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-card" style="padding:28px">
+        {% include 'admin/council/_form.html.twig' with { heading: 'Modifier « ' ~ council.title ~ ' »' } %}
+    </div>
+
+    <div class="bo-card" style="padding:28px;margin-top:20px">
+        <div class="bo-page-head" style="margin-bottom:8px">
+            <h2 class="bo-page-title" style="font-size:20px">Articles associés</h2>
+            {% if is_granted('articles.write') %}
+                <a href="{{ path('admin_article_new', { conseil: council.id }) }}" class="bo-btn bo-btn-accent">+ Rédiger un article pour ce conseil</a>
+            {% endif %}
+        </div>
+        <p class="bo-muted" style="margin:0 0 16px">Les articles rattachés s'affichent sur la page publique du conseil une fois publiés. On les rattache ici ou depuis le formulaire d'un article (champ « Conseil des ministres »).</p>
+
+        {% if articles|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>Titre</th><th>Statut</th><th>Publié le</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for article in articles %}
+                        <tr>
+                            <td>{{ article.title }}</td>
+                            <td class="bo-muted">{{ article.status.value }}</td>
+                            <td class="bo-muted">{{ article.publishedAt ? article.publishedAt|date('d/m/Y H:i') : '—' }}</td>
+                            <td style="text-align:right;white-space:nowrap">
+                                {% if is_granted('articles.write') %}
+                                    <a href="{{ path('admin_article_edit', { id: article.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Aucun article rattaché pour le moment.</p>
+        {% endif %}
+    </div>
+{% endblock %}

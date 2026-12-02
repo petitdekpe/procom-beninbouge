@@ -6,6 +6,7 @@ use App\Entity\Enum\HomeSectionType;
 use App\Entity\Enum\MediaType;
 use App\Repository\AnnouncementRepository;
 use App\Repository\ArticleRepository;
+use App\Repository\CouncilMeetingRepository;
 use App\Repository\HomeBannerRepository;
 use App\Repository\HomeSectionRepository;
 use App\Repository\MediaRepository;
@@ -36,6 +37,7 @@ final class HomeController extends AbstractController
         private AnnouncementRepository $announcementRepository,
         private RecapRepository $recapRepository,
         private HomeBannerRepository $bannerRepository,
+        private CouncilMeetingRepository $councilRepository,
     ) {
     }
 
@@ -91,6 +93,9 @@ final class HomeController extends AbstractController
         return $this->render('home/index.html.twig', [
             'homeSections' => $homeSections,
             'ticker' => $this->articleRepository->findTickerPublished(self::TICKER_SIZE),
+            // Le dernier Conseil des ministres publié (avec son compte rendu) : après « En continu »
+            // pendant 7 jours, puis au-dessus de « Récap » (voir home/index.html.twig).
+            'council' => $this->councilRepository->findLatestPublished(),
             'une' => $une,
             'mostRead' => $mostRead,
             'fil' => $fil,

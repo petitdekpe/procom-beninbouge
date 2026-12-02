@@ -22,6 +22,7 @@ enum Permission: string
     case ArticlesWrite = 'articles.write';
     case ArticlesPublish = 'articles.publish';
     case RecapsManage = 'recaps.manage';
+    case CouncilManage = 'council.manage';
     case TaxonomyManage = 'taxonomy.manage';
     case MediaManage = 'media.manage';
     case PagesManage = 'pages.manage';
@@ -57,6 +58,7 @@ enum Permission: string
             self::ArticlesWrite => 'Écrire et modifier des articles',
             self::ArticlesPublish => 'Dépublier, archiver et désarchiver des articles',
             self::RecapsManage => 'Gérer les récaps (vidéos verticales)',
+            self::CouncilManage => 'Gérer les Conseils des ministres (compte rendu et articles associés)',
             self::TaxonomyManage => 'Gérer catégories, mots-clés et dossiers',
             self::MediaManage => 'Gérer la médiathèque',
             self::PagesManage => 'Gérer les pages et les projets',
@@ -81,7 +83,7 @@ enum Permission: string
     public function group(): string
     {
         return match ($this) {
-            self::ArticlesWrite, self::ArticlesPublish, self::RecapsManage, self::TaxonomyManage, self::MediaManage, self::PagesManage => 'Contenu',
+            self::ArticlesWrite, self::ArticlesPublish, self::RecapsManage, self::CouncilManage, self::TaxonomyManage, self::MediaManage, self::PagesManage => 'Contenu',
             self::WorkflowReview, self::WorkflowProofread, self::CommentsModerate, self::ValidationsManage => 'Rédaction',
             self::AnnouncementsManage, self::AnnouncementsPricing, self::AdsManage => 'Régie',
             self::StatsView, self::ContactManage => 'Audience',

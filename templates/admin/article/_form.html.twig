@@ -33,6 +33,7 @@
         <div class="bo-form-row">{{ form_row(form.category) }}</div>
         <div class="bo-form-row">{{ form_row(form.author) }}</div>
         <div class="bo-form-row">{{ form_row(form.tags) }}</div>
+        {% if form.councilMeeting is defined %}<div class="bo-form-row">{{ form_row(form.councilMeeting) }}</div>{% endif %}
         <div class="bo-form-row">{{ form_row(form.documents) }}</div>
         <div class="bo-form-row">{{ form_row(form.documentFiles) }}</div>
         <div class="bo-form-row">{{ form_row(form.featured) }}</div>

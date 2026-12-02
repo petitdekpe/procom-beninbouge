@@ -21,6 +21,11 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>{{ url('app_council_index') }}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>{{ url('app_contact') }}</loc>
         <changefreq>yearly</changefreq>
         <priority>0.3</priority>
@@ -53,6 +58,14 @@
         <loc>{{ url('app_recap_show', { slug: recap.slug }) }}</loc>
         {% if recap.updatedAt %}<lastmod>{{ recap.updatedAt|date('c') }}</lastmod>{% endif %}
         <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    {% endfor %}
+    {% for council in councils %}
+    <url>
+        <loc>{{ url('app_council_show', { slug: council.slug }) }}</loc>
+        <lastmod>{{ council.updatedAt|date('c') }}</lastmod>
+        <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     {% endfor %}

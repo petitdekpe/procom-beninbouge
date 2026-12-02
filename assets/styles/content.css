@@ -928,3 +928,72 @@ a.bb-page-link:hover {
         top: -56px;
     }
 }
+
+/* ---------- Conseil des ministres : liste et page publiques ---------- */
+.bb-council-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    list-style: none;
+}
+
+.bb-council-row {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    gap: 12px 24px;
+    align-items: center;
+    padding: 20px 24px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-md);
+    background: var(--bb-surface);
+}
+
+.bb-council-row-date {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+    color: var(--bb-green-text);
+}
+
+.bb-council-row-title {
+    font-size: clamp(18px, 1.8vw, 22px);
+    font-weight: 800;
+}
+
+.bb-council-row-title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.bb-council-row-summary {
+    margin-top: 6px;
+    color: var(--bb-ink-muted);
+}
+
+.bb-council-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Deux lignes : le libellé, puis la date. On lève la largeur de 16ch des titres de page
+   (faite pour des titres courts) et on ajuste la taille pour que la date tienne sur une ligne. */
+.bb-council-page-title {
+    max-width: none;
+    font-size: clamp(30px, 7.2vw, 96px);
+}
+
+.bb-council-page-title > span {
+    display: block;
+}
+
+.bb-council-page-doc {
+    max-width: 760px;
+}
+
+@media (max-width: 900px) {
+    .bb-council-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

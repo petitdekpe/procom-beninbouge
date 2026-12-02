@@ -12,6 +12,7 @@ use App\Repository\AuthorRepository;
 use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
 use App\Repository\ContactMessageRepository;
+use App\Repository\CouncilMeetingRepository;
 use App\Repository\DossierRepository;
 use App\Repository\MediaRepository;
 use App\Repository\NewsletterSubscriberRepository;
@@ -45,6 +46,7 @@ final class DashboardController extends AbstractController
         private TagRepository $tagRepository,
         private DossierRepository $dossierRepository,
         private RecapRepository $recapRepository,
+        private CouncilMeetingRepository $councilMeetingRepository,
         private CommentRepository $commentRepository,
         private ContactMessageRepository $contactMessageRepository,
         private NewsletterSubscriberRepository $newsletterSubscriberRepository,
@@ -175,6 +177,7 @@ final class DashboardController extends AbstractController
         $rows = [
             ['Articles', $this->articleRepository->count([]), 'admin_article_index', 'articles.write'],
             ['Récaps', $this->recapRepository->count([]), 'admin_recap_index', 'recaps.manage'],
+            ['Conseils des ministres', $this->councilMeetingRepository->count([]), 'admin_council_index', 'council.manage'],
             ['Dossiers', $this->dossierRepository->count([]), 'admin_dossier_index', 'taxonomy.manage'],
             ['Catégories', $this->categoryRepository->count([]), 'admin_category_index', 'taxonomy.manage'],
             ['Mots-clés', $this->tagRepository->count([]), 'admin_tag_index', 'taxonomy.manage'],

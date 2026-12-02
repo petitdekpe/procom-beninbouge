@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% set councilIndexUrl = page > 1 ? url('app_council_index', { page: page }) : url('app_council_index') %}
+
+{% block title %}Conseil des ministres{% if page > 1 %} (page {{ page }}){% endif %} | {{ site_settings().siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: 'Conseil des ministres | ' ~ site_settings().siteName,
+        metaDescription: 'Les comptes rendus des Conseils des ministres du Bénin à télécharger, et les articles de ' ~ site_settings().siteName ~ ' qui les accompagnent.',
+        canonicalUrl: councilIndexUrl,
+    }) }}
+{% endblock %}
+
+{% block body %}
+<div>
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        {{ include('partials/_page_head.html.twig', {
+            crumbs: [{ label: 'Conseil des ministres' }],
+            kicker: 'Gouvernement',
+            title: 'Conseil des',
+            accent: 'ministres',
+            lead: 'Les comptes rendus à télécharger, et les articles de la rédaction qui les accompagnent.',
+        }) }}
+
+        <section class="bb-container bb-section--tight" aria-label="Liste des Conseils des ministres">
+            {% if councils|length > 0 %}
+                <ul class="bb-council-list">
+                    {% for council in councils %}
+                        <li class="bb-council-row">
+                            <div class="bb-council-row-date">
+                                <time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.meetingDate|french_date }}</time>
+                            </div>
+                            <div class="bb-council-row-body">
+                                <h2 class="bb-council-row-title"><a href="{{ path('app_council_show', { slug: council.slug }) }}">{{ council.title }}</a></h2>
+                                {% if council.summary %}<p class="bb-council-row-summary">{{ council.summary|excerpt(200) }}</p>{% endif %}
+                            </div>
+                            <div class="bb-council-row-actions">
+                                <a href="{{ path('app_document_download', { slug: council.report.slug }) }}" class="bb-btn bb-btn--cta" download>Compte rendu ({{ council.report.extension ?: 'DOC' }})</a>
+                                <a href="{{ path('app_council_show', { slug: council.slug }) }}" class="bb-btn bb-btn--ghost">Voir</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {{ include('partials/_pagination.html.twig', { page: page, pageCount: pageCount, route: 'app_council_index' }) }}
+            {% else %}
+                <p class="bb-empty">Aucun Conseil des ministres publié pour le moment.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{{ form_start(form, { attr: {
+    class: 'bo-wizard',
+    enctype: 'multipart/form-data',
+} }) }}
+    <div class="bo-wizard-head">
+        <div>
+            <p class="bo-wizard-title">{{ heading }}</p>
+            <div class="bo-stepper">
+                <button type="button" class="bo-stepper-tab">Conseil</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Compte rendu</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Publication</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Vérifier</button>
+            </div>
+        </div>
+        <a href="{{ path('admin_council_index') }}" class="bo-wizard-close" title="Fermer">✕</a>
+    </div>
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.meetingDate) }}</div>
+        <div class="bo-form-row">{{ form_row(form.summary) }}</div>
+    </div>
+
+    <div class="bo-step">
+        {% if council.report %}
+            <div class="bo-form-row">
+                <p style="margin:0 0 6px;font-weight:700">Compte rendu actuel</p>
+                <p class="bo-muted" style="margin:0">
+                    <a href="{{ path('app_document_download', { slug: council.report.slug }) }}" target="_blank" rel="noopener">{{ council.report.name }} ({{ council.report.extension }})</a>
+                    · {{ council.report.downloadCount }} téléchargement{{ council.report.downloadCount > 1 ? 's' }}
+                </p>
+            </div>
+        {% endif %}
+        <div class="bo-form-row">{{ form_row(form.reportFile) }}</div>
+    </div>
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.slug) }}</div>
+        <div class="bo-form-row">{{ form_row(form.status) }}</div>
+        <div class="bo-form-row">{{ form_row(form.publishedAt) }}</div>
+    </div>
+
+    <div class="bo-step">
+        <h2 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--sp-muted);margin:0 0 4px">Récapitulatif</h2>
+        <div data-review></div>
+    </div>
+
+    {{ form_rest(form) }}
+
+    <div class="bo-wizard-footer">
+        <button type="button" class="bo-btn bo-btn-muted" data-step-prev>← Précédent</button>
+        <div style="display:flex;gap:10px">
+            <a href="{{ path('admin_council_index') }}" class="bo-btn bo-btn-muted">Annuler</a>
+            <button type="button" class="bo-btn bo-btn-black" data-step-next>Suivant</button>
+            <button type="submit" class="bo-btn bo-btn-accent" data-step-submit>Enregistrer</button>
+        </div>
+    </div>
+{{ form_end(form) }}

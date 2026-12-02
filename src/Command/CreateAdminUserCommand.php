@@ -7,7 +7,9 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\MissingInputException;
 use Symfony\Component\Console\Helper\QuestionHelper;
+use Symfony\Component\Console\Helper\TerminalInputHelper;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -59,6 +61,13 @@ final class CreateAdminUserCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // Windows + chemin de projet non-ASCII (ex. « Bénin ») : QuestionHelper bascule la
+        // page de code (sapi_windows_cp_set) pendant la saisie, et PHP ne retrouve alors plus
+        // les fichiers dont le chemin contient « é » : toute classe autochargée à ce moment
+        // est « introuvable ». On les charge donc avant la première saisie.
+        class_exists(TerminalInputHelper::class);
+        class_exists(MissingInputException::class);
+
         $io = new SymfonyStyle($input, $output);
         $io->title('Création d\'un compte administrateur');
 

@@ -49,6 +49,13 @@
 
         {{ include('partials/_ticker.html.twig', { items: ticker }) }}
 
+        {# Conseil des ministres : juste après « En continu » pendant la semaine qui
+           suit sa publication, puis juste au-dessus de la section « Récap ». #}
+        {% set councilFresh = council and council.fresh %}
+        {% if councilFresh %}
+            {{ include('partials/home_sections/_council.html.twig', { council: council }) }}
+        {% endif %}
+
         {% for section in homeSections %}
             {% if section.type.value == 'hero_slider' %}
                 {{ include('partials/home_sections/_hero_slider.html.twig', { une: une, mostRead: mostRead, jobsCount: onlineAnnouncementsCount, jobsAnnouncement: jobsAnnouncement }) }}
@@ -60,6 +67,9 @@
                 {# Avec « La une », les plus lus sont déjà dans sa grille. #}
                 {{ include('partials/home_sections/_popular_articles.html.twig', { popular: mostRead }) }}
             {% elseif section.type.value == 'recap' %}
+                {% if council and not councilFresh %}
+                    {{ include('partials/home_sections/_council.html.twig', { council: council }) }}
+                {% endif %}
                 {{ include('partials/home_sections/_recap.html.twig', { recaps: recaps }) }}
             {% elseif section.type.value == 'videos' %}
                 {{ include('partials/home_sections/_videos.html.twig', { videos: videos }) }}
@@ -73,6 +83,11 @@
                 {{ include('partials/home_sections/_category_highlight.html.twig', { category: section.category, articles: categoryHighlightArticles[section.id]|default([]) }) }}
             {% endif %}
         {% endfor %}
+
+        {# Sans section « Récap » à l'accueil, le conseil plus ancien d'une semaine ferme la liste. #}
+        {% if council and not councilFresh and 'recap' not in enabledTypes %}
+            {{ include('partials/home_sections/_council.html.twig', { council: council }) }}
+        {% endif %}
 
         {# La carte WhatsApp vit avec les podcasts ; sans section podcasts, elle s'affiche seule. #}
         {% if 'podcasts' not in enabledTypes and homeSettings.whatsappUrl %}

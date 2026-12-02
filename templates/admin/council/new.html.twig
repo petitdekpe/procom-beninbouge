@@ -1,0 +1,9 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau Conseil des ministres{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-card" style="padding:28px">
+        {% include 'admin/council/_form.html.twig' with { heading: 'Ajouter un Conseil des ministres' } %}
+    </div>
+{% endblock %}

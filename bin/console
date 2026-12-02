@@ -14,6 +14,23 @@ if (!is_file(dirname(__DIR__).'/vendor/autoload_runtime.php')) {
 
 require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
 
+// Contournement Windows : pendant une saisie interactive, Symfony Console bascule la page de
+// code (sapi_windows_cp_set) et PHP ne retrouve plus les fichiers dont le chemin contient un
+// caractère non-ASCII (ex. « Bénin »). Les classes autochargées à ce moment sont « introuvables ».
+// On charge donc à l'avance celles utilisées pendant/après une saisie.
+if ('\\' === DIRECTORY_SEPARATOR) {
+    foreach ([
+        Symfony\Component\Console\Helper\TerminalInputHelper::class,
+        Symfony\Component\Console\Exception\MissingInputException::class,
+        Symfony\Component\Console\Exception\RuntimeException::class,
+        Symfony\Component\Console\Event\ConsoleErrorEvent::class,
+        Symfony\Component\Console\Event\ConsoleTerminateEvent::class,
+        Symfony\Component\ErrorHandler\ThrowableUtils::class,
+    ] as $class) {
+        class_exists($class);
+    }
+}
+
 return function (array $context) {
     $kernel = new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']);
 

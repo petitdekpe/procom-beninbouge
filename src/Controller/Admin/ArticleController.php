@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Article;
+use App\Entity\CouncilMeeting;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Enum\MediaType;
 use App\Entity\Media;
@@ -65,6 +66,14 @@ final class ArticleController extends AbstractController
             $article->setAuthor($this->editorProfileProvisioner->ensureProfile($user));
         }
 
+        // « Rédiger un article pour ce conseil » (admin des Conseils des ministres).
+        if ($request->isMethod('GET') && $this->isGranted('council.manage')) {
+            $councilId = filter_var($request->query->get('conseil'), \FILTER_VALIDATE_INT);
+            if (false !== $councilId) {
+                $article->setCouncilMeeting($this->entityManager->getRepository(CouncilMeeting::class)->find($councilId));
+            }
+        }
+
         $form = $this->createForm(ArticleAdminType::class, $article);
         $form->handleRequest($request);
 
@@ -82,6 +91,11 @@ final class ArticleController extends AbstractController
             $this->addFlash('success', $article->isPendingApproval()
                 ? 'Article enregistré comme brouillon : il est attribué à un autre auteur et devra être validé par un administrateur avant diffusion.'
                 : 'Article créé.');
+
+            // Créé depuis un Conseil des ministres : retour à sa fiche.
+            if ($article->getCouncilMeeting() && $this->isGranted('council.manage')) {
+                return $this->redirectToRoute('admin_council_edit', ['id' => $article->getCouncilMeeting()->getId()]);
+            }
 
             return $this->redirectToRoute('admin_article_index');
         }

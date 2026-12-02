@@ -135,7 +135,9 @@
                                 </span>
                                 <p class="bb-appointment-name">{{ appointment.name }}</p>
                                 <p class="bb-appointment-position">{{ appointment.position }}</p>
-                                {% if appointment.bio %}<p class="bb-appointment-bio">{{ appointment.bio|nl2br }}</p>{% endif %}
+                                {% if appointment.bio %}
+                                    <a href="{{ path('app_council_appointment', { slug: council.slug, id: appointment.id }) }}" class="bb-btn bb-btn--ghost bb-appointment-more" aria-label="À propos de {{ appointment.name }}">À propos</a>
+                                {% endif %}
                             </li>
                         {% endfor %}
                     </ul>

@@ -1130,6 +1130,10 @@ a.bb-page-link:hover {
     font-weight: 600;
 }
 
+.bb-appointment-more {
+    margin-top: 14px;
+}
+
 .bb-appointment-bio {
     margin: 10px 0 0;
     font-size: 14.5px;
@@ -1235,5 +1239,46 @@ a.bb-page-link:hover {
     .bb-council-dl-btn {
         width: 100%;
         justify-content: center;
+    }
+}
+
+/* Page d'une nomination : photo entière à côté de la biographie. */
+.bb-appointment-detail {
+    display: grid;
+    gap: 28px;
+    margin-block: 8px 24px;
+}
+
+.bb-appointment-detail--photo {
+    grid-template-columns: minmax(200px, 320px) minmax(0, 1fr);
+    align-items: start;
+}
+
+.bb-appointment-detail-photo {
+    margin: 0;
+}
+
+.bb-appointment-detail-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--bb-r-md);
+}
+
+.bb-appointment-detail .bb-prose h2 {
+    margin-top: 0;
+}
+
+.bb-appointment-detail-back {
+    margin-block: 8px 40px;
+}
+
+@media (max-width: 700px) {
+    .bb-appointment-detail--photo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bb-appointment-detail-photo img {
+        max-width: 320px;
     }
 }

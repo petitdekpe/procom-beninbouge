@@ -311,6 +311,28 @@ Ex-conseillère technique."],
         self::assertLessThan(strpos($html, 'Jean Dossou'), strpos($html, 'Awa Koffi'), 'ordre de saisie');
         self::assertLessThan(strpos($html, 'Nominations'), strpos($html, 'Articles associés'), 'nominations après les articles');
 
+        // Une biographie crée un bouton « À propos » vers la page de la nomination ; sans biographie, pas de bouton.
+        $awa = $saved->getAppointments()[0];
+        $jean = $saved->getAppointments()[1];
+        $awaUrl = '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$awa->getId();
+        self::assertSame(1, substr_count($html, 'bb-appointment-more'));
+        self::assertStringContainsString('href="'.$awaUrl.'"', $html);
+        self::assertStringNotContainsString('Ex-conseillère technique', $html, 'la biographie complète est sur la page de détail');
+
+        $this->client->request('GET', $awaUrl);
+        self::assertResponseIsSuccessful();
+        $detail = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Awa Koffi', $detail);
+        self::assertStringContainsString('Directrice générale de l’ANAC', $detail);
+        self::assertStringContainsString('Ex-conseillère technique', $detail);
+        self::assertStringContainsString('src="'.$photo.'"', $detail, 'photo entière sur la page de détail');
+        self::assertStringContainsString('href="/conseil-des-ministres/'.$saved->getSlug().'#council-appointments-title"', $detail, 'retour au conseil');
+
+        $this->client->request('GET', '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$jean->getId());
+        self::assertResponseStatusCodeSame(404, 'pas de biographie, pas de page');
+        $this->client->request('GET', '/conseil-des-ministres/autre-conseil/nominations/'.$awa->getId());
+        self::assertResponseStatusCodeSame(404);
+
         // Retrait d'une nomination depuis le formulaire : supprimée en base.
         $crawler = $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
         $form = $crawler->selectButton('Enregistrer')->form();
@@ -330,6 +352,21 @@ Ex-conseillère technique."],
         $saved = $this->em()->getRepository(CouncilMeeting::class)->find($council->getId());
         self::assertCount(1, $saved->getAppointments());
         self::assertSame('Jean Dossou', $saved->getAppointments()[0]->getName());
+    }
+
+    public function testWizardHasOneTabPerStep(): void
+    {
+        $council = $this->persistCouncil('-1 day', false);
+        $this->asAdmin();
+
+        foreach (['/admin/conseils-des-ministres/new' => 5, '/admin/conseils-des-ministres/'.$council->getId().'/edit' => 6] as $url => $expected) {
+            $crawler = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertCount($expected, $crawler->filter('.bo-stepper-tab'), $url);
+            self::assertCount($expected, $crawler->filter('.bo-step'), $url);
+            $tabs = $crawler->filter('.bo-stepper-tab')->each(static fn ($tab) => trim($tab->text()));
+            self::assertSame($tabs, array_values(array_unique($tabs)), 'aucun onglet en double');
+        }
     }
 
     public function testSavingCouncilArticleReturnsToCouncilArticlesList(): void

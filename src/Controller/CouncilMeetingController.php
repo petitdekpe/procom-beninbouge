@@ -44,6 +44,31 @@ final class CouncilMeetingController extends AbstractController
     }
 
     /**
+     * Page d'une nomination (bouton « À propos » de la carte) : nom, poste et
+     * biographie. Une nomination sans biographie n'a pas de page.
+     */
+    #[Route('/conseil-des-ministres/{slug}/nominations/{id}', name: 'app_council_appointment', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function appointment(string $slug, int $id): Response
+    {
+        $council = $this->councilRepository->findOneBy(['slug' => $slug]);
+
+        if (!$council || (!$council->isPublished() && !$this->isGranted('admin.access'))) {
+            throw $this->createNotFoundException('Conseil des ministres introuvable.');
+        }
+
+        foreach ($council->getAppointments() as $appointment) {
+            if ($appointment->getId() === $id && $appointment->getBio()) {
+                return $this->render('council/appointment.html.twig', [
+                    'council' => $council,
+                    'appointment' => $appointment,
+                ]);
+            }
+        }
+
+        throw $this->createNotFoundException('Nomination introuvable.');
+    }
+
+    /**
      * Same preview rule as App\Controller\RecapController: a draft renders
      * identically, but only to a logged-in editor.
      */

@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{# Page d'une nomination d'un Conseil des ministres (bouton « À propos ») :
+   fil d'Ariane, nom, poste, photo entière et biographie, avec retour au
+   conseil. Construite comme la page d'un article (.bb-article*, content.css). #}
+{% set pageUrl = url('app_council_appointment', { slug: council.slug, id: appointment.id }) %}
+{% set pageTitle = appointment.name ~ ', ' ~ appointment.position %}
+
+{% block title %}{{ pageTitle }} | Conseil des ministres | {{ site_settings().siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: pageTitle,
+        metaDescription: appointment.bio|excerpt(180),
+        canonicalUrl: pageUrl,
+        ogImage: appointment.photo ?: constant('App\\Entity\\CouncilMeeting::DEFAULT_COVER'),
+    }) }}
+    {% if not council.published %}<meta name="robots" content="noindex, nofollow">{% endif %}
+{% endblock %}
+
+{% block body %}
+<div>
+    {% if not council.published %}
+        <div class="bb-preview-banner" role="status">
+            Aperçu d'un Conseil des ministres qui n'est pas encore public (Brouillon). Seuls les comptes éditeurs et admin voient cette page.
+        </div>
+    {% endif %}
+
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        <article class="bb-article">
+            <header class="bb-container bb-article-head">
+                <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
+                    <a href="{{ path('app_home') }}">Accueil</a>
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ path('app_council_index') }}">Conseil des ministres</a>
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ path('app_council_show', { slug: council.slug }) }}">{{ council.meetingDate|french_date }}</a>
+                </nav>
+
+                <div class="bb-article-chips">
+                    <a href="{{ path('app_council_show', { slug: council.slug }) }}#council-appointments-title" class="bb-chip"><span class="bb-dot" aria-hidden="true"></span>Nomination</a>
+                </div>
+
+                <h1 class="bb-display bb-article-title bb-council-page-title">
+                    <span>{{ appointment.name }}</span>
+                    <span class="bb-accent-forest">{{ appointment.position }}</span>
+                </h1>
+
+                <div class="bb-article-meta">
+                    <p class="bb-article-byline">
+                        Nomination décidée en Conseil des ministres du <time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.meetingDate|french_date }}</time>
+                    </p>
+                </div>
+            </header>
+
+            <div class="bb-container">
+                <div class="bb-appointment-detail{{ appointment.photo ? ' bb-appointment-detail--photo' : '' }}">
+                    {% if appointment.photo %}
+                        <figure class="bb-appointment-detail-photo">
+                            <img src="{{ appointment.photo }}" alt="{{ appointment.name }}">
+                        </figure>
+                    {% endif %}
+                    <div class="bb-article-body bb-prose">
+                        <h2>À propos</h2>
+                        <p>{{ appointment.bio|nl2br }}</p>
+                    </div>
+                </div>
+
+                <p class="bb-appointment-detail-back">
+                    <a href="{{ path('app_council_show', { slug: council.slug }) }}#council-appointments-title" class="bb-btn bb-btn--ghost">← Retour au conseil</a>
+                </p>
+            </div>
+        </article>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+</div>
+{% endblock %}

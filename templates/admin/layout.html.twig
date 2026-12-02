@@ -707,6 +707,21 @@
                 });
             }
 
+            // Le formulaire de la page porte sa page d'origine : elle suit l'envoi, même refusé
+            // pour une erreur de saisie, et ne dépend ni des autres onglets ni des autres formulaires.
+            if (backUrl) {
+                document.querySelectorAll('#bo-app form').forEach(function (pageForm) {
+                    if ((pageForm.getAttribute('method') || '').toLowerCase() !== 'post') return;
+                    var action = new URL(pageForm.getAttribute('action') || window.location.href, window.location.href);
+                    if (action.pathname !== window.location.pathname) return;
+                    var field = document.createElement('input');
+                    field.type = 'hidden';
+                    field.name = '_bo_back';
+                    field.value = backUrl;
+                    pageForm.appendChild(field);
+                });
+            }
+
             // Generic multi-step wizard for create/edit forms (.bo-wizard).
             document.querySelectorAll('.bo-wizard').forEach(function (wizard) {
                 var steps = Array.prototype.slice.call(wizard.querySelectorAll('.bo-step'));

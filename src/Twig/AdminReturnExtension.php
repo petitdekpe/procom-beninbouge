@@ -8,9 +8,9 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * admin_back() : l'adresse de la page précédente de l'administration (voir
- * App\Admin\AdminReturn), pour les liens « Annuler » et « Fermer » des
- * formulaires. Chaîne vide si aucune n'est connue.
+ * admin_back() : la page d'où l'on est arrivé sur le formulaire affiché (voir
+ * App\Admin\AdminReturn), pour ses liens « Annuler » et « Fermer » et son
+ * champ caché de retour. Chaîne vide si elle n'est pas connue.
  */
 final class AdminReturnExtension extends AbstractExtension
 {
@@ -29,6 +29,6 @@ final class AdminReturnExtension extends AbstractExtension
     {
         $request = $this->requestStack->getCurrentRequest();
 
-        return $request ? ($this->adminReturn->read($request) ?? '') : '';
+        return $request ? ($this->adminReturn->origin($request) ?? '') : '';
     }
 }

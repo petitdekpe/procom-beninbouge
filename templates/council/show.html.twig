@@ -142,24 +142,6 @@
                 </section>
             {% endif %}
 
-            {# ===== NOMINATIONS ===== #}
-            {% if council.appointments|length > 0 %}
-                <section class="bb-container bb-section--tight" aria-labelledby="council-appointments-title">
-                    <div class="bb-sec-head">
-                        <h2 id="council-appointments-title" class="bb-display bb-h2">Nominations</h2>
-                    </div>
-                    <ul class="bb-appointments">
-                        {% for appointment in council.appointments %}
-                            <li class="bb-appointment">
-                                <p class="bb-appointment-name">{{ appointment.name }}</p>
-                                <p class="bb-appointment-position">{{ appointment.position }}</p>
-                                {% if appointment.bio %}<p class="bb-appointment-bio">{{ appointment.bio|nl2br }}</p>{% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endif %}
-
             {# ===== PRÉSENTATION ===== #}
             <div class="bb-container">
                 {% if council.visibleSummary %}

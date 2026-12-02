@@ -81,6 +81,7 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-controller="council-date"] input[type="date"]'), 'aperçu de la date en toutes lettres');
         self::assertCount(1, $crawler->filter('input[name="council_meeting_admin[showSummary]"]'));
+        self::assertCount(1, $crawler->filter('textarea[data-rich-text-collapsible-value="true"]'), 'présentation rétractée dans l’éditeur');
 
         $form = $crawler->selectButton('Enregistrer')->form([
             'council_meeting_admin[meetingDate]' => '2026-12-02',
@@ -166,6 +167,9 @@ final class CouncilMeetingTest extends WebTestCase
         self::assertStringContainsString('/documents/'.$council->getDecisions()->getSlug(), $html);
         self::assertStringContainsString('<strong>conseil</strong>', $html, 'présentation en texte enrichi');
         self::assertStringContainsString('bb-article-body', $html, 'structure de la page article');
+        // Ordre de la page : documents, puis articles associés, puis présentation.
+        self::assertLessThan(strpos($html, 'id="council-articles-title"'), strpos($html, 'id="council-docs-title"'));
+        self::assertLessThan(strpos($html, 'bb-article-body bb-prose'), strpos($html, 'id="council-articles-title"'));
 
         $this->client->request('GET', '/conseil-des-ministres');
         self::assertResponseIsSuccessful();
@@ -257,7 +261,11 @@ final class CouncilMeetingTest extends WebTestCase
 
         $this->client->request('GET', '/admin/conseils-des-ministres/'.$council->getId().'/edit');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('conseil='.$council->getId(), (string) $this->client->getResponse()->getContent());
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('conseil='.$council->getId(), $html);
+        // Même ordre que la page publique : documents, articles associés, puis présentation.
+        self::assertLessThan(strpos($html, 'Articles associés'), strpos($html, 'Les grandes décisions'));
+        self::assertLessThan(strpos($html, 'id="council_meeting_admin_summary"'), strpos($html, 'Articles associés'));
     }
 
     /** Le HTML entre le premier $from après $offset et le premier $to après lui. */

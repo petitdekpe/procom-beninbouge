@@ -99,11 +99,6 @@ final class ArticleController extends AbstractController
                 ? 'Article enregistré comme brouillon : il est attribué à un autre auteur et devra être validé par un administrateur avant diffusion.'
                 : 'Article créé.');
 
-            // Créé depuis un Conseil des ministres : retour à sa fiche.
-            if ($article->getCouncilMeeting() && $this->isGranted('council.manage')) {
-                return $this->redirectToRoute('admin_council_edit', ['id' => $article->getCouncilMeeting()->getId()]);
-            }
-
             return $this->redirectToRoute('admin_article_index');
         }
 

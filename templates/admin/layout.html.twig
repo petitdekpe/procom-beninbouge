@@ -167,11 +167,24 @@
         .bo-richtext .ql-container.ql-snow{border:1px solid var(--sp-border);border-radius:0 0 9px 9px;font-family:inherit;font-size:14px;background:#fff}
         .bo-richtext .ql-editor{min-height:140px}
         .bo-richtext.bo-richtext-tall .ql-editor{min-height:340px}
+        /* Éditeur rétractable : hauteur limitée avec défilement interne, « Agrandir » pour tout voir. */
+        .bo-richtext.bo-richtext-collapsible .ql-editor{min-height:140px;max-height:220px;overflow-y:auto}
+        .bo-richtext.bo-richtext-collapsible.is-expanded .ql-editor{max-height:none;min-height:340px}
+        .bo-richtext-toggle{margin-top:8px}
         .bo-wizard-footer{display:flex;justify-content:space-between;margin-top:26px;padding:18px 0;border-top:1px solid var(--sp-border);position:sticky;bottom:0;z-index:5;background:#fff}
         .bo-card:has(.bo-wizard){overflow:clip}
         .bo-wizard-head-actions{display:flex;align-items:center;gap:14px;flex:none}
         .bo-wizard-head-actions .bo-wizard-close{margin:0}
         .bo-btn.is-saving{opacity:.65;pointer-events:none}
+        .bo-form-row label.required::after{content:" *";color:var(--sp-danger-text)}
+        .bo-stepper-tab.has-error{color:var(--sp-danger-text)}
+        .bo-stepper-tab.has-error::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--sp-danger-text);vertical-align:middle}
+        .bo-flash{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;transition:opacity .35s ease,transform .35s ease}
+        .bo-flash.is-leaving{opacity:0;transform:translateY(-6px)}
+        .bo-flash-close{flex:none;background:none;border:none;cursor:pointer;color:inherit;font-size:18px;line-height:1;padding:0 2px;opacity:.6}
+        .bo-flash-close:hover{opacity:1}
+        .bo-noresult{padding:28px 16px;text-align:center;color:var(--sp-muted);font-size:14px}
+        .bo-kbd{display:inline-block;padding:1px 6px;border:1px solid var(--sp-border);border-bottom-width:2px;border-radius:5px;font-size:11px;color:var(--sp-muted);background:#fff}
         .bo-review-row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid #f1f1f2;font-size:13.5px}
         .bo-review-row span{color:var(--sp-muted)}
         .bo-review-row strong{font-weight:700;text-align:right}
@@ -320,7 +333,7 @@
 {% endblock %}
 
 {% block body %}
-    <div class="bo-app" id="bo-app">
+    <div class="bo-app" id="bo-app" data-back="{{ admin_back() }}">
         <header class="bo-topbar">
             <div style="display:flex;align-items:center;gap:2px;min-width:0">
                 <button type="button" class="bo-icon-btn bo-menu-btn" data-drawer-open aria-controls="bo-sidebar" aria-expanded="false" aria-label="Ouvrir le menu">
@@ -384,7 +397,7 @@
             <main class="bo-content">
                 {% for label, messages in app.flashes(['success', 'error', 'info']) %}
                     {% for message in messages %}
-                        <div class="bo-flash bo-flash-{{ label }}" role="{{ label == 'error' ? 'alert' : 'status' }}">{{ message }}</div>
+                        <div class="bo-flash bo-flash-{{ label }}" role="{{ label == 'error' ? 'alert' : 'status' }}" data-flash>{{ message }}</div>
                     {% endfor %}
                 {% endfor %}
 
@@ -577,27 +590,111 @@
                 var searchInput = root.querySelector('[data-list-search]');
                 var pills = Array.prototype.slice.call(root.querySelectorAll('.bo-pill'));
                 var activeFilter = 'all';
+                var memoryKey = 'bo-list:' + location.pathname;
+                var noResult = null;
+
+                function remember() {
+                    try {
+                        sessionStorage.setItem(memoryKey, JSON.stringify({ term: searchInput ? searchInput.value : '', filter: activeFilter }));
+                    } catch (e) {}
+                }
 
                 function apply() {
                     var term = searchInput ? searchInput.value.trim().toLowerCase() : '';
+                    var visible = 0;
                     rows.forEach(function (row) {
                         var matchesSearch = !term || (row.getAttribute('data-search') || '').toLowerCase().indexOf(term) !== -1;
                         var filterValues = (row.getAttribute('data-filter') || '').split(/\s+/);
                         var matchesFilter = activeFilter === 'all' || filterValues.indexOf(activeFilter) !== -1;
-                        row.style.display = (matchesSearch && matchesFilter) ? '' : 'none';
+                        var show = matchesSearch && matchesFilter;
+                        row.style.display = show ? '' : 'none';
+                        if (show) visible++;
                     });
+                    // Message quand la recherche ne trouve rien (au lieu d'un tableau vide).
+                    if (rows.length > 0) {
+                        if (!noResult) {
+                            var table = root.querySelector('table');
+                            if (table) {
+                                noResult = document.createElement('p');
+                                noResult.className = 'bo-noresult';
+                                noResult.hidden = true;
+                                table.parentNode.insertBefore(noResult, table.nextSibling);
+                            }
+                        }
+                        if (noResult) {
+                            noResult.hidden = visible > 0;
+                            noResult.textContent = term ? 'Aucun résultat pour « ' + searchInput.value.trim() + ' ».' : 'Aucun élément dans ce filtre.';
+                        }
+                    }
                 }
 
-                if (searchInput) searchInput.addEventListener('input', apply);
+                // Retour sur une liste (après un enregistrement, par exemple) : on retrouve
+                // la recherche et le filtre en cours, comme on les avait laissés.
+                try {
+                    var saved = JSON.parse(sessionStorage.getItem(memoryKey) || 'null');
+                    if (saved) {
+                        if (searchInput && saved.term) searchInput.value = saved.term;
+                        var pill = pills.filter(function (p) { return (p.getAttribute('data-filter') || 'all') === saved.filter; })[0];
+                        if (pill && saved.filter && saved.filter !== 'all') {
+                            pills.forEach(function (p) { p.classList.remove('active'); });
+                            pill.classList.add('active');
+                            activeFilter = saved.filter;
+                        }
+                    }
+                } catch (e) {}
+                apply();
+
+                if (searchInput) searchInput.addEventListener('input', function () { apply(); remember(); });
                 pills.forEach(function (pill) {
                     pill.addEventListener('click', function () {
                         pills.forEach(function (p) { p.classList.remove('active'); });
                         pill.classList.add('active');
                         activeFilter = pill.getAttribute('data-filter') || 'all';
                         apply();
+                        remember();
                     });
                 });
+
+                // « / » met le curseur dans la recherche, Échap l'efface.
+                if (searchInput) {
+                    document.addEventListener('keydown', function (event) {
+                        var tag = (event.target.tagName || '').toLowerCase();
+                        var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable;
+                        if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+                            event.preventDefault();
+                            searchInput.focus();
+                        } else if (event.key === 'Escape' && event.target === searchInput && searchInput.value) {
+                            searchInput.value = '';
+                            apply();
+                            remember();
+                        }
+                    });
+                }
             });
+
+            // Messages : bouton de fermeture, et disparition automatique des confirmations.
+            document.querySelectorAll('[data-flash]').forEach(function (flash) {
+                function dismiss() {
+                    flash.classList.add('is-leaving');
+                    window.setTimeout(function () { flash.remove(); }, 350);
+                }
+                var close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'bo-flash-close';
+                close.setAttribute('aria-label', 'Fermer le message');
+                close.textContent = '×';
+                close.addEventListener('click', dismiss);
+                flash.appendChild(close);
+                if (flash.classList.contains('bo-flash-success')) window.setTimeout(dismiss, 6000);
+            });
+
+            // « Annuler » et « Fermer » des formulaires ramènent à la page d'où l'on vient.
+            var backUrl = app ? app.getAttribute('data-back') : '';
+            if (backUrl) {
+                document.querySelectorAll('.bo-wizard-close, .bo-wizard-footer a.bo-btn-muted').forEach(function (link) {
+                    link.setAttribute('href', backUrl);
+                });
+            }
 
             // Generic multi-step wizard for create/edit forms (.bo-wizard).
             document.querySelectorAll('.bo-wizard').forEach(function (wizard) {
@@ -716,9 +813,43 @@
                     });
                 }
 
-                // Après un refus du serveur, on rouvre la première étape qui contient une erreur.
-                var errorStep = steps.findIndex(function (step) { return step.querySelector('.bo-form-row ul, .form-error-message'); });
+                // Étapes en erreur : pastille rouge sur l'onglet, et on rouvre la première.
+                var errorStep = -1;
+                steps.forEach(function (step, i) {
+                    if (step.querySelector('.bo-form-row ul, .form-error-message')) {
+                        if (errorStep < 0) errorStep = i;
+                        if (tabs[i]) tabs[i].classList.add('has-error');
+                    }
+                });
                 show(errorStep >= 0 ? errorStep : 0);
+
+                if (form) {
+                    // Modifications non enregistrées : le navigateur demande confirmation avant de quitter.
+                    var dirty = false;
+                    var leaving = false;
+                    // Seules les saisies réelles comptent (les événements synthétiques de l'éditeur
+                    // riche, à son initialisation, ne doivent pas déclencher d'avertissement).
+                    form.addEventListener('input', function (event) { if (event.isTrusted) dirty = true; });
+                    form.addEventListener('change', function (event) { if (event.isTrusted) dirty = true; });
+                    form.addEventListener('submit', function () { leaving = true; });
+                    window.addEventListener('beforeunload', function (event) {
+                        if (dirty && !leaving) { event.preventDefault(); event.returnValue = ''; }
+                    });
+
+                    // Ctrl/Cmd + S enregistre, sans chercher le bouton.
+                    document.addEventListener('keydown', function (event) {
+                        if ((event.ctrlKey || event.metaKey) && (event.key === 's' || event.key === 'S')) {
+                            event.preventDefault();
+                            if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.submit();
+                        }
+                    });
+
+                    // Création sur ordinateur : le curseur est déjà dans le premier champ.
+                    if (!window.matchMedia('(pointer: coarse)').matches && errorStep < 0) {
+                        var first = steps[0] ? steps[0].querySelector('input[type=text], input[type=email], input[type=date], textarea:not([data-controller~="rich-text"])') : null;
+                        if (first && !first.value) first.focus({ preventScroll: true });
+                    }
+                }
             });
         })();
     </script>

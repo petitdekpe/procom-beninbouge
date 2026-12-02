@@ -7,6 +7,9 @@ export default class extends Controller {
         uploadUrl: { type: String, default: '/admin/editor/upload-image' },
         csrfToken: { type: String, default: 'csrf-token' },
         size: { type: String, default: 'normal' },
+        // Éditeur rétracté (hauteur limitée, défilement interne) avec un bouton pour l'agrandir :
+        // pour les longs textes qui ne sont pas le contenu principal de la page.
+        collapsible: { type: Boolean, default: false },
     };
 
     connect() {
@@ -53,6 +56,42 @@ export default class extends Controller {
             textarea.value = quill.getText().trim() === '' ? '' : quill.root.innerHTML;
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
         });
+
+        if (this.collapsibleValue) {
+            this.makeCollapsible(container, quill);
+        }
+    }
+
+    makeCollapsible(container, quill) {
+        container.classList.add('bo-richtext-collapsible');
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'bo-btn bo-btn-muted bo-richtext-toggle';
+        toggle.setAttribute('aria-expanded', 'false');
+        container.insertAdjacentElement('afterend', toggle);
+
+        const editor = quill.root;
+        const expand = (open) => {
+            container.classList.toggle('is-expanded', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.textContent = open ? "Réduire l'éditeur" : "Agrandir l'éditeur";
+        };
+
+        // Le bouton n'a d'intérêt que si le texte dépasse la hauteur rétractée (ou si l'éditeur est ouvert).
+        const refresh = () => {
+            const open = container.classList.contains('is-expanded');
+            toggle.hidden = !open && editor.scrollHeight <= editor.clientHeight + 2;
+        };
+
+        toggle.addEventListener('click', () => {
+            expand(!container.classList.contains('is-expanded'));
+            refresh();
+        });
+        quill.on('text-change', refresh);
+        expand(false);
+        // Après la mise en page initiale (le texte existant vient d'être collé).
+        window.requestAnimationFrame(refresh);
     }
 
     pickImage(quill) {

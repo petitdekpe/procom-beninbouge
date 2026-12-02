@@ -4,10 +4,14 @@
    data-impression-tracker-* alimentent les statistiques d'impressions.
    Attend : article (App\Entity\Article). Optionnels : rank (numéro de
    classement), headingLevel (2 ou 3, par défaut 3).
+   Le bouton « Partager » (coin supérieur droit du visuel) est un frère du
+   lien et non son enfant : un <button> dans un <a> est invalide, et le clic
+   ne doit pas ouvrir l'article.
    Styles : .bb-card-a* dans assets/styles/content.css. #}
 {% set author = article.author %}
 {% set authorName = author ? (author.firstName ~ ' ' ~ author.lastName)|trim : site_settings().siteName %}
 {% set tag = (headingLevel|default(3)) == 2 ? 'h2' : 'h3' %}
+<div class="bb-card-a-wrap">
 <a href="{{ path('app_article_show', { slug: article.slug }) }}" class="bb-card-a" data-impression-tracker-target="card" data-article-id="{{ article.id }}">
     <div class="bb-card-a-media bb-placeholder"{% if article.category %} style="--bb-cat:{{ article.category.color }}"{% endif %}>
         {% if article.coverImage %}
@@ -32,3 +36,12 @@
         </p>
     </div>
 </a>
+<button type="button" class="bb-card-a-share" aria-label="Partager « {{ article.title }} »" title="Partager"
+        data-controller="share"
+        data-share-url-value="{{ url('app_article_show', { slug: article.slug }) }}"
+        data-share-title-value="{{ article.title }}"
+        data-share-article-id-value="{{ article.id }}"
+        data-action="click->share#share">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+</button>
+</div>

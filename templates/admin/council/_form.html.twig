@@ -6,9 +6,13 @@
         <div>
             <p class="bo-wizard-title">{{ heading }}</p>
             <div class="bo-stepper">
-                <button type="button" class="bo-stepper-tab">Conseil</button>
+                <button type="button" class="bo-stepper-tab">Date et documents</button>
                 <span class="bo-stepper-sep">›</span>
-                <button type="button" class="bo-stepper-tab">Documents</button>
+                {% if council.id %}
+                    <button type="button" class="bo-stepper-tab">Articles</button>
+                    <span class="bo-stepper-sep">›</span>
+                {% endif %}
+                <button type="button" class="bo-stepper-tab">Présentation</button>
                 <span class="bo-stepper-sep">›</span>
                 <button type="button" class="bo-stepper-tab">Publication</button>
                 <span class="bo-stepper-sep">›</span>
@@ -26,11 +30,6 @@
                 <span data-council-date-target="title"></span>
             </div>
         </div>
-        <div class="bo-form-row">{{ form_row(form.showSummary) }}</div>
-        <div class="bo-form-row">{{ form_row(form.summary) }}</div>
-    </div>
-
-    <div class="bo-step">
         <p class="bo-muted" style="margin:0 0 16px">Deux documents facultatifs, proposés au téléchargement sur l'accueil et sur la page du conseil. Sans document, seul le bouton « Voir plus » s'affiche.</p>
         {% for key, label in { decisions: 'Les grandes décisions', report: 'Le compte rendu' } %}
             {% set document = key == 'decisions' ? council.decisions : council.report %}
@@ -52,6 +51,17 @@
                 {% endif %}
             </fieldset>
         {% endfor %}
+    </div>
+
+    {% if council.id and articles is defined %}
+        <div class="bo-step">
+            {% include 'admin/council/_articles.html.twig' %}
+        </div>
+
+    {% endif %}
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.showSummary) }}</div>
+        <div class="bo-form-row">{{ form_row(form.summary) }}</div>
     </div>
 
     <div class="bo-step">

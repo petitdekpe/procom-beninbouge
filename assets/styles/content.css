@@ -36,6 +36,64 @@
 }
 
 /* ---------- Carte article ---------- */
+.bb-card-a-wrap {
+    position: relative;
+    height: 100%;
+}
+
+/* Bouton « Partager » : posé sur le coin supérieur droit du visuel
+   (16/10, coins de 20px), hors du lien de la carte. */
+.bb-card-a-share {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 27, 20, .72);
+    color: #FFFFFF;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: background-color .15s ease, transform .15s ease;
+}
+
+.bb-card-a-share:hover,
+.bb-card-a-share:focus-visible {
+    background: var(--bb-cta-bg);
+    color: var(--bb-cta-ink);
+    transform: scale(1.06);
+}
+
+/* Confirmation « Lien copié » (assets/controllers/share_controller.js). */
+.bb-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 1000;
+    max-width: calc(100vw - 32px);
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: #111B14;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .3);
+    opacity: 0;
+    transform: translate(-50%, 12px);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+}
+
+.bb-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
 .bb-card-a {
     display: flex;
     flex-direction: column;

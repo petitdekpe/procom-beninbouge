@@ -48,7 +48,7 @@ final class CouncilMeetingAdminType extends AbstractType
                     'rows' => 14,
                     'data-controller' => 'rich-text',
                     'data-rich-text-upload-url-value' => '/admin/editor/upload-image',
-                    'data-rich-text-size-value' => 'tall',
+                    'data-rich-text-collapsible-value' => 'true',
                 ],
                 'help' => 'Le texte de la page du conseil (principales décisions, contexte…). Un extrait s\'affiche sur l\'accueil.',
             ])

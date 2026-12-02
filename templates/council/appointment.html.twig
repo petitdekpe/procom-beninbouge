@@ -52,6 +52,7 @@
                     <p class="bb-article-byline">
                         Nomination décidée en Conseil des ministres du <time datetime="{{ council.meetingDate|date('Y-m-d') }}">{{ council.meetingDate|french_date }}</time>
                     </p>
+                    {{ include('council/_share.html.twig', { shareUrl: pageUrl, shareTitle: pageTitle }) }}
                 </div>
             </header>
 

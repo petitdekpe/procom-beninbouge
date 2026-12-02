@@ -317,6 +317,7 @@ Ex-conseillère technique."],
         $awaUrl = '/conseil-des-ministres/'.$saved->getSlug().'/nominations/'.$awa->getId().'-awa-koffi';
         self::assertSame($awa->getId().'-awa-koffi', $awa->getRef(), 'le nom est dans l’adresse');
         self::assertSame(1, substr_count($html, 'bb-appointment-more'));
+        self::assertSame(4, substr_count($html, 'bb-share-link'), 'partage de la page du conseil toujours présent');
         self::assertStringContainsString('href="'.$awaUrl.'"', $html);
         self::assertStringNotContainsString('Ex-conseillère technique', $html, 'la biographie complète est sur la page de détail');
 
@@ -326,6 +327,18 @@ Ex-conseillère technique."],
         self::assertStringContainsString('Awa Koffi', $detail);
         self::assertStringContainsString('Directrice générale de l’ANAC', $detail);
         self::assertStringContainsString('Ex-conseillère technique', $detail);
+        // Vignette d'aperçu du lien : la photo de la nomination (JPEG 1200 × 630 généré), pas l'image du conseil.
+        self::assertMatchesRegularExpression('#<meta property="og:image" content="http://localhost(/uploads/social/[0-9a-f]{40}\.jpg)">#', $detail);
+        preg_match('#og:image" content="http://localhost(/uploads/social/[0-9a-f]{40}\.jpg)"#', $detail, $og);
+        $this->files[] = \dirname(__DIR__).'/public'.$og[1];
+        self::assertSame(static::getContainer()->get(\App\Service\SocialImageGenerator::class)->forPath($photo), $og[1], 'l’aperçu est tiré de la photo de la nomination');
+        self::assertFileExists(\dirname(__DIR__).'/public'.$og[1]);
+        self::assertSame([1200, 630], array_slice(getimagesize(\dirname(__DIR__).'/public'.$og[1]), 0, 2));
+        self::assertStringContainsString('og:image:alt" content="Awa Koffi, Directrice', $detail);
+        // Boutons de partage de la nomination : son adresse et son nom, comme sur la page du conseil.
+        self::assertSame(4, substr_count($detail, 'bb-share-link'));
+        self::assertStringContainsString('facebook.com/sharer/sharer.php?u='.rawurlencode('http://localhost'.$awaUrl), $detail);
+        self::assertStringContainsString('wa.me/?text='.rawurlencode('Awa Koffi, Directrice générale de l’ANAC http://localhost'.$awaUrl), $detail);
         self::assertStringContainsString('src="'.$photo.'"', $detail, 'photo entière sur la page de détail');
         self::assertStringContainsString('href="/conseil-des-ministres/'.$saved->getSlug().'#council-appointments-title"', $detail, 'retour au conseil');
 

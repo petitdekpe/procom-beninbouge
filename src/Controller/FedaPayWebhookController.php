@@ -90,9 +90,19 @@ final class FedaPayWebhookController
         return new JsonResponse(['ok' => true]);
     }
 
+    /**
+     * Valeur de .env : elle est dans le dépôt, donc publique. Tant que la
+     * production ne la remplace pas, aucune signature n'est acceptée (sinon
+     * n'importe qui pourrait forger un « paiement approuvé »).
+     */
+    private const PLACEHOLDER_SECRET = 'whsec_replace_me';
+
+    /** Écart maximal (secondes) entre l'horodatage signé et l'heure du serveur : limite le rejeu d'un ancien webhook. */
+    private const TIMESTAMP_TOLERANCE = 3600;
+
     private function isSignatureValid(string $payload, string $signatureHeader): bool
     {
-        if ('' === $this->webhookSecret || '' === $signatureHeader) {
+        if ('' === $this->webhookSecret || self::PLACEHOLDER_SECRET === $this->webhookSecret || '' === $signatureHeader) {
             return false;
         }
 
@@ -107,7 +117,13 @@ final class FedaPayWebhookController
         $timestamp = $parts['t'] ?? null;
         $signature = $parts['s'] ?? null;
 
-        if (null === $timestamp || null === $signature) {
+        if (null === $timestamp || null === $signature || !ctype_digit($timestamp)) {
+            return false;
+        }
+
+        // Horodatage en secondes (ou en millisecondes, selon l'émetteur).
+        $seconds = (int) $timestamp > 100_000_000_000 ? intdiv((int) $timestamp, 1000) : (int) $timestamp;
+        if (abs(time() - $seconds) > self::TIMESTAMP_TOLERANCE) {
             return false;
         }
 

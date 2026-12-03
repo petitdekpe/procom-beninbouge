@@ -45,6 +45,13 @@ security:
             user_checker: App\Security\UserChecker
             http_basic: ~
 
+            # Frein aux essais de mot de passe sur l'admin : 5 essais par 15 minutes
+            # pour un même compte depuis une même IP (15 par IP, tous comptes
+            # confondus). Passé la limite, même le bon mot de passe est refusé.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
 
@@ -56,6 +63,9 @@ security:
         - { path: ^/api/mobile/v1/login$, roles: PUBLIC_ACCESS }
         # « admin.access » : au moins une permission (App\Security\PermissionVoter).
         - { path: ^/api/mobile/, roles: admin.access }
+        # Seconde barrière : rien sous /admin sans être connecté (avant même de
+        # charger l'objet visé). Chaque contrôleur garde son propre #[IsGranted].
+        - { path: ^/admin, roles: IS_AUTHENTICATED }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 

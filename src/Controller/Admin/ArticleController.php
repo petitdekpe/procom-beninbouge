@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Form\ArticleAdminType;
 use App\Repository\ArticleRepository;
 use App\Repository\ArticleRevisionRepository;
+use App\Security\Mobile\ArticleAccess;
 use App\Service\ArticleSaver;
 use App\Service\DocumentLibrary;
 use App\Service\EditorProfileProvisioner;
@@ -40,7 +41,28 @@ final class ArticleController extends AbstractController
         private DocumentLibrary $documentLibrary,
         private EntityManagerInterface $entityManager,
         private TagResolver $tagResolver,
+        private ArticleAccess $articleAccess,
     ) {
+    }
+
+    /**
+     * Un article déjà entré dans le circuit (relecture, correction, publié,
+     * programmé, archivé) ne se modifie pas par n'importe quel journaliste :
+     * son auteur, ou la personne dont c'est l'étape (mêmes règles que
+     * l'application mobile, voir ArticleAccess). Les brouillons restent
+     * ouverts à la rédaction, la règle d'attribution s'y appliquant déjà.
+     * Sans cela, enregistrer l'article d'un confrère le dépubliait.
+     */
+    private function denyUnlessCanEdit(Article $article): void
+    {
+        if ($this->isGranted('ROLE_ADMIN')
+            || ArticleStatus::Draft === $article->getStatus()
+            || $this->articleAccess->isOwn($article)
+            || $this->articleAccess->canEdit($article)) {
+            return;
+        }
+
+        throw $this->createAccessDeniedException("Cet article est déjà en cours de circuit ou publié : seul son auteur ou la personne qui en a la charge peut le modifier.");
     }
 
     #[Route('', name: 'admin_article_index', methods: ['GET'])]
@@ -115,6 +137,8 @@ final class ArticleController extends AbstractController
     #[Route('/{id}/edit', name: 'admin_article_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Article $article): Response
     {
+        $this->denyUnlessCanEdit($article);
+
         $form = $this->createForm(ArticleAdminType::class, $article);
         $form->handleRequest($request);
 
@@ -155,6 +179,8 @@ final class ArticleController extends AbstractController
     #[Route('/{id}/history/{revisionId}/restore', name: 'admin_article_restore_revision', methods: ['POST'], requirements: ['id' => '\d+', 'revisionId' => '\d+'])]
     public function restoreRevision(Request $request, Article $article, int $revisionId): Response
     {
+        $this->denyUnlessCanEdit($article);
+
         $revision = $this->articleRevisionRepository->find($revisionId);
 
         if ($revision && $revision->getArticle() === $article && $this->isCsrfTokenValid('submit', (string) $request->request->get('_token'))) {

@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\AnnouncementCategory;
+use App\Service\ImageUploader;
 use App\Service\SeoMetadataGenerator;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -22,6 +23,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
+use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\IsTrue;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -126,10 +128,12 @@ final class AnnouncementSubmissionType extends AbstractType
                 'help' => 'JPEG, PNG ou WebP, 5 Mo maximum (facultatif).',
                 'attr' => ['accept' => 'image/jpeg,image/png,image/webp'],
                 'constraints' => [
-                    new File(
+                    new Image(
                         maxSize: '5M',
                         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
                         mimeTypesMessage: 'Veuillez téléverser une image valide (JPEG, PNG ou WebP).',
+                        maxPixels: ImageUploader::MAX_PIXELS,
+                        maxPixelsMessage: 'Cette image est trop grande ({{ pixels }} pixels, {{ max_pixels }} maximum).',
                     ),
                 ],
             ])

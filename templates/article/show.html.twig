@@ -108,7 +108,7 @@
 
             {# ===== CORPS ===== #}
             <div class="bb-container">
-                <div class="bb-article-body bb-prose">{{ article.content|raw }}</div>
+                <div class="bb-article-body bb-prose">{{ article.content|article_html }}</div>
 
                 <div class="bb-prose">
                     {% if article.documents|length > 0 %}

@@ -25,7 +25,7 @@
                                 {{ revision.title }}
                                 <details style="margin-top:6px">
                                     <summary class="bo-muted" style="cursor:pointer;font-weight:600;font-size:12.5px">Voir le contenu de cette version</summary>
-                                    <div class="bb-article-body" style="margin-top:10px;font-size:13.5px;max-width:520px">{{ revision.content|raw }}</div>
+                                    <div class="bb-article-body" style="margin-top:10px;font-size:13.5px;max-width:520px">{{ revision.content|article_html }}</div>
                                 </details>
                             </td>
                             <td>

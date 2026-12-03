@@ -49,7 +49,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-une-main:hover .bb-une-main-media img {
@@ -455,7 +455,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .5s ease;
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-vrail-card:hover .bb-vrail-media img {
@@ -789,7 +789,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .5s ease;
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-recap-card:hover .bb-recap-card-media img,

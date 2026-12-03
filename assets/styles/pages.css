@@ -462,7 +462,7 @@
     height: 100%;
     object-fit: cover;
     object-position: center top;
-    transition: transform .5s ease;
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-team-card:hover .bb-team-photo {
@@ -823,7 +823,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .5s ease;
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-ann-card:hover .bb-ann-card-media img {
@@ -1002,7 +1002,15 @@
 }
 
 .bb-ann-detail-body > * + * {
-    margin-top: .9em;
+    margin-top: .75em;
+}
+
+/* L'éditeur riche (Quill) crée un <p> par Entrée : une ligne sautée donne un
+   <p><br></p>. Affiché, il s'ajoute à l'espace entre paragraphes et le double
+   (ou le triple). On le masque : l'espacement normal suffit. */
+.bb-ann-detail-body p:empty,
+.bb-ann-detail-body p:has(> br:only-child) {
+    display: none;
 }
 
 .bb-ann-detail-body h2,

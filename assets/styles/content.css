@@ -114,7 +114,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .5s cubic-bezier(.2, .7, .2, 1);
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-card-a:hover .bb-card-a-media img {
@@ -250,7 +250,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .5s ease;
+    transition: transform .25s cubic-bezier(.2, .7, .2, 1);
 }
 
 .bb-vcard:hover .bb-vcard-media img {

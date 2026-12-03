@@ -44,6 +44,8 @@ class Author
     #[Assert\Length(max: 100)]
     private ?string $lastName = null;
 
+    // Adresse privée de la personne : visible par l'API seulement pour qui gère les auteurs.
+    #[ApiProperty(security: "is_granted('authors.manage')")]
     #[ORM\Column(length: 180, unique: true)]
     #[Assert\NotBlank]
     #[Assert\Email]

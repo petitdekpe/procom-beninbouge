@@ -19,6 +19,8 @@ final class RichTextExtension extends AbstractExtension
     public function __construct(
         #[Autowire(service: 'html_sanitizer.sanitizer.app.rich_text_sanitizer')]
         private readonly HtmlSanitizerInterface $sanitizer,
+        #[Autowire(service: 'html_sanitizer.sanitizer.app.article_sanitizer')]
+        private readonly HtmlSanitizerInterface $articleSanitizer,
     ) {
     }
 
@@ -26,7 +28,18 @@ final class RichTextExtension extends AbstractExtension
     {
         return [
             new TwigFilter('rich_text', [$this, 'richText'], ['is_safe' => ['html']]),
+            new TwigFilter('article_html', [$this, 'articleHtml'], ['is_safe' => ['html']]),
         ];
+    }
+
+    /**
+     * article_html : le HTML d'un article, d'une page ou d'une version de
+     * l'historique, nettoyé par app.article_sanitizer. À utiliser à la place
+     * de |raw : un rédacteur ne doit pas pouvoir y glisser de script.
+     */
+    public function articleHtml(?string $html): string
+    {
+        return $this->articleSanitizer->sanitize((string) $html);
     }
 
     public function richText(?string $text): string

@@ -1,0 +1,21 @@
+# Plafonds des envois publics, par adresse IP et par route
+# (App\EventSubscriber\PublicPostThrottleSubscriber). Chaque limiteur sert
+# un groupe de routes, avec un compteur distinct par route.
+# La connexion à l'admin est freinée par « login_throttling » (security.yaml).
+framework:
+    rate_limiter:
+        # Formulaires qui envoient un e-mail ou créent un compte.
+        public_form:
+            policy: fixed_window
+            limit: 10
+            interval: '1 hour'
+        # Commentaires et relance de paiement.
+        public_comment:
+            policy: fixed_window
+            limit: 20
+            interval: '1 hour'
+        # Dépôt d'annonce (avec fichiers) et ouverture de paiement.
+        public_upload:
+            policy: fixed_window
+            limit: 15
+            interval: '1 hour'

@@ -157,9 +157,18 @@ final class ImageUploader
         $this->writeWebp($this->decode($file), $targetPath);
     }
 
+    /** Au-delà, l'image décodée dépasse la mémoire du serveur (un PNG de quelques octets peut « annoncer » 40 000 × 40 000 px). */
+    public const MAX_PIXELS = 25_000_000;
+
     private function decode(UploadedFile $file): \GdImage
     {
         $sourcePath = $file->getPathname();
+
+        // Dimensions lues dans l'en-tête, avant tout décodage.
+        $size = @getimagesize($sourcePath);
+        if (false === $size || $size[0] * $size[1] > self::MAX_PIXELS) {
+            throw new FileException('Cette image est trop grande ou illisible (25 millions de pixels au maximum).');
+        }
 
         $image = match ($file->getMimeType()) {
             'image/jpeg' => imagecreatefromjpeg($sourcePath),

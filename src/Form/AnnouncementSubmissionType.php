@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\AnnouncementCategory;
+use App\Entity\Enum\AnnouncementPriority;
 use App\Service\SeoMetadataGenerator;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -175,6 +176,12 @@ final class AnnouncementSubmissionType extends AbstractType
         ;
 
         if ($staff) {
+            $builder->add('priority', EnumType::class, [
+                'class' => AnnouncementPriority::class,
+                'label' => 'Priorité',
+                'choice_label' => static fn (AnnouncementPriority $priority) => $priority->label(),
+                'help' => AnnouncementPriority::help(),
+            ]);
             $builder->add('slug', TextType::class, [
                 'label' => 'Lien personnalisé',
                 'required' => false,

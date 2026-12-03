@@ -16,6 +16,7 @@ use App\Service\ArticleSaver;
 use App\Service\DocumentLibrary;
 use App\Service\EditorProfileProvisioner;
 use App\Service\ImageUploader;
+use App\Service\TagResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -38,6 +39,7 @@ final class ArticleController extends AbstractController
         private ImageUploader $imageUploader,
         private DocumentLibrary $documentLibrary,
         private EntityManagerInterface $entityManager,
+        private TagResolver $tagResolver,
     ) {
     }
 
@@ -45,7 +47,7 @@ final class ArticleController extends AbstractController
     public function index(): Response
     {
         return $this->render('admin/article/index.html.twig', [
-            'articles' => $this->articleRepository->findBy([], ['id' => 'DESC']),
+            'articles' => $this->articleRepository->findAllForAdminList(),
             'trashedCount' => $this->articleRepository->countTrashed(),
         ]);
     }
@@ -88,6 +90,7 @@ final class ArticleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && !$this->scheduleIsInvalid($article, $form)) {
             $uploadedCover = $this->handleCoverImageUpload($article, $form);
             $this->handleDocumentUploads($article, $form);
+            $this->attachNewTags($article, $form);
 
             $wasPublished = $this->articleSaver->applyDefaults($article);
             $this->articleSaver->save($article, $wasPublished);
@@ -118,6 +121,7 @@ final class ArticleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && !$this->scheduleIsInvalid($article, $form)) {
             $uploadedCover = $this->handleCoverImageUpload($article, $form);
             $this->handleDocumentUploads($article, $form);
+            $this->attachNewTags($article, $form);
 
             $wasPublished = $this->articleSaver->applyDefaults($article);
             $this->articleSaver->save($article, $wasPublished);
@@ -307,6 +311,23 @@ final class ArticleController extends AbstractController
         $article->setCoverImage($this->imageUploader->upload($file));
 
         return true;
+    }
+
+    /**
+     * Tags saisis à la volée dans le champ « Nouveaux tags » : créés s'ils
+     * n'existent pas, sinon réutilisés, puis rattachés à l'article (le flush
+     * de l'enregistrement emporte les deux). Le champ n'existe que pour qui
+     * peut gérer les mots-clés.
+     */
+    private function attachNewTags(Article $article, FormInterface $form): void
+    {
+        if (!$form->has('newTags')) {
+            return;
+        }
+
+        foreach ($this->tagResolver->resolve($form->get('newTags')->getData()) as $tag) {
+            $article->addTag($tag);
+        }
     }
 
     /**

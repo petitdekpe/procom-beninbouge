@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Entity\Enum\AnnouncementCategory;
+use App\Entity\Enum\AnnouncementPriority;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Repository\AnnouncementRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -29,6 +30,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: AnnouncementRepository::class)]
 #[ORM\Table(options: ['engine' => 'InnoDB'])]
 #[ORM\Index(columns: ['status', 'ends_at'], name: 'idx_announcement_status_ends')]
+#[ORM\Index(columns: ['status', 'priority', 'starts_at'], name: 'idx_announcement_priority')]
 #[UniqueEntity(fields: ['slug'], message: 'Ce lien est déjà utilisé par une autre annonce.', ignoreNull: true)]
 class Announcement
 {
@@ -130,6 +132,10 @@ class Announcement
 
     #[ORM\Column]
     private bool $withPopup = false;
+
+    /** Priorité d'affichage, réservée à la rédaction (voir AnnouncementPriority). */
+    #[ORM\Column(type: 'smallint', enumType: AnnouncementPriority::class, options: ['default' => 0])]
+    private AnnouncementPriority $priority = AnnouncementPriority::Normal;
 
     /** Montant payé (FCFA), figé au dépôt. */
     #[ORM\Column]
@@ -507,6 +513,23 @@ class Announcement
         $this->withPopup = $withPopup;
 
         return $this;
+    }
+
+    public function getPriority(): AnnouncementPriority
+    {
+        return $this->priority;
+    }
+
+    public function setPriority(?AnnouncementPriority $priority): static
+    {
+        $this->priority = $priority ?? AnnouncementPriority::Normal;
+
+        return $this;
+    }
+
+    public function isFeatured(): bool
+    {
+        return AnnouncementPriority::Featured === $this->priority;
     }
 
     public function getAmount(): int

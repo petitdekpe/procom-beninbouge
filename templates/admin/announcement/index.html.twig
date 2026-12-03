@@ -44,7 +44,9 @@
                         {% set overdue = announcement.reviewOverdue %}
                         <tr{% if overdue %} style="background:#fef2f2"{% endif %}>
                             <td>
-                                <div style="font-weight:700">{{ announcement.title }}</div>
+                                <div style="font-weight:700">{{ announcement.title }}
+                                    {%- if announcement.priority.value > 0 %} <span class="bo-pill" style="font-size:10.5px;padding:2px 8px;{{ announcement.featured ? 'background:#f2b705;color:#1a1400;border-color:#f2b705' : '' }}">{{ announcement.priority.label }}</span>{% endif %}
+                                </div>
                                 <div class="bo-muted" style="font-size:11.5px">{{ announcement.reference }} · {{ announcement.organization }}</div>
                             </td>
                             <td class="bo-muted">{{ announcement.category.label }}</td>
@@ -69,6 +71,17 @@
                             <td style="text-align:right;white-space:nowrap">
                                 <a href="{{ path('admin_announcement_show', { id: announcement.id }) }}" class="bo-btn {{ currentTab == 'review' ? 'bo-btn-accent' : 'bo-btn-muted' }}">{{ currentTab == 'review' ? 'Examiner' : 'Voir' }}</a>
                                 <a href="{{ path('admin_announcement_edit', { id: announcement.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                {% if currentTab == 'online' %}
+                                    <form method="post" action="{{ path('admin_announcement_priority', { id: announcement.id }) }}" style="display:inline-flex;gap:6px;align-items:center;margin-left:6px">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                        <select name="priority" aria-label="Priorité de {{ announcement.reference }}" onchange="this.form.submit()" style="height:34px;border-radius:8px;border:1px solid var(--sp-border);padding:0 8px;font:inherit;font-size:12.5px">
+                                            {% for level in enum_cases('App\\Entity\\Enum\\AnnouncementPriority') %}
+                                                <option value="{{ level.value }}"{{ level == announcement.priority ? ' selected' }}>{{ level.label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <noscript><button class="bo-btn bo-btn-muted">OK</button></noscript>
+                                    </form>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

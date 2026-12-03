@@ -59,6 +59,9 @@
                     {% if article.category %}
                         <a href="{{ path('app_category_show', { slug: article.category.slug }) }}" class="bb-chip"><span class="bb-dot" aria-hidden="true"></span>{{ article.category.name }}</a>
                     {% endif %}
+                    {% for extra in article.extraCategories %}
+                        <a href="{{ path('app_category_show', { slug: extra.slug }) }}" class="bb-chip" style="--bb-cat:{{ extra.color }}"><span class="bb-dot" aria-hidden="true"></span>{{ extra.name }}</a>
+                    {% endfor %}
                     {% if article.sponsored %}
                         <span class="bb-chip bb-chip--gold">Publi-reportage</span>
                     {% endif %}

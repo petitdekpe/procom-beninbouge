@@ -36,6 +36,8 @@
 
         .bo-topbar{flex:none;height:56px;background:#fff;border-bottom:1px solid var(--sp-border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:30}
         .bo-topbar-brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:14.5px;text-decoration:none}
+        .bo-topbar-brand .bo-logo{display:block;height:28px;width:auto;flex:none}
+        .bo-topbar-brand .bo-brand-text{padding-left:10px;border-left:1px solid var(--sp-border);font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--sp-muted);line-height:20px}
         .bo-topbar-brand .mark{width:24px;height:24px;border-radius:7px;background:var(--sp-black);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900}
         .bo-topbar-right{display:flex;align-items:center;gap:10px}
         .bo-icon-btn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--sp-muted);background:none;border:none;cursor:pointer}
@@ -155,6 +157,12 @@
             width:100%;padding:10px 13px;border:1px solid var(--sp-border);border-radius:9px;font-family:inherit;font-size:14px;background:#fff
         }
         .bo-form-row select[multiple]{height:120px}
+        .bo-tagpicker-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+        .bo-tagpicker-list:empty{display:none}
+        .bo-tagpicker-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 11px;border:1px solid var(--sp-border);border-radius:999px;background:#f6f8f6;font-size:13px;font-weight:700}
+        .bo-tagpicker-chip button{border:0;background:none;cursor:pointer;color:var(--sp-muted);font-size:16px;line-height:1;padding:0 6px}
+        .bo-tagpicker-chip button:hover{color:var(--sp-danger-text)}
+        .bo-tagpicker-note{color:var(--sp-muted);font-size:12px;margin-top:5px}
         .bo-form-row input[type=date],.bo-form-row input[type=datetime-local]{max-width:280px;cursor:pointer}
         .bo-date-preview{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 14px;border-left:3px solid var(--sp-accent);background:#f6f8f6;border-radius:0 9px 9px 0;font-size:13px}
         .bo-date-preview strong{font-size:15px;font-weight:800}
@@ -351,7 +359,8 @@
                     <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>
                 <a href="{{ path('admin_dashboard') }}" class="bo-topbar-brand">
-                    <span class="mark">BB</span> <span class="bo-brand-text">{{ site_settings().siteName }} · Admin</span>
+                    <img class="bo-logo" src="{{ asset('images/logo-benin-bouge-noir.png') }}" alt="{{ site_settings().siteName }}" width="800" height="302">
+                    <span class="bo-brand-text">Admin</span>
                 </a>
             </div>
             <div class="bo-topbar-right">
@@ -381,7 +390,10 @@
         <div class="bo-body-row">
             <aside class="bo-sidebar" id="bo-sidebar" aria-label="Menu de l'administration">
                 <div class="bo-drawer-head">
-                    <span class="bo-topbar-brand"><span class="mark">BB</span> Menu</span>
+                    <span class="bo-topbar-brand">
+                        <img class="bo-logo" src="{{ asset('images/logo-benin-bouge-noir.png') }}" alt="{{ site_settings().siteName }}" width="800" height="302">
+                        <span class="bo-brand-text">Menu</span>
+                    </span>
                     <button type="button" class="bo-icon-btn" data-drawer-close aria-label="Fermer le menu">
                         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
                     </button>

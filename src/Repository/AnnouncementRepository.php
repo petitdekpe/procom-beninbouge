@@ -20,12 +20,13 @@ class AnnouncementRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return list<Announcement> one page of online announcements, newest first
+     * @return list<Announcement> one page of online announcements, highest priority first then newest
      */
     public function findOnlinePage(?AnnouncementCategory $category, int $page, int $perPage): array
     {
         return $this->online($category)
-            ->orderBy('a.startsAt', 'DESC')
+            ->orderBy('a.priority', 'DESC')
+            ->addOrderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setFirstResult(($page - 1) * $perPage)
             ->setMaxResults($perPage)
@@ -69,7 +70,8 @@ class AnnouncementRepository extends ServiceEntityRepository
     {
         return $this->online(null)
             ->andWhere('a.image IS NOT NULL')
-            ->orderBy('a.startsAt', 'DESC')
+            ->orderBy('a.priority', 'DESC')
+            ->addOrderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
@@ -80,7 +82,9 @@ class AnnouncementRepository extends ServiceEntityRepository
     {
         return $this->online(null)
             ->andWhere('a.withHomeCard = true')
-            ->orderBy('a.startsAt', 'DESC')
+            ->orderBy('a.priority', 'DESC')
+            ->addOrderBy('a.startsAt', 'DESC')
+            ->addOrderBy('a.id', 'DESC')
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -88,8 +92,10 @@ class AnnouncementRepository extends ServiceEntityRepository
 
     /**
      * Online announcements that bought the homepage pop-up, shown as a slider.
-     * The order is shuffled on every request so that each paying advertiser
-     * gets the first slide in turn; capped so the slider stays short.
+     * The order is drawn at random on every request, weighted by priority
+     * (AnnouncementPriority::weight()): every advertiser gets the first slide
+     * in turn, a higher priority just comes first more often. Capped so the
+     * slider stays short.
      *
      * @return list<Announcement>
      */
@@ -100,9 +106,30 @@ class AnnouncementRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        shuffle($announcements);
+        return \array_slice(self::weightedShuffle($announcements), 0, $limit);
+    }
 
-        return \array_slice($announcements, 0, $limit);
+    /**
+     * Weighted random order (Efraimidis-Spirakis): each item gets the key
+     * u^(1/weight), u uniform in ]0, 1], and items are sorted by decreasing key.
+     * $random returns a float in ]0, 1]; injectable so tests are deterministic.
+     *
+     * @param list<Announcement>       $announcements
+     * @param (callable(): float)|null $random
+     *
+     * @return list<Announcement>
+     */
+    public static function weightedShuffle(array $announcements, ?callable $random = null): array
+    {
+        $random ??= static fn (): float => mt_rand(1, mt_getrandmax()) / mt_getrandmax();
+
+        $keyed = [];
+        foreach ($announcements as $announcement) {
+            $keyed[] = [$random() ** (1 / $announcement->getPriority()->weight()), $announcement];
+        }
+        usort($keyed, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+
+        return array_column($keyed, 1);
     }
 
     /** Annonce en ligne d'après le segment de son adresse : sa référence (ANN-…) ou son lien personnalisé. */
@@ -128,7 +155,7 @@ class AnnouncementRepository extends ServiceEntityRepository
         match ($tab) {
             'online' => $qb->andWhere('a.status = :approved AND a.endsAt > :now')
                 ->setParameter('approved', AnnouncementStatus::Approved)->setParameter('now', $now)
-                ->orderBy('a.endsAt', 'ASC'),
+                ->orderBy('a.priority', 'DESC')->addOrderBy('a.endsAt', 'ASC'),
             'expired' => $qb->andWhere('a.status = :approved AND a.endsAt <= :now')
                 ->setParameter('approved', AnnouncementStatus::Approved)->setParameter('now', $now)
                 ->orderBy('a.endsAt', 'DESC'),

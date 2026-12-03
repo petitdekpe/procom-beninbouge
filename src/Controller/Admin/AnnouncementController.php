@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\ActivityAction;
+use App\Entity\Enum\AnnouncementPriority;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Entity\User;
 use App\Form\AnnouncementPricingType;
@@ -189,6 +190,22 @@ final class AnnouncementController extends AbstractController
             'announcement' => $announcement,
             'stats' => $this->adEventRepository->statsByAnnouncement()[$announcement->getId()] ?? null,
         ]);
+    }
+
+    /** Changement rapide de priorité depuis la liste « En ligne ». */
+    #[Route('/{id}/priorite', name: 'admin_announcement_priority', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function priority(Request $request, Announcement $announcement): Response
+    {
+        $priority = AnnouncementPriority::tryFrom((int) $request->request->get('priority', -1));
+
+        if ($this->isCsrfTokenValid('submit', (string) $request->request->get('_token')) && null !== $priority) {
+            $announcement->setPriority($priority);
+            $this->entityManager->flush();
+            $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'priority='.$priority->value);
+            $this->addFlash('success', sprintf('Annonce %s : priorité « %s ».', $announcement->getReference(), $priority->label()));
+        }
+
+        return $this->redirectToRoute('admin_announcement_index', ['tab' => 'online']);
     }
 
     #[Route('/{id}/approve', name: 'admin_announcement_approve', requirements: ['id' => '\d+'], methods: ['POST'])]

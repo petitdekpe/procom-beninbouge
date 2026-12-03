@@ -36,20 +36,47 @@ class ArticleRepository extends ServiceEntityRepository
             ->orderBy('a.publishedAt', 'DESC')
             ->setMaxResults($limit);
 
+        // Une rubrique en commun (principale ou supplémentaire, de part et
+        // d'autre) ou, à défaut de rubrique, au moins un tag.
+        $categories = $article->allCategories();
         $tags = $article->getTags();
 
-        if ($tags->isEmpty()) {
-            $qb->andWhere('a.category = :category')
-                ->setParameter('category', $article->getCategory());
-        } else {
-            $qb->leftJoin('a.tags', 't')
-                ->andWhere($qb->expr()->orX('a.category = :category', 't IN (:tags)'))
-                ->setParameter('category', $article->getCategory())
-                ->setParameter('tags', $tags)
-                ->groupBy('a.id');
+        $qb->leftJoin('a.extraCategories', 'ec')->groupBy('a.id');
+        $conditions = [];
+        if ([] !== $categories) {
+            $conditions[] = 'a.category IN (:categories)';
+            $conditions[] = 'ec IN (:categories)';
+            $qb->setParameter('categories', $categories);
         }
+        if (!$tags->isEmpty()) {
+            $qb->leftJoin('a.tags', 't');
+            $conditions[] = 't IN (:tags)';
+            $qb->setParameter('tags', $tags);
+        }
+        if ([] === $conditions) {
+            return [];
+        }
+        $qb->andWhere($qb->expr()->orX(...$conditions));
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Tous les articles pour la liste d'administration, avec leurs rubriques
+     * chargées d'un coup (sinon une requête par ligne pour les rubriques
+     * supplémentaires).
+     *
+     * @return list<Article>
+     */
+    public function findAllForAdminList(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->addSelect('c', 'ec')
+            ->leftJoin('a.category', 'c')
+            ->leftJoin('a.extraCategories', 'ec')
+            ->orderBy('a.id', 'DESC')
+            ->getQuery()
+            ->getResult();
     }
 
     /**
@@ -151,15 +178,17 @@ class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * Latest published articles in a given rubrique, most recent first —
-     * for the public rubrique page (App\Controller\CategoryController).
+     * Latest published articles in a given rubrique (principale ou
+     * supplémentaire), most recent first — for the public rubrique page
+     * (App\Controller\CategoryController). MEMBER OF plutôt qu'une jointure :
+     * un article n'apparaît qu'une fois, quel que soit son nombre de rubriques.
      *
      * @return list<Article>
      */
     public function findLatestPublishedByCategory(Category $category, int $limit): array
     {
         return $this->createQueryBuilder('a')
-            ->andWhere('a.category = :category')
+            ->andWhere('a.category = :category OR :category MEMBER OF a.extraCategories')
             ->andWhere('a.status = :status')
             ->setParameter('category', $category)
             ->setParameter('status', ArticleStatus::Published)

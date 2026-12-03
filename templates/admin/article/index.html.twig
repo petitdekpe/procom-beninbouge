@@ -37,7 +37,8 @@
                     </thead>
                     <tbody>
                         {% for article in articles %}
-                            <tr data-search="{{ (article.title ~ ' ' ~ (article.category ? article.category.name : ''))|lower }}" data-filter="{{ article.status.value }}{{ article.pendingApproval ? ' pending_approval' : '' }}">
+                            {% set categoryNames = article.allCategories()|map(c => c.name)|join(', ') %}
+                            <tr data-search="{{ (article.title ~ ' ' ~ categoryNames)|lower }}" data-filter="{{ article.status.value }}{{ article.pendingApproval ? ' pending_approval' : '' }}">
                                 <td>
                                     <div class="bo-row-title">
                                         {% if article.coverImage %}
@@ -48,7 +49,7 @@
                                         {{ article.title }}
                                     </div>
                                 </td>
-                                <td class="bo-muted">{{ article.category ? article.category.name : '—' }}</td>
+                                <td class="bo-muted">{{ categoryNames ?: '—' }}</td>
                                 <td class="bo-muted">{{ article.author ? article.author.firstName ~ ' ' ~ article.author.lastName : '—' }}</td>
                                 <td>
                                     {% if article.pendingApproval %}

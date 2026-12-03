@@ -61,8 +61,12 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(ArticleSearchFilter::class)]
 #[ApiFilter(SearchFilter::class, properties: ['category' => 'exact', 'tags' => 'exact', 'status' => 'exact', 'type' => 'exact'])]
 #[Assert\Callback(callback: 'validateSponsorship')]
+#[Assert\Callback(callback: 'validateCategories')]
 class Article implements SoftDeletableInterface
 {
+    /** Rubriques d'un article : la principale plus les supplémentaires. */
+    public const MAX_CATEGORIES = 3;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -193,6 +197,19 @@ class Article implements SoftDeletableInterface
     private Collection $tags;
 
     /**
+     * Rubriques supplémentaires, en plus de la catégorie principale
+     * ($category, qui reste obligatoire et pilote l'URL, la couleur, le fil
+     * d'Ariane et le référencement). Au plus MAX_CATEGORIES au total.
+     *
+     * @var Collection<int, Category>
+     */
+    #[ORM\ManyToMany(targetEntity: Category::class)]
+    #[ORM\JoinTable(name: 'article_extra_category', options: ['engine' => 'InnoDB'])]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(onDelete: 'CASCADE')]
+    private Collection $extraCategories;
+
+    /**
      * Documents de la documenthèque joints à l'article, proposés au
      * téléchargement en bas de la page publique.
      *
@@ -217,6 +234,7 @@ class Article implements SoftDeletableInterface
     public function __construct()
     {
         $this->tags = new ArrayCollection();
+        $this->extraCategories = new ArrayCollection();
         $this->documents = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
@@ -233,6 +251,31 @@ class Article implements SoftDeletableInterface
         if (ArticleType::Sponsored === $this->type && !$this->sponsor) {
             $context->buildViolation("Un publi-reportage (type sponsored) doit référencer un annonceur (sponsor).")
                 ->atPath('sponsor')
+                ->addViolation();
+        }
+    }
+
+    /**
+     * Une rubrique supplémentaire ne peut pas doubler la principale, et
+     * l'article tient dans MAX_CATEGORIES rubriques au plus.
+     */
+    public function validateCategories(ExecutionContextInterface $context): void
+    {
+        if (null !== $this->category && $this->extraCategories->contains($this->category)) {
+            $context->buildViolation('La catégorie principale ne peut pas être aussi une catégorie supplémentaire.')
+                ->atPath('extraCategories')
+                ->addViolation();
+
+            return;
+        }
+
+        if ($this->extraCategories->count() > self::MAX_CATEGORIES - 1) {
+            $context->buildViolation(sprintf(
+                'Un article peut être dans %d catégories au maximum : la principale et %d supplémentaires.',
+                self::MAX_CATEGORIES,
+                self::MAX_CATEGORIES - 1,
+            ))
+                ->atPath('extraCategories')
                 ->addViolation();
         }
     }
@@ -437,6 +480,48 @@ class Article implements SoftDeletableInterface
         return $this;
     }
 
+    /**
+     * @return Collection<int, Category>
+     */
+    public function getExtraCategories(): Collection
+    {
+        return $this->extraCategories;
+    }
+
+    public function addExtraCategory(Category $category): static
+    {
+        if (!$this->extraCategories->contains($category)) {
+            $this->extraCategories->add($category);
+        }
+
+        return $this;
+    }
+
+    public function removeExtraCategory(Category $category): static
+    {
+        $this->extraCategories->removeElement($category);
+
+        return $this;
+    }
+
+    /**
+     * Toutes les rubriques de l'article, la principale d'abord. Pas un
+     * « getter » : l'API ne doit pas exposer un champ en plus.
+     *
+     * @return list<Category>
+     */
+    public function allCategories(): array
+    {
+        $categories = null !== $this->category ? [$this->category] : [];
+        foreach ($this->extraCategories as $extra) {
+            if ($extra !== $this->category) {
+                $categories[] = $extra;
+            }
+        }
+
+        return $categories;
+    }
+
     public function getAuthor(): ?Author
     {
         return $this->author;
@@ -584,6 +669,23 @@ class Article implements SoftDeletableInterface
     }
 
     /**
+     * schema.org « articleSection » : le nom de la rubrique, ou la liste des
+     * noms quand l'article est dans plusieurs (les deux formes sont valides).
+     *
+     * @return string|list<string>|null
+     */
+    private function structuredDataSections(): string|array|null
+    {
+        $names = array_map(static fn (Category $c) => $c->getName(), $this->allCategories());
+
+        return match (\count($names)) {
+            0 => null,
+            1 => $names[0],
+            default => $names,
+        };
+    }
+
+    /**
      * schema.org "Article" structured data, ready to be embedded as JSON-LD.
      *
      * @return array<string, mixed>
@@ -598,7 +700,7 @@ class Article implements SoftDeletableInterface
             'image' => $this->getDisplayCoverImage(),
             'datePublished' => $this->publishedAt?->format(\DateTimeInterface::ATOM),
             'dateModified' => $this->updatedAt?->format(\DateTimeInterface::ATOM),
-            'articleSection' => $this->category?->getName(),
+            'articleSection' => $this->structuredDataSections(),
             'author' => $this->author ? [
                 '@type' => 'Person',
                 'name' => trim($this->author->getFirstName().' '.$this->author->getLastName()),

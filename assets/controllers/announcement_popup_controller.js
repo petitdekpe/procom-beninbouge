@@ -7,14 +7,28 @@ import { Controller } from '@hotwired/stimulus';
  * closed in the last 24 hours is dropped from the slider (remembered in
  * localStorage, per announcement reference, so a new advertiser's slide still
  * shows). When every slide was seen, the pop-up stays closed.
+ *
+ * Deux garde-fous contre l'insistance, retenus par navigateur (localStorage) :
+ * le pop-up n'apparaît plus pour un visiteur qui l'a fermé MAX_CLOSES fois,
+ * et le bouton « Ne plus afficher » le coupe d'emblée, pour de bon.
  */
 const DELAY_MS = 2500;
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
+const MAX_CLOSES = 5;
+const CLOSES_KEY = 'bb-announcement-popup:closes';
+const MUTED_KEY = 'bb-announcement-popup:muted';
 
 export default class extends Controller {
     static targets = ['track', 'slide', 'nav', 'dots'];
 
     connect() {
+        // Visiteur lassé : on retire les annonces du pop-up (elles ne comptent alors aucune impression).
+        if (this.dismissedForGood()) {
+            this.slideTargets.forEach((slide) => slide.remove());
+
+            return;
+        }
+
         this.slideTargets.filter((slide) => this.recentlyClosed(slide.dataset.key)).forEach((slide) => slide.remove());
 
         if (0 === this.slideTargets.length) {
@@ -38,6 +52,12 @@ export default class extends Controller {
     }
 
     close() {
+        this.element.close();
+    }
+
+    // « Ne plus afficher » : le pop-up ne reviendra plus sur ce navigateur.
+    mute() {
+        this.write(MUTED_KEY, '1');
         this.element.close();
     }
 
@@ -113,18 +133,38 @@ export default class extends Controller {
     remember() {
         const now = String(Date.now());
 
-        this.slideTargets.forEach((slide) => {
-            try {
-                window.localStorage.setItem(this.storageKey(slide.dataset.key), now);
-            } catch {
-                // Stockage indisponible (navigation privée…) : le pop-up réapparaîtra, sans gravité.
-            }
-        });
+        this.write(CLOSES_KEY, String(this.closeCount() + 1));
+
+        this.slideTargets.forEach((slide) => this.write(this.storageKey(slide.dataset.key), now));
+    }
+
+    dismissedForGood() {
+        return '1' === this.read(MUTED_KEY) || this.closeCount() >= MAX_CLOSES;
+    }
+
+    closeCount() {
+        return Number(this.read(CLOSES_KEY)) || 0;
+    }
+
+    read(key) {
+        try {
+            return window.localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    }
+
+    write(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch {
+            // Stockage indisponible (navigation privée…) : le pop-up réapparaîtra, sans gravité.
+        }
     }
 
     recentlyClosed(key) {
         try {
-            const closedAt = Number(window.localStorage.getItem(this.storageKey(key)));
+            const closedAt = Number(this.read(this.storageKey(key)));
 
             return closedAt > 0 && Date.now() - closedAt < SNOOZE_MS;
         } catch {

@@ -1,7 +1,8 @@
 {# Pop-up d'accueil payant (option « pop-up sur l'accueil »). Toutes les annonces
    en ligne qui l'ont achetée défilent en slider (AnnouncementRepository::findOnlinePopups,
    ordre mélangé à chaque visite). Ouverture différée, fermeture mémorisée 24 h
-   par annonce : assets/controllers/announcement_popup_controller.js.
+   par annonce, arrêt définitif après 5 fermetures ou au clic sur « Ne plus
+   afficher » : assets/controllers/announcement_popup_controller.js.
    Attend : announcements (liste). #}
 <dialog class="bb-ann-popup"
         aria-label="Annonces à la une"
@@ -49,5 +50,9 @@
                 </button>
             </div>
         {% endif %}
+
+        <div class="bb-ann-popup-foot">
+            <button type="button" class="bb-ann-popup-mute" data-action="announcement-popup#mute">Ne plus afficher</button>
+        </div>
     </div>
 </dialog>

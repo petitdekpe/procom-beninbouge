@@ -4,7 +4,6 @@ namespace App\Form;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\AnnouncementCategory;
-use App\Entity\Enum\AnnouncementPriority;
 use App\Service\SeoMetadataGenerator;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -176,12 +175,19 @@ final class AnnouncementSubmissionType extends AbstractType
         ;
 
         if ($staff) {
-            $builder->add('priority', EnumType::class, [
-                'class' => AnnouncementPriority::class,
-                'label' => 'Priorité',
-                'choice_label' => static fn (AnnouncementPriority $priority) => $priority->label(),
-                'help' => AnnouncementPriority::help(),
-            ]);
+            // Réservé à la rédaction : un annonceur ne peut pas se donner la priorité.
+            $builder
+                ->add('priorityCard', CheckboxType::class, [
+                    'label' => 'Prioritaire en carte',
+                    'required' => false,
+                    'help' => 'Cette annonce passe avant les autres cartes de l\'accueil (3 cartes au plus y sont affichées).',
+                ])
+                ->add('priorityPopup', CheckboxType::class, [
+                    'label' => 'Prioritaire en pop-up',
+                    'required' => false,
+                    'help' => 'Cette annonce est toujours dans le pop-up (5 slides au plus) et en premier slide.',
+                ])
+            ;
             $builder->add('slug', TextType::class, [
                 'label' => 'Lien personnalisé',
                 'required' => false,

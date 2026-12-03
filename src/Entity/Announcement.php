@@ -3,12 +3,12 @@
 namespace App\Entity;
 
 use App\Entity\Enum\AnnouncementCategory;
-use App\Entity\Enum\AnnouncementPriority;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Repository\AnnouncementRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Annonce ou opportunité payante (page « Annonces & Opportunités »).
@@ -29,9 +29,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: AnnouncementRepository::class)]
 #[ORM\Table(options: ['engine' => 'InnoDB'])]
-#[ORM\Index(columns: ['status', 'ends_at'], name: 'idx_announcement_status_ends')]
-#[ORM\Index(columns: ['status', 'priority', 'starts_at'], name: 'idx_announcement_priority')]
-#[UniqueEntity(fields: ['slug'], message: 'Ce lien est déjà utilisé par une autre annonce.', ignoreNull: true)]
+#[ORM\Index(columns: ['status', 'ends_at'], name: 'idx_announcement_status_ends')]#[UniqueEntity(fields: ['slug'], message: 'Ce lien est déjà utilisé par une autre annonce.', ignoreNull: true)]
 class Announcement
 {
     /** Délai de validation promis à l'annonceur. */
@@ -133,9 +131,19 @@ class Announcement
     #[ORM\Column]
     private bool $withPopup = false;
 
-    /** Priorité d'affichage, réservée à la rédaction (voir AnnouncementPriority). */
-    #[ORM\Column(type: 'smallint', enumType: AnnouncementPriority::class, options: ['default' => 0])]
-    private AnnouncementPriority $priority = AnnouncementPriority::Normal;
+    /**
+     * Priorité d'affichage de la carte d'accueil : passe avant les autres
+     * cartes. Réservée à la rédaction, n'a d'effet que si withHomeCard.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $priorityCard = false;
+
+    /**
+     * Priorité d'affichage dans le pop-up : toujours dans le slider et en
+     * première position. Réservée à la rédaction, n'a d'effet que si withPopup.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $priorityPopup = false;
 
     /** Montant payé (FCFA), figé au dépôt. */
     #[ORM\Column]
@@ -515,21 +523,41 @@ class Announcement
         return $this;
     }
 
-    public function getPriority(): AnnouncementPriority
+    public function isPriorityCard(): bool
     {
-        return $this->priority;
+        return $this->priorityCard;
     }
 
-    public function setPriority(?AnnouncementPriority $priority): static
+    public function setPriorityCard(bool $priorityCard): static
     {
-        $this->priority = $priority ?? AnnouncementPriority::Normal;
+        $this->priorityCard = $priorityCard;
 
         return $this;
     }
 
-    public function isFeatured(): bool
+    public function isPriorityPopup(): bool
     {
-        return AnnouncementPriority::Featured === $this->priority;
+        return $this->priorityPopup;
+    }
+
+    public function setPriorityPopup(bool $priorityPopup): static
+    {
+        $this->priorityPopup = $priorityPopup;
+
+        return $this;
+    }
+
+    #[Assert\Callback]
+    public function validatePriorities(ExecutionContextInterface $context): void
+    {
+        if ($this->priorityCard && !$this->withHomeCard) {
+            $context->buildViolation('Cochez d\'abord « Carte sur la page d\'accueil » : la priorité ne s\'applique qu\'à une annonce affichée en carte.')
+                ->atPath('priorityCard')->addViolation();
+        }
+        if ($this->priorityPopup && !$this->withPopup) {
+            $context->buildViolation('Cochez d\'abord « Pop-up sur la page d\'accueil » : la priorité ne s\'applique qu\'à une annonce affichée en pop-up.')
+                ->atPath('priorityPopup')->addViolation();
+        }
     }
 
     public function getAmount(): int

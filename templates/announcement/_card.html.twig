@@ -8,7 +8,7 @@
     'evenement': 'var(--bb-red)',
     'annonce': 'var(--bb-charcoal)',
 }[announcement.category.value] ?? 'var(--bb-green)' %}
-<a href="{{ path('app_announcement_show', { key: announcement.publicKey }) }}" class="bb-ann-card{{ announcement.featured ? ' bb-ann-card--featured' : '' }}" style="--bb-cat:{{ categoryTone }}"
+<a href="{{ path('app_announcement_show', { key: announcement.publicKey }) }}" class="bb-ann-card" style="--bb-cat:{{ categoryTone }}"
    data-controller="ad-tracker" data-ad-tracker-target-value="announcement" data-ad-tracker-id-value="{{ announcement.id }}" data-ad-tracker-placement-value="list">
     <div class="bb-ann-card-media">
         {% if announcement.image %}
@@ -16,9 +16,7 @@
         {% else %}
             <span class="bb-ann-card-placeholder" aria-hidden="true">{{ announcement.organization|slice(0, 1)|upper }}</span>
         {% endif %}
-        <span class="bb-ann-card-badge">{{ announcement.category.label }}</span>
-        {% if announcement.featured %}<span class="bb-ann-card-flag">À la une</span>{% endif %}
-    </div>
+        <span class="bb-ann-card-badge">{{ announcement.category.label }}</span>    </div>
     <div class="bb-ann-card-body">
         <p class="bb-ann-card-org">{{ announcement.organization }}</p>
         <h3 class="bb-ann-card-title">{{ announcement.title }}</h3>

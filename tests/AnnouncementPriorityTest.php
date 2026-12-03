@@ -4,7 +4,6 @@ namespace App\Tests;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\AnnouncementCategory;
-use App\Entity\Enum\AnnouncementPriority;
 use App\Entity\User;
 use App\Repository\AnnouncementRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,9 +12,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Priorités des annonces : tri de la page publique, badge « À la une »,
- * tirage pondéré du pop-up et réglage depuis l'admin. Base de test
- * (suffixe « _test »), voir CouncilMeetingTest pour la préparer.
+ * Priorité d'affichage des annonces, en carte d'accueil et en pop-up : la
+ * rédaction la règle (formulaire ou bouton de la liste), les requêtes
+ * publiques la respectent. Base de test (suffixe « _test »), voir
+ * CouncilMeetingTest pour la préparer.
  */
 final class AnnouncementPriorityTest extends WebTestCase
 {
@@ -42,119 +42,167 @@ final class AnnouncementPriorityTest extends WebTestCase
         $this->em()->flush();
     }
 
-    public function testNewAnnouncementIsNormalPriority(): void
+    public function testPriorityCardComesFirstEvenWhenOlder(): void
     {
-        self::assertSame(AnnouncementPriority::Normal, (new Announcement())->getPriority());
-        self::assertSame(AnnouncementPriority::Normal, (new Announcement())->setPriority(null)->getPriority());
-        self::assertTrue(AnnouncementPriority::Featured->weight() > AnnouncementPriority::High->weight());
-        self::assertTrue(AnnouncementPriority::High->weight() > AnnouncementPriority::Normal->weight());
+        $this->online('Carte récente 1', '-1 hour', card: true);
+        $this->online('Carte récente 2', '-2 hours', card: true);
+        $this->online('Carte récente 3', '-3 hours', card: true);
+        $old = $this->online('Carte ancienne prioritaire', '-20 days', card: true, priorityCard: true);
+
+        $cards = $this->repository()->findOnlineForHomeCard(3);
+
+        self::assertCount(3, $cards);
+        self::assertSame($old, $cards[0], 'la carte prioritaire est première, même si elle est la plus ancienne');
+        self::assertSame('Carte récente 1', $cards[1]->getTitle(), 'puis les plus récentes');
     }
 
-    public function testListingShowsHighestPriorityFirstThenNewest(): void
+    public function testPriorityPopupIsAlwaysInTheSliderAndFirst(): void
     {
-        $this->online('Ancienne normale', AnnouncementPriority::Normal, '-5 hours');
-        $this->online('Récente normale', AnnouncementPriority::Normal, '-1 hour');
-        $this->online('Ancienne haute', AnnouncementPriority::High, '-4 hours');
-        $this->online('Ancienne une', AnnouncementPriority::Featured, '-6 hours');
-
-        $this->client->request('GET', '/annonces');
-        self::assertResponseIsSuccessful();
-        $html = $this->client->getResponse()->getContent();
-
-        $positions = array_map(static fn (string $title) => strpos($html, $title), ['Ancienne une', 'Ancienne haute', 'Récente normale', 'Ancienne normale']);
-        self::assertNotContains(false, $positions, 'les quatre annonces sont listées');
-        $sorted = $positions;
-        sort($sorted);
-        self::assertSame($sorted, $positions, 'À la une, puis haute, puis normales de la plus récente à la plus ancienne');
-    }
-
-    public function testOnlyFeaturedGetsTheBadge(): void
-    {
-        $this->online('Annonce banale', AnnouncementPriority::High, '-1 hour');
-        $this->client->request('GET', '/annonces');
-        self::assertSelectorNotExists('.bb-ann-card-flag');
-
-        $this->online('Annonce vedette', AnnouncementPriority::Featured, '-2 hours');
-        $this->client->request('GET', '/annonces');
-        self::assertSelectorCount(1, '.bb-ann-card-flag');
-        self::assertSelectorTextContains('.bb-ann-card--featured .bb-ann-card-flag', 'À la une');
-    }
-
-    public function testPopupDrawIsWeightedByPriority(): void
-    {
-        $normal = $this->online('Pop-up normal', AnnouncementPriority::Normal, '-1 hour');
-        $featured = $this->online('Pop-up une', AnnouncementPriority::Featured, '-1 hour');
-
-        // Même tirage uniforme pour les deux : le poids le plus fort donne la plus grande clé, donc passe devant.
-        self::assertSame([$featured, $normal], AnnouncementRepository::weightedShuffle([$normal, $featured], static fn (): float => 0.5));
-
-        // Statistiquement : « À la une » (poids 8) ouvre le slider environ 8 fois sur 9.
-        $first = 0;
-        for ($i = 0; $i < 2000; ++$i) {
-            if (AnnouncementRepository::weightedShuffle([$normal, $featured])[0] === $featured) {
-                ++$first;
-            }
+        for ($i = 1; $i <= 7; ++$i) {
+            $this->online('Pop-up '.$i, '-'.$i.' hours', popup: true);
         }
-        self::assertGreaterThan(1600, $first, 'attendu ~1778 sur 2000');
-        self::assertLessThan(1950, $first, 'une annonce normale garde sa chance');
+        $priority = $this->online('Pop-up prioritaire', '-30 days', popup: true, priorityPopup: true);
 
-        // En base : les deux sont bien renvoyées, aucune n'est exclue.
-        $popups = $this->em()->getRepository(Announcement::class)->findOnlinePopups();
-        self::assertCount(2, $popups);
+        for ($draw = 0; $draw < 30; ++$draw) {
+            $popups = $this->repository()->findOnlinePopups();
+            self::assertCount(5, $popups, 'le slider reste limité à 5');
+            self::assertSame($priority, $popups[0], 'le pop-up prioritaire ouvre toujours le slider');
+        }
     }
 
-    public function testStaffFormHasPriorityAndPublicFormDoesNot(): void
+    public function testSeveralPriorityPopupsShareTheFirstSlides(): void
+    {
+        $a = $this->online('Prioritaire A', '-1 hour', popup: true, priorityPopup: true);
+        $b = $this->online('Prioritaire B', '-2 hours', popup: true, priorityPopup: true);
+        for ($i = 1; $i <= 6; ++$i) {
+            $this->online('Pop-up '.$i, '-'.$i.' hours', popup: true);
+        }
+
+        $firsts = [];
+        for ($draw = 0; $draw < 40; ++$draw) {
+            $popups = $this->repository()->findOnlinePopups();
+            self::assertEqualsCanonicalizing([$a, $b], \array_slice($popups, 0, 2), 'les deux prioritaires passent avant les autres');
+            $firsts[$popups[0]->getId()] = true;
+        }
+        self::assertCount(2, $firsts, 'chacun ouvre le slider à tour de rôle');
+    }
+
+    public function testPopupAndCardPrioritiesAreIndependent(): void
+    {
+        $this->online('Prioritaire en carte seulement', '-20 days', card: true, popup: true, priorityCard: true);
+        $other = $this->online('Autre', '-1 hour', card: true, popup: true);
+
+        self::assertSame('Prioritaire en carte seulement', $this->repository()->findOnlineForHomeCard(1)[0]->getTitle());
+        self::assertCount(2, $this->repository()->findOnlinePopups());
+        self::assertNotNull($other->getId());
+    }
+
+    public function testStaffFormHasBothPrioritiesAndPublicFormDoesNot(): void
     {
         $this->client->request('GET', '/annonces/publier');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('select[name$="[priority]"]', 'un annonceur ne règle jamais sa priorité');
+        self::assertSelectorNotExists('input[name$="[priorityCard]"]');
+        self::assertSelectorNotExists('input[name$="[priorityPopup]"]', 'un annonceur ne règle jamais sa priorité');
 
         $this->asAdmin();
         $crawler = $this->client->request('GET', '/admin/annonces/nouvelle');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('select[name$="[priority]"]'));
-        self::assertCount(3, $crawler->filter('select[name$="[priority]"] option'));
+        self::assertCount(1, $crawler->filter('input[type="checkbox"][name$="[priorityCard]"]'));
+        self::assertCount(1, $crawler->filter('input[type="checkbox"][name$="[priorityPopup]"]'));
     }
 
-    public function testStaffChangesPriorityFromTheOnlineList(): void
+    public function testStaffCreatesAnnouncementWithPriorities(): void
     {
-        $announcement = $this->online('À promouvoir', AnnouncementPriority::Normal, '-1 hour');
+        $this->asAdmin();
+        $crawler = $this->client->request('GET', '/admin/annonces/nouvelle');
+        $form = $crawler->filter('form.bo-wizard')->form([
+            'announcement_submission[category]' => 'emploi',
+            'announcement_submission[title]' => 'Recrutement prioritaire',
+            'announcement_submission[organization]' => 'Organisation test',
+            'announcement_submission[description]' => 'Description de test suffisamment longue pour être valide.',
+        ]);
+        $form['announcement_submission[withHomeCard]']->tick();
+        $form['announcement_submission[priorityCard]']->tick();
+        $form['announcement_submission[withPopup]']->tick();
+        $form['announcement_submission[priorityPopup]']->tick();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/annonces?tab=online');
+        $announcement = $this->repository()->findOneBy(['title' => 'Recrutement prioritaire']);
+        self::assertTrue($announcement->isPriorityCard());
+        self::assertTrue($announcement->isPriorityPopup());
+    }
+
+    public function testPriorityNeedsTheMatchingPlacement(): void
+    {
+        $this->asAdmin();
+        $crawler = $this->client->request('GET', '/admin/annonces/nouvelle');
+        $form = $crawler->filter('form.bo-wizard')->form([
+            'announcement_submission[category]' => 'emploi',
+            'announcement_submission[title]' => 'Priorité sans carte',
+            'announcement_submission[organization]' => 'Organisation test',
+            'announcement_submission[description]' => 'Description de test suffisamment longue pour être valide.',
+        ]);
+        $form['announcement_submission[priorityCard]']->tick();
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Cochez d\'abord « Carte sur la page d\'accueil »');
+        self::assertNull($this->repository()->findOneBy(['title' => 'Priorité sans carte']));
+    }
+
+    public function testStaffTogglesPriorityFromTheOnlineList(): void
+    {
+        $announcement = $this->online('À promouvoir', '-1 hour', card: true);
         $this->asAdmin();
 
         $crawler = $this->client->request('GET', '/admin/annonces?tab=online');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('form[action$="/priorite"] select[name="priority"]'));
+        self::assertCount(1, $crawler->filter('form[action$="/priorite/card"]'), 'bouton pour la carte');
+        self::assertCount(0, $crawler->filter('form[action$="/priorite/popup"]'), 'pas de bouton pop-up : l\'annonce n\'y est pas affichée');
 
-        $this->client->submit($crawler->filter('form[action$="/priorite"]')->form(['priority' => '2']));
+        $this->client->submit($crawler->filter('form[action$="/priorite/card"]')->form());
         self::assertResponseRedirects('/admin/annonces?tab=online');
-
         $this->em()->clear();
-        self::assertSame(AnnouncementPriority::Featured, $this->em()->find(Announcement::class, $announcement->getId())->getPriority());
+        self::assertTrue($this->em()->find(Announcement::class, $announcement->getId())->isPriorityCard());
 
-        // Jeton CSRF absent ou niveau inconnu : rien ne change.
-        $this->client->request('POST', '/admin/annonces/'.$announcement->getId().'/priorite', ['priority' => '0']);
-        $this->client->request('POST', '/admin/annonces/'.$announcement->getId().'/priorite', ['priority' => '9', '_token' => 'x']);
+        // Un second clic retire la priorité.
+        $crawler = $this->client->request('GET', '/admin/annonces?tab=online');
+        $this->client->submit($crawler->filter('form[action$="/priorite/card"]')->form());
         $this->em()->clear();
-        self::assertSame(AnnouncementPriority::Featured, $this->em()->find(Announcement::class, $announcement->getId())->getPriority());
+        self::assertFalse($this->em()->find(Announcement::class, $announcement->getId())->isPriorityCard());
+
+        // Sans jeton CSRF valide, ou pour un pop-up non acheté : rien ne change.
+        $this->client->request('POST', '/admin/annonces/'.$announcement->getId().'/priorite/card', ['_token' => 'x']);
+        $this->client->request('POST', '/admin/annonces/'.$announcement->getId().'/priorite/popup');
+        $this->em()->clear();
+        $reloaded = $this->em()->find(Announcement::class, $announcement->getId());
+        self::assertFalse($reloaded->isPriorityCard());
+        self::assertFalse($reloaded->isPriorityPopup());
     }
 
-    private function online(string $title, AnnouncementPriority $priority, string $startedAgo): Announcement
+    private function online(string $title, string $startedAgo, bool $card = false, bool $popup = false, bool $priorityCard = false, bool $priorityPopup = false): Announcement
     {
-        $startsAt = new \DateTimeImmutable($startedAgo);
         $announcement = (new Announcement())
             ->setCategory(AnnouncementCategory::Job)
             ->setTitle($title)
             ->setOrganization('Organisation test')
             ->setDescription('Description de test suffisamment longue pour être valide.')
-            ->setPriority($priority)
-            ->setWithPopup(true)
-            ->setWithHomeCard(true)
-            ->setDurationDays(30);
-        $announcement->publishByStaff($this->em()->getRepository(User::class)->findOneBy(['email' => 'admin@test.bj']), $startsAt);
+            ->setWithHomeCard($card)
+            ->setWithPopup($popup)
+            ->setPriorityCard($priorityCard)
+            ->setPriorityPopup($priorityPopup)
+            ->setDurationDays(60);
+        $announcement->publishByStaff($this->em()->getRepository(User::class)->findOneBy(['email' => 'admin@test.bj']), new \DateTimeImmutable($startedAgo));
         $this->em()->persist($announcement);
         $this->em()->flush();
 
         return $announcement;
+    }
+
+    private function repository(): AnnouncementRepository
+    {
+        return $this->em()->getRepository(Announcement::class);
     }
 
     private function asAdmin(): void

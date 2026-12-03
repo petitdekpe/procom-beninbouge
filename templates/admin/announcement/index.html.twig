@@ -44,16 +44,14 @@
                         {% set overdue = announcement.reviewOverdue %}
                         <tr{% if overdue %} style="background:#fef2f2"{% endif %}>
                             <td>
-                                <div style="font-weight:700">{{ announcement.title }}
-                                    {%- if announcement.priority.value > 0 %} <span class="bo-pill" style="font-size:10.5px;padding:2px 8px;{{ announcement.featured ? 'background:#f2b705;color:#1a1400;border-color:#f2b705' : '' }}">{{ announcement.priority.label }}</span>{% endif %}
-                                </div>
+                                <div style="font-weight:700">{{ announcement.title }}</div>
                                 <div class="bo-muted" style="font-size:11.5px">{{ announcement.reference }} · {{ announcement.organization }}</div>
                             </td>
                             <td class="bo-muted">{{ announcement.category.label }}</td>
                             <td class="bo-muted" style="white-space:nowrap">
                                 {{ announcement.durationDays }} j
-                                {%- if announcement.withHomeCard %} · carte{% endif -%}
-                                {%- if announcement.withPopup %} · pop-up{% endif %}
+                                {%- if announcement.withHomeCard %} · carte{% if announcement.priorityCard %} <strong style="color:#b8860b" title="Prioritaire en carte">★</strong>{% endif %}{% endif -%}
+                                {%- if announcement.withPopup %} · pop-up{% if announcement.priorityPopup %} <strong style="color:#b8860b" title="Prioritaire en pop-up">★</strong>{% endif %}{% endif %}
                             </td>
                             <td class="bo-muted" style="white-space:nowrap">{{ announcement.publishedByStaff ? 'Rédaction' : announcement.amount|format_number ~ ' FCFA' }}</td>
                             <td style="white-space:nowrap">
@@ -72,15 +70,15 @@
                                 <a href="{{ path('admin_announcement_show', { id: announcement.id }) }}" class="bo-btn {{ currentTab == 'review' ? 'bo-btn-accent' : 'bo-btn-muted' }}">{{ currentTab == 'review' ? 'Examiner' : 'Voir' }}</a>
                                 <a href="{{ path('admin_announcement_edit', { id: announcement.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
                                 {% if currentTab == 'online' %}
-                                    <form method="post" action="{{ path('admin_announcement_priority', { id: announcement.id }) }}" style="display:inline-flex;gap:6px;align-items:center;margin-left:6px">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-                                        <select name="priority" aria-label="Priorité de {{ announcement.reference }}" onchange="this.form.submit()" style="height:34px;border-radius:8px;border:1px solid var(--sp-border);padding:0 8px;font:inherit;font-size:12.5px">
-                                            {% for level in enum_cases('App\\Entity\\Enum\\AnnouncementPriority') %}
-                                                <option value="{{ level.value }}"{{ level == announcement.priority ? ' selected' }}>{{ level.label }}</option>
-                                            {% endfor %}
-                                        </select>
-                                        <noscript><button class="bo-btn bo-btn-muted">OK</button></noscript>
-                                    </form>
+                                    {# Priorité en un clic : une case de la carte et une du pop-up, seulement si l'annonce y est affichée. #}
+                                    {% for target, spec in { card: [announcement.withHomeCard, announcement.priorityCard, 'carte'], popup: [announcement.withPopup, announcement.priorityPopup, 'pop-up'] } %}
+                                        {% if spec[0] %}
+                                            <form method="post" action="{{ path('admin_announcement_priority', { id: announcement.id, target: target }) }}" style="display:inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                                <button type="submit" class="bo-btn {{ spec[1] ? 'bo-btn-accent' : 'bo-btn-muted' }}" title="{{ spec[1] ? 'Retirer la priorité en ' ~ spec[2] : 'Mettre en priorité en ' ~ spec[2] }}">★ {{ spec[2]|capitalize }}</button>
+                                            </form>
+                                        {% endif %}
+                                    {% endfor %}
                                 {% endif %}
                             </td>
                         </tr>

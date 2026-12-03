@@ -20,13 +20,12 @@ class AnnouncementRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return list<Announcement> one page of online announcements, highest priority first then newest
+     * @return list<Announcement> one page of online announcements, newest first
      */
     public function findOnlinePage(?AnnouncementCategory $category, int $page, int $perPage): array
     {
         return $this->online($category)
-            ->orderBy('a.priority', 'DESC')
-            ->addOrderBy('a.startsAt', 'DESC')
+            ->orderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setFirstResult(($page - 1) * $perPage)
             ->setMaxResults($perPage)
@@ -70,19 +69,24 @@ class AnnouncementRepository extends ServiceEntityRepository
     {
         return $this->online(null)
             ->andWhere('a.image IS NOT NULL')
-            ->orderBy('a.priority', 'DESC')
-            ->addOrderBy('a.startsAt', 'DESC')
+            ->orderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
     }
 
+    /**
+     * Cartes de l'accueil : les annonces marquées « prioritaire en carte » en
+     * premier (donc toujours dans les $limit cartes), puis les plus récentes.
+     *
+     * @return list<Announcement>
+     */
     public function findOnlineForHomeCard(int $limit): array
     {
         return $this->online(null)
             ->andWhere('a.withHomeCard = true')
-            ->orderBy('a.priority', 'DESC')
+            ->orderBy('a.priorityCard', 'DESC')
             ->addOrderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setMaxResults($limit)
@@ -92,10 +96,10 @@ class AnnouncementRepository extends ServiceEntityRepository
 
     /**
      * Online announcements that bought the homepage pop-up, shown as a slider.
-     * The order is drawn at random on every request, weighted by priority
-     * (AnnouncementPriority::weight()): every advertiser gets the first slide
-     * in turn, a higher priority just comes first more often. Capped so the
-     * slider stays short.
+     * The order is shuffled on every request so that each paying advertiser
+     * gets the first slide in turn, except that the announcements marked
+     * « prioritaire en pop-up » always come first (shuffled among themselves)
+     * and so always fit in the slider; capped so it stays short.
      *
      * @return list<Announcement>
      */
@@ -106,30 +110,12 @@ class AnnouncementRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        return \array_slice(self::weightedShuffle($announcements), 0, $limit);
-    }
+        $priority = array_values(array_filter($announcements, static fn (Announcement $a): bool => $a->isPriorityPopup()));
+        $others = array_values(array_filter($announcements, static fn (Announcement $a): bool => !$a->isPriorityPopup()));
+        shuffle($priority);
+        shuffle($others);
 
-    /**
-     * Weighted random order (Efraimidis-Spirakis): each item gets the key
-     * u^(1/weight), u uniform in ]0, 1], and items are sorted by decreasing key.
-     * $random returns a float in ]0, 1]; injectable so tests are deterministic.
-     *
-     * @param list<Announcement>       $announcements
-     * @param (callable(): float)|null $random
-     *
-     * @return list<Announcement>
-     */
-    public static function weightedShuffle(array $announcements, ?callable $random = null): array
-    {
-        $random ??= static fn (): float => mt_rand(1, mt_getrandmax()) / mt_getrandmax();
-
-        $keyed = [];
-        foreach ($announcements as $announcement) {
-            $keyed[] = [$random() ** (1 / $announcement->getPriority()->weight()), $announcement];
-        }
-        usort($keyed, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
-
-        return array_column($keyed, 1);
+        return \array_slice([...$priority, ...$others], 0, $limit);
     }
 
     /** Annonce en ligne d'après le segment de son adresse : sa référence (ANN-…) ou son lien personnalisé. */
@@ -155,7 +141,7 @@ class AnnouncementRepository extends ServiceEntityRepository
         match ($tab) {
             'online' => $qb->andWhere('a.status = :approved AND a.endsAt > :now')
                 ->setParameter('approved', AnnouncementStatus::Approved)->setParameter('now', $now)
-                ->orderBy('a.priority', 'DESC')->addOrderBy('a.endsAt', 'ASC'),
+                ->orderBy('a.endsAt', 'ASC'),
             'expired' => $qb->andWhere('a.status = :approved AND a.endsAt <= :now')
                 ->setParameter('approved', AnnouncementStatus::Approved)->setParameter('now', $now)
                 ->orderBy('a.endsAt', 'DESC'),

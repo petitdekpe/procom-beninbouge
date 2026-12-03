@@ -4,7 +4,6 @@ namespace App\Controller\Admin;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\ActivityAction;
-use App\Entity\Enum\AnnouncementPriority;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Entity\User;
 use App\Form\AnnouncementPricingType;
@@ -192,17 +191,22 @@ final class AnnouncementController extends AbstractController
         ]);
     }
 
-    /** Changement rapide de priorité depuis la liste « En ligne ». */
-    #[Route('/{id}/priorite', name: 'admin_announcement_priority', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function priority(Request $request, Announcement $announcement): Response
+    /**
+     * Priorité en un clic depuis la liste « En ligne » : bascule la priorité de
+     * la carte ou du pop-up, seulement si l'annonce y est affichée.
+     */
+    #[Route('/{id}/priorite/{target}', name: 'admin_announcement_priority', requirements: ['id' => '\d+', 'target' => 'card|popup'], methods: ['POST'])]
+    public function priority(Request $request, Announcement $announcement, string $target): Response
     {
-        $priority = AnnouncementPriority::tryFrom((int) $request->request->get('priority', -1));
+        $card = 'card' === $target;
 
-        if ($this->isCsrfTokenValid('submit', (string) $request->request->get('_token')) && null !== $priority) {
-            $announcement->setPriority($priority);
+        if ($this->isCsrfTokenValid('submit', (string) $request->request->get('_token'))
+            && ($card ? $announcement->isWithHomeCard() : $announcement->isWithPopup())) {
+            $enabled = !($card ? $announcement->isPriorityCard() : $announcement->isPriorityPopup());
+            $card ? $announcement->setPriorityCard($enabled) : $announcement->setPriorityPopup($enabled);
             $this->entityManager->flush();
-            $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'priority='.$priority->value);
-            $this->addFlash('success', sprintf('Annonce %s : priorité « %s ».', $announcement->getReference(), $priority->label()));
+            $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), sprintf('priority_%s=%d', $target, (int) $enabled));
+            $this->addFlash('success', sprintf('Annonce %s : priorité en %s %s.', $announcement->getReference(), $card ? 'carte' : 'pop-up', $enabled ? 'activée' : 'retirée'));
         }
 
         return $this->redirectToRoute('admin_announcement_index', ['tab' => 'online']);

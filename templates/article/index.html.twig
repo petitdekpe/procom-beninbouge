@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{# « Tous les articles » : l'archive publique (App\Controller\ArticleController::index).
+   Attend : articles, page, pageCount, total, search (string|null), category (Category|null),
+   params (paramètres conservés : q, rubrique), banners (publicités « category_page »).
+   Une recherche ou un filtre n'est pas indexé (noindex) : seule la liste complète l'est. #}
+
+{% set filtered = search or category %}
+{% set indexUrl = url('app_article_index', page > 1 ? params|merge({ page: page }) : params) %}
+{% set siteName = site_settings().siteName %}
+
+{% block title %}Tous les articles{% if page > 1 %} (page {{ page }}){% endif %} | {{ siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: 'Tous les articles | ' ~ siteName,
+        metaDescription: 'Tous les articles publiés par ' ~ siteName ~ ' : l\'actualité du Bénin, du plus récent au plus ancien. Recherchez un sujet ou filtrez par rubrique.',
+        canonicalUrl: indexUrl,
+    }) }}
+    {% if filtered %}<meta name="robots" content="noindex, follow">{% endif %}
+{% endblock %}
+
+{% block body %}
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        {{ include('partials/_page_head.html.twig', {
+            crumbs: [{ label: 'Tous les articles' }],
+            kicker: 'Archives',
+            title: 'Tous les',
+            accent: 'articles',
+            lead: 'Tout ce que ' ~ siteName ~ ' a publié, du plus récent au plus ancien.',
+            meta: total ~ ' article' ~ (total > 1 ? 's' : '') ~ (search ? ' pour « ' ~ search ~ ' »' : '') ~ (category ? ' dans ' ~ category.name : ''),
+        }) }}
+
+        <section class="bb-container bb-section--tight" aria-label="Liste des articles">
+            <form class="bb-asearch" role="search" method="get" action="{{ path('app_article_index') }}">
+                <label class="bb-sr-only" for="articles-q">Rechercher un article</label>
+                <input id="articles-q" type="search" name="q" value="{{ search }}" placeholder="Rechercher un article, un sujet, un nom…" maxlength="100" autocomplete="off">
+                {% if category %}<input type="hidden" name="rubrique" value="{{ category.slug }}">{% endif %}
+                <button type="submit" class="bb-btn-primary">Rechercher</button>
+            </form>
+
+            <nav class="bb-apills" aria-label="Filtrer par rubrique">
+                <a href="{{ path('app_article_index', search ? { q: search } : {}) }}" class="bb-apill{{ not category ? ' is-active' }}"{% if not category %} aria-current="true"{% endif %}>Toutes les rubriques</a>
+                {% for cat in nav_categories() %}
+                    {% set active = category and category.id == cat.id %}
+                    <a href="{{ path('app_article_index', { rubrique: cat.slug }|merge(search ? { q: search } : {})) }}" class="bb-apill{{ active ? ' is-active' }}" style="--bb-cat:{{ cat.color }}"{% if active %} aria-current="true"{% endif %}>{{ cat.name }}</a>
+                {% endfor %}
+            </nav>
+
+            {% if articles|length > 0 %}
+                <div class="bb-grid-3" data-controller="impression-tracker" data-impression-tracker-context-value="articles_page">
+                    {% for article in articles %}
+                        {{ include('partials/_article_card.html.twig', { article: article, headingLevel: 2 }) }}
+                        {# Publicité « pages rubriques, mots-clés et liste des articles » : après la 6e carte (ou à la fin d'une liste plus courte). #}
+                        {% if banners|length > 0 and (loop.index == 6 or (loop.last and loop.length < 6)) %}
+                            <div class="bb-grid-ad">{{ include('partials/home_sections/_banner.html.twig', { banners: banners, placement: 'category_page', inline: true }) }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {{ include('partials/_pagination.html.twig', { page: page, pageCount: pageCount, route: 'app_article_index', routeParams: params }) }}
+            {% else %}
+                <p class="bb-empty">
+                    {% if filtered %}
+                        Aucun article ne correspond à votre recherche.
+                        <a href="{{ path('app_article_index') }}">Voir tous les articles</a>
+                    {% else %}
+                        Aucun article publié pour le moment.
+                    {% endif %}
+                </p>
+            {% endif %}
+        </section>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+{% endblock %}

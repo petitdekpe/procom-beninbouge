@@ -13,6 +13,7 @@ use App\Repository\AdEventRepository;
 use App\Repository\AnnouncementRepository;
 use App\Repository\HomeBannerRepository;
 use App\Service\ActivityLogger;
+use App\Service\AnnouncementNotifier;
 use App\Service\AnnouncementPricing;
 use App\Service\ImageUploader;
 use App\Service\Mobile\HtmlContentPolicy;
@@ -39,7 +40,7 @@ final class RegieController extends AbstractMobileController
 {
     private const BANNER_TABS = ['live', 'scheduled', 'expired', 'paused'];
     private const ANNOUNCEMENT_TABS = ['review', 'online', 'expired', 'rejected', 'unpaid'];
-    private const BANNER_FIELDS = ['title', 'advertiser', 'linkUrl', 'durationDays', 'amount', 'contactName', 'contactEmail', 'contactPhone', 'enabled'];
+    private const BANNER_FIELDS = ['title', 'advertiser', 'placement', 'linkUrl', 'durationDays', 'amount', 'contactName', 'contactEmail', 'contactPhone', 'enabled'];
     private const ANNOUNCEMENT_FIELDS = ['category', 'title', 'organization', 'location', 'deadline', 'description', 'externalUrl', 'contactName', 'contactEmail', 'contactPhone', 'showContact', 'durationDays', 'withHomeCard', 'withPopup'];
     private const STAFF_MAX_DAYS = 365;
 
@@ -51,6 +52,7 @@ final class RegieController extends AbstractMobileController
         private ImageUploader $imageUploader,
         private ActivityLogger $activityLogger,
         private RequestKeys $requestKeys,
+        private AnnouncementNotifier $notifier,
     ) {
     }
 
@@ -159,7 +161,7 @@ final class RegieController extends AbstractMobileController
     public function showAnnouncement(Announcement $announcement): JsonResponse
     {
         return $this->json(['announcement' => $this->announcement($announcement) + [
-            'stats' => $this->adEventRepository->statsByAnnouncement()[$announcement->getId()] ?? null,
+            'stats' => $this->adEventRepository->statsByAnnouncement(null, $announcement->getId())[$announcement->getId()] ?? null,
         ]]);
     }
 
@@ -231,6 +233,7 @@ final class RegieController extends AbstractMobileController
         $announcement->approve($this->currentUser(), new \DateTimeImmutable());
         $this->entityManager->flush();
         $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'status=approved');
+        $this->notifier->approved($announcement);
 
         return $this->json(['announcement' => $this->announcement($announcement)]);
     }
@@ -251,6 +254,7 @@ final class RegieController extends AbstractMobileController
         $announcement->reject($this->currentUser(), new \DateTimeImmutable(), mb_substr($reason, 0, 1000));
         $this->entityManager->flush();
         $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'status=rejected');
+        $this->notifier->rejected($announcement);
 
         return $this->json(['announcement' => $this->announcement($announcement)]);
     }
@@ -351,6 +355,7 @@ final class RegieController extends AbstractMobileController
             'contactEmail' => $banner->getContactEmail(),
             'contactPhone' => $banner->getContactPhone(),
             'imageUrl' => $banner->getImageUrl(),
+            'placement' => $banner->getPlacement(),
             'linkUrl' => $banner->getLinkUrl(),
             'amount' => $banner->getAmount(),
             'durationDays' => $banner->getDurationDays(),

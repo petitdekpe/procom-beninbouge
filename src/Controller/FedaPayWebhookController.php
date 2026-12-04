@@ -65,12 +65,20 @@ final class FedaPayWebhookController
         $donation = $this->donationRepository->findOneBy(['transactionReference' => (string) $transactionId]);
 
         if (null === $donation) {
-            $announcement = $this->announcementRepository->findOneBy(['transactionReference' => (string) $transactionId]);
+            // Transaction en cours ou ancienne : chaque relance du paiement en ouvre une nouvelle,
+            // et l'annonceur peut régler l'une des précédentes.
+            $announcement = $this->announcementRepository->findOneByTransaction((string) $transactionId);
             if (null === $announcement) {
                 return new JsonResponse(['error' => 'Aucun don ni aucune annonce pour cette transaction.'], Response::HTTP_NOT_FOUND);
             }
 
-            $this->announcementPayment->applyFedaPayStatus($announcement, \is_string($fedaPayStatus) ? $fedaPayStatus : null);
+            $fedaPayStatus = \is_string($fedaPayStatus) ? $fedaPayStatus : null;
+            // Une ancienne transaction refusée ou annulée ne doit pas défaire un nouvel essai en cours :
+            // seul son paiement abouti compte.
+            $isCurrent = $announcement->getTransactionReference() === (string) $transactionId;
+            if ($isCurrent || \in_array($fedaPayStatus, ['approved', 'transferred'], true)) {
+                $this->announcementPayment->applyFedaPayStatus($announcement, $fedaPayStatus);
+            }
 
             return new JsonResponse(['ok' => true]);
         }

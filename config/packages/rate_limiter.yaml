@@ -19,3 +19,10 @@ framework:
             policy: fixed_window
             limit: 15
             interval: '1 hour'
+        # Mesure de la régie (affichages et clics). Une page d'accueil envoie
+        # une dizaine d'événements au plus ; la marge laisse passer plusieurs
+        # visiteurs derrière une même adresse (réseau mobile, cybercafé).
+        public_tracking:
+            policy: fixed_window
+            limit: 300
+            interval: '10 minutes'

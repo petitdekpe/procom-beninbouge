@@ -51,6 +51,9 @@
                 {% if not form.vars.valid %}
                     <div class="bb-alert bb-alert-error" role="alert">L'annonce n'a pas pu être enregistrée : vérifiez les champs signalés.</div>
                 {% endif %}
+                {% if capacityError %}
+                    <div class="bb-alert bb-alert-error" role="alert">{{ capacityError }}</div>
+                {% endif %}
                 {{ form_errors(form) }}
 
                 <div class="bb-ann-form-main">
@@ -89,17 +92,17 @@
                                 <span>Toujours inclus · {{ rates.page|format_number }} FCFA / jour</span>
                             </div>
                             <label class="bb-ann-option">
-                                {{ form_widget(form.withHomeCard, { attr: { 'data-announcement-price-target': 'homeCard', 'data-action': 'change->announcement-price#update' } }) }}
+                                {{ form_widget(form.withHomeCard, { attr: { 'data-announcement-price-target': 'homeCard', 'data-action': 'change->announcement-price#update', disabled: full.homeCard } }) }}
                                 <span>
-                                    <strong>Carte sur la page d'accueil</strong>
-                                    <span>Votre annonce dans la section « Annonces & Opportunités » de l'accueil · + {{ rates.homeCard|format_number }} FCFA / jour</span>
+                                    <strong>Carte sur la page d'accueil{% if full.homeCard %} · complet{% endif %}</strong>
+                                    <span>{% if full.homeCard %}Toutes les places sont prises pour le moment. Vous pouvez publier sur la page Annonces sans cette option.{% else %}Votre annonce dans la section « Annonces & Opportunités » de l'accueil · + {{ rates.homeCard|format_number }} FCFA / jour{% endif %}</span>
                                 </span>
                             </label>
                             <label class="bb-ann-option">
-                                {{ form_widget(form.withPopup, { attr: { 'data-announcement-price-target': 'popup', 'data-action': 'change->announcement-price#update' } }) }}
+                                {{ form_widget(form.withPopup, { attr: { 'data-announcement-price-target': 'popup', 'data-action': 'change->announcement-price#update', disabled: full.popup } }) }}
                                 <span>
-                                    <strong>Pop-up sur la page d'accueil</strong>
-                                    <span>Une fenêtre présentant votre annonce à l'ouverture de l'accueil · + {{ rates.popup|format_number }} FCFA / jour</span>
+                                    <strong>Pop-up sur la page d'accueil{% if full.popup %} · complet{% endif %}</strong>
+                                    <span>{% if full.popup %}Toutes les places sont prises pour le moment. Vous pouvez publier sur la page Annonces sans cette option.{% else %}Une fenêtre présentant votre annonce à l'ouverture de l'accueil · + {{ rates.popup|format_number }} FCFA / jour{% endif %}</span>
                                 </span>
                             </label>
                         </div>

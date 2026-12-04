@@ -108,7 +108,16 @@
 
             {# ===== CORPS ===== #}
             <div class="bb-container">
-                <div class="bb-article-body bb-prose">{{ article.content|article_html }}</div>
+                {# Publicité « dans les articles » (gérée dans /admin/bannieres) : coupe le texte après
+                   le 3e paragraphe ; article trop court = pas de coupure, donc pas de publicité ici. #}
+                {% set bodyParts = bannersMid|length > 0 ? article.content|article_html_split(3) : null %}
+                {% if bodyParts and bodyParts[1] != '' %}
+                    <div class="bb-article-body bb-prose">{{ bodyParts[0] }}</div>
+                    {{ include('partials/home_sections/_banner.html.twig', { banners: bannersMid, placement: 'article_mid', inline: true }) }}
+                    <div class="bb-article-body bb-prose bb-article-body--cont">{{ bodyParts[1] }}</div>
+                {% else %}
+                    <div class="bb-article-body bb-prose">{{ article.content|article_html }}</div>
+                {% endif %}
 
                 <div class="bb-prose">
                     {% if article.documents|length > 0 %}
@@ -151,6 +160,9 @@
                 </div>
             </div>
         </article>
+
+        {# ===== PUBLICITÉ « SOUS LES ARTICLES » (gérée dans /admin/bannieres) ===== #}
+        {{ include('partials/home_sections/_banner.html.twig', { banners: banners, placement: 'article_inline' }) }}
 
         {# ===== COMMENTAIRES ===== #}
         <section class="bb-container bb-comments" aria-labelledby="comments-title">

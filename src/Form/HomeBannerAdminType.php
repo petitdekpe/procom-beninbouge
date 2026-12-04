@@ -2,9 +2,11 @@
 
 namespace App\Form;
 
+use App\Entity\Enum\AdPlacement;
 use App\Entity\HomeBanner;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -25,6 +27,14 @@ final class HomeBannerAdminType extends AbstractType
             ->add('advertiser', TextType::class, [
                 'label' => 'Annonceur',
                 'help' => 'L\'entreprise ou l\'organisation qui paie cette publicité.',
+            ])
+            ->add('placement', ChoiceType::class, [
+                'label' => 'Emplacement',
+                'choices' => array_combine(
+                    array_map(static fn (AdPlacement $p): string => $p->label(), AdPlacement::bannerPlacements()),
+                    array_map(static fn (AdPlacement $p): string => $p->value, AdPlacement::bannerPlacements()),
+                ),
+                'help' => 'Slider : en haut de la page d\'accueil. Milieu de l\'accueil : après la section vidéos. Dans les articles : après le 3e paragraphe (articles assez longs seulement). Sous les articles : après chaque article. Rubriques, mots-clés et « Tous les articles » : dans la liste d\'articles. Aucun emplacement d\'article n\'est diffusé sur les publi-reportages.',
             ])
             ->add('imageFile', FileType::class, [
                 'label' => 'Image (téléversement)',

@@ -6,6 +6,7 @@ use App\Entity\Announcement;
 use App\Entity\Enum\AnnouncementCategory;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Form\AnnouncementSubmissionType;
+use App\Repository\AdEventRepository;
 use App\Repository\AnnouncementRepository;
 use App\Service\AnnouncementPayment;
 use App\Service\AnnouncementPricing;
@@ -32,6 +33,7 @@ final class AnnouncementController extends AbstractController
 
     public function __construct(
         private AnnouncementRepository $announcementRepository,
+        private AdEventRepository $adEventRepository,
         private AnnouncementPricing $pricing,
         private AnnouncementPayment $payment,
         private ImageUploader $imageUploader,
@@ -79,7 +81,20 @@ final class AnnouncementController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Options d'accueil dont toutes les places sont prises : la case est désactivée dans le formulaire,
+        // et refusée ici si on la force (rien n'est enregistré ni téléversé).
+        $full = $this->pricing->fullOptions();
+        $capacityError = null;
+
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($announcement->isWithHomeCard() && $full['homeCard']) {
+                $capacityError = 'Toutes les cartes de l\'accueil sont prises pour le moment : retirez cette option ou réessayez plus tard.';
+            } elseif ($announcement->isWithPopup() && $full['popup']) {
+                $capacityError = 'Tous les pop-up de l\'accueil sont pris pour le moment : retirez cette option ou réessayez plus tard.';
+            }
+        }
+
+        if ($form->isSubmitted() && $form->isValid() && null === $capacityError) {
             $image = $form->get('imageFile')->getData();
             if ($image instanceof UploadedFile) {
                 $announcement->setImage($this->imageUploader->upload($image));
@@ -105,6 +120,8 @@ final class AnnouncementController extends AbstractController
         return $this->render('announcement/submit.html.twig', [
             'form' => $form,
             'rates' => $this->pricing->rates(),
+            'full' => $full,
+            'capacityError' => $capacityError,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -131,8 +148,14 @@ final class AnnouncementController extends AbstractController
     #[Route('/suivi/{token}', name: 'app_announcement_track', requirements: ['token' => '[a-f0-9]{48}'], methods: ['GET'])]
     public function track(string $token): Response
     {
+        $announcement = $this->findByToken($token);
+
         return $this->render('announcement/track.html.twig', [
-            'announcement' => $this->findByToken($token),
+            'announcement' => $announcement,
+            // Les résultats de l'annonce, une fois diffusée : c'est ce que l'annonceur a payé.
+            'stats' => null === $announcement->getStartsAt()
+                ? null
+                : ($this->adEventRepository->statsByAnnouncement(null, $announcement->getId())[$announcement->getId()] ?? ['impressions' => 0, 'clicks' => 0, 'views' => 0, 'readers' => 0, 'actions' => 0]),
         ]);
     }
 
@@ -144,6 +167,17 @@ final class AnnouncementController extends AbstractController
 
         if (!$this->isCsrfTokenValid('submit', (string) $request->request->get('_token'))
             || !\in_array($announcement->getStatus(), [AnnouncementStatus::PendingPayment, AnnouncementStatus::PaymentFailed], true)) {
+            return $this->redirectToRoute('app_announcement_track', ['token' => $token]);
+        }
+
+        // L'annonceur a peut-être réglé entre-temps (paiement tardif, webhook pas encore arrivé) :
+        // on relit la transaction avant d'en ouvrir une autre, pour ne jamais faire payer deux fois.
+        try {
+            $this->payment->refresh($announcement);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Vérification FedaPay impossible avant une relance de paiement.', ['reference' => $announcement->getReference(), 'exception' => $e]);
+        }
+        if (!\in_array($announcement->getStatus(), [AnnouncementStatus::PendingPayment, AnnouncementStatus::PaymentFailed], true)) {
             return $this->redirectToRoute('app_announcement_track', ['token' => $token]);
         }
 

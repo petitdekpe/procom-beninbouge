@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -14,8 +15,13 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Un annonceur publicitaire ou sponsor, propriétaire d'un ou plusieurs
- * AdSlot (bannières, native, publi-reportages).
+ * Un annonceur publicitaire ou sponsor : logo de la page Audience et sponsor
+ * d'un publi-reportage (Article::$sponsor).
+ *
+ * La lecture de l'API est publique (la page Audience et les données
+ * structurées des articles en dépendent) : seuls le nom, le site, le logo et
+ * l'état sont donc exposés. Les coordonnées de contact sont des données
+ * personnelles, réservées à ceux qui gèrent la publicité (ads.manage).
  */
 #[ORM\Entity(repositoryClass: PartnerRepository::class)]
 #[ORM\Table(options: ['engine' => 'InnoDB'])]
@@ -43,9 +49,11 @@ class Partner
 
     #[ORM\Column(length: 180, nullable: true)]
     #[Assert\Email]
+    #[ApiProperty(security: "is_granted('ads.manage')")]
     private ?string $contactEmail = null;
 
     #[ORM\Column(length: 30, nullable: true)]
+    #[ApiProperty(security: "is_granted('ads.manage')")]
     private ?string $contactPhone = null;
 
     #[ORM\Column(length: 255, nullable: true)]

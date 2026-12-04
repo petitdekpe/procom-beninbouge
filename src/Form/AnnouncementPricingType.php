@@ -29,6 +29,16 @@ final class AnnouncementPricingType extends AbstractType
                 'label' => 'Option pop-up sur l\'accueil (FCFA par jour, en plus)',
                 'attr' => ['min' => 0, 'step' => 50],
             ])
+            ->add('announcementHomeCardCapacity', IntegerType::class, [
+                'label' => 'Cartes d\'accueil vendues en même temps (maximum)',
+                'help' => 'L\'accueil en montre 3 à la fois ; au-delà, les annonces tournent. Une fois ce nombre atteint, l\'option n\'est plus proposée.',
+                'attr' => ['min' => 1, 'max' => 100],
+            ])
+            ->add('announcementPopupCapacity', IntegerType::class, [
+                'label' => 'Pop-up vendus en même temps (maximum)',
+                'help' => 'Le pop-up présente 5 annonces au plus par visite ; au-delà, elles tournent. Une fois ce nombre atteint, l\'option n\'est plus proposée.',
+                'attr' => ['min' => 1, 'max' => 100],
+            ])
             ->add('announcementMinDays', IntegerType::class, [
                 'label' => 'Durée minimale (jours)',
                 'attr' => ['min' => 1, 'max' => 365],

@@ -21,8 +21,9 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
  */
 final class PublicPostThrottleSubscriber implements EventSubscriberInterface
 {
-    /** Nom de route => limiteur : 'form', 'comment' ou 'upload'. */
+    /** Nom de route => limiteur : 'form', 'comment', 'upload' ou 'tracking'. */
     private const ROUTES = [
+        'app_ad_event' => 'tracking',
         'app_contact_submit' => 'form',
         'app_newsletter_subscribe' => 'form',
         '_api_/users{._format}_post' => 'form',
@@ -41,6 +42,8 @@ final class PublicPostThrottleSubscriber implements EventSubscriberInterface
         private RateLimiterFactory $commentLimiter,
         #[Autowire(service: 'limiter.public_upload')]
         private RateLimiterFactory $uploadLimiter,
+        #[Autowire(service: 'limiter.public_tracking')]
+        private RateLimiterFactory $trackingLimiter,
     ) {
     }
 
@@ -62,6 +65,7 @@ final class PublicPostThrottleSubscriber implements EventSubscriberInterface
             'form' => $this->formLimiter,
             'comment' => $this->commentLimiter,
             'upload' => $this->uploadLimiter,
+            'tracking' => $this->trackingLimiter,
             default => null,
         };
         if (null === $factory) {

@@ -45,6 +45,23 @@ final class DocumentUploader
     }
 
     /**
+     * Supprime un document d'après son URL publique. Seul le nom de fichier
+     * compte : l'URL vient de la base, mais ne doit jamais pouvoir désigner
+     * un fichier hors du dossier des documents.
+     */
+    public function remove(?string $url): void
+    {
+        if (null === $url || !str_starts_with($url, '/uploads/documents/')) {
+            return;
+        }
+
+        $filename = basename($url);
+        if ('' !== $filename && $filename === substr($url, \strlen('/uploads/documents/'))) {
+            $this->filesystem->remove($this->uploadDir.'/'.$filename);
+        }
+    }
+
+    /**
      * @throws FileException if the file cannot be moved into place
      */
     public function store(UploadedFile $file, string $filename): void

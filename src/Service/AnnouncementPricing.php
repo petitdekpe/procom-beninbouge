@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\SiteSettings;
+use App\Repository\AnnouncementRepository;
 use App\Repository\SiteSettingsRepository;
 
 /**
@@ -16,7 +17,25 @@ final class AnnouncementPricing
 {
     public function __construct(
         private SiteSettingsRepository $siteSettingsRepository,
+        private AnnouncementRepository $announcementRepository,
     ) {
+    }
+
+    /**
+     * Options d'accueil dont toutes les places sont prises (capacités fixées
+     * dans l'admin) : elles ne sont plus vendues, la page d'accueil ne peut
+     * pas en montrer davantage sans que chacune y perde en visibilité.
+     *
+     * @return array{homeCard: bool, popup: bool}
+     */
+    public function fullOptions(): array
+    {
+        $settings = $this->settings();
+
+        return [
+            'homeCard' => $this->announcementRepository->countHoldingOption('withHomeCard') >= $settings->getAnnouncementHomeCardCapacity(),
+            'popup' => $this->announcementRepository->countHoldingOption('withPopup') >= $settings->getAnnouncementPopupCapacity(),
+        ];
     }
 
     public function quote(int $days, bool $withHomeCard, bool $withPopup): int

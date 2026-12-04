@@ -2,7 +2,9 @@
 
 namespace App\Controller;
 
+use App\Entity\Enum\AdPlacement;
 use App\Repository\ArticleRepository;
+use App\Repository\HomeBannerRepository;
 use App\Repository\MediaRepository;
 use App\Repository\TagRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,6 +17,7 @@ final class TagController extends AbstractController
         private TagRepository $tagRepository,
         private ArticleRepository $articleRepository,
         private MediaRepository $mediaRepository,
+        private HomeBannerRepository $bannerRepository,
     ) {
     }
 
@@ -31,6 +34,7 @@ final class TagController extends AbstractController
             'tag' => $tag,
             'articles' => $this->articleRepository->findLatestPublishedByTag($tag, 60),
             'media' => $this->mediaRepository->findLatestPublishedByTag($tag, 24),
+            'banners' => $this->bannerRepository->findLiveOrdered(AdPlacement::CategoryPage),
         ]);
     }
 }

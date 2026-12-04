@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Enum\AdPlacement;
 use App\Entity\Enum\HomeSectionType;
 use App\Entity\Enum\MediaType;
 use App\Repository\AnnouncementRepository;
@@ -102,6 +103,10 @@ final class HomeController extends AbstractController
             // Les récaps sont leur propre contenu (App\Entity\Recap), sans lien avec les articles.
             'banners' => $isEnabled(HomeSectionType::Banner)
                 ? $this->bannerRepository->findLiveOrdered()
+                : [],
+            // Deuxième bannière : après la section vidéos (voir home/index.html.twig).
+            'bannersMid' => $isEnabled(HomeSectionType::Videos)
+                ? $this->bannerRepository->findLiveOrdered(AdPlacement::HomeMid)
                 : [],
             'recaps' => $isEnabled(HomeSectionType::Recap)
                 ? $this->recapRepository->findLatestPublished(self::RECAP_SIZE)

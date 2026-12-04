@@ -12,6 +12,7 @@ use App\Repository\AdEventRepository;
 use App\Repository\AnnouncementRepository;
 use App\Repository\SiteSettingsRepository;
 use App\Service\ActivityLogger;
+use App\Service\AnnouncementNotifier;
 use App\Service\AnnouncementPricing;
 use App\Service\DocumentUploader;
 use App\Service\ImageUploader;
@@ -54,6 +55,7 @@ final class AnnouncementController extends AbstractController
         private ActivityLogger $activityLogger,
         private ImageUploader $imageUploader,
         private DocumentUploader $documentUploader,
+        private AnnouncementNotifier $notifier,
     ) {
     }
 
@@ -141,7 +143,7 @@ final class AnnouncementController extends AbstractController
      * suit la nouvelle durée (Announcement::setDurationDays()).
      */
     #[Route('/{id}/modifier', name: 'admin_announcement_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function edit(Request $request, Announcement $announcement): Response
+    public function edit(Request $request, Announcement $announcement, AnnouncementPricing $pricing): Response
     {
         $form = $this->createForm(AnnouncementSubmissionType::class, $announcement, [
             'min_days' => 1,
@@ -172,6 +174,17 @@ final class AnnouncementController extends AbstractController
                 $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'edited');
                 $this->addFlash('success', sprintf('Annonce %s modifiée.', $announcement->getReference()));
 
+                // Le montant payé reste figé : si la formule a changé, on le signale pour que la rédaction
+                // en décide (geste commercial ou complément à facturer) au lieu de l'ignorer sans le savoir.
+                $quote = $pricing->quote($announcement->getDurationDays(), $announcement->isWithHomeCard(), $announcement->isWithPopup());
+                if (!$announcement->isPublishedByStaff() && $quote !== $announcement->getAmount()) {
+                    $this->addFlash('error', sprintf(
+                        'Attention : la formule modifiée vaut %s FCFA aux tarifs actuels, l\'annonceur en a payé %s. Le montant enregistré n\'est pas modifié.',
+                        number_format($quote, 0, ',', ' '),
+                        number_format($announcement->getAmount(), 0, ',', ' '),
+                    ));
+                }
+
                 return $this->redirectToRoute('admin_announcement_show', ['id' => $announcement->getId()]);
             }
         }
@@ -187,7 +200,7 @@ final class AnnouncementController extends AbstractController
     {
         return $this->render('admin/announcement/show.html.twig', [
             'announcement' => $announcement,
-            'stats' => $this->adEventRepository->statsByAnnouncement()[$announcement->getId()] ?? null,
+            'stats' => $this->adEventRepository->statsByAnnouncement(null, $announcement->getId())[$announcement->getId()] ?? null,
         ]);
     }
 
@@ -220,6 +233,7 @@ final class AnnouncementController extends AbstractController
             $announcement->approve($this->reviewer(), new \DateTimeImmutable());
             $this->entityManager->flush();
             $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'status=approved');
+            $this->notifier->approved($announcement);
 
             $this->addFlash('success', sprintf('Annonce %s validée : en ligne jusqu\'au %s.', $announcement->getReference(), $announcement->getEndsAt()?->format('d/m/Y à H:i')));
         }
@@ -243,11 +257,18 @@ final class AnnouncementController extends AbstractController
             return $this->redirectToRoute('admin_announcement_show', ['id' => $announcement->getId()]);
         }
 
+        // Refuser une annonce déjà en ligne la retire aussitôt ; si elle était payée, le remboursement
+        // éventuel se règle hors du site : l'e-mail de l'annonceur le lui indique.
+        $wasOnline = $announcement->isOnline();
         $announcement->reject($this->reviewer(), new \DateTimeImmutable(), mb_substr($reason, 0, 1000));
         $this->entityManager->flush();
         $this->activityLogger->log(ActivityAction::Moderation, 'Announcement', $announcement->getId(), 'status=rejected');
+        $this->notifier->rejected($announcement);
 
-        $this->addFlash('success', sprintf('Annonce %s refusée.', $announcement->getReference()));
+        $this->addFlash('success', sprintf('Annonce %s refusée%s.', $announcement->getReference(), $wasOnline ? ' et retirée du site' : ''));
+        if (!$announcement->isPublishedByStaff() && $announcement->getAmount() > 0) {
+            $this->addFlash('success', sprintf('Rappel : %s FCFA ont été payés pour cette annonce. Le remboursement éventuel se règle hors du site (FedaPay), avec l\'annonceur.', number_format($announcement->getAmount(), 0, ',', ' ')));
+        }
 
         return $this->redirectToRoute('admin_announcement_index');
     }

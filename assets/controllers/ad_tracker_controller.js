@@ -14,7 +14,7 @@ import { getVisitorId } from '../visitor.js';
  *   data-controller="ad-tracker"
  *   data-ad-tracker-target-value="banner|announcement"
  *   data-ad-tracker-id-value="12"
- *   data-ad-tracker-placement-value="home_slider|home_card|popup|list|detail"
+ *   data-ad-tracker-placement-value="home_slider|home_mid|article_mid|article_inline|category_page|home_card|popup|list|detail"
  *   data-ad-tracker-click-selector-value="a[data-ad-click]"   (optionnel)
  */
 const DWELL_MS = 800;

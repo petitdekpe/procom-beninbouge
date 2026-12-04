@@ -73,6 +73,8 @@
                 {{ include('partials/home_sections/_recap.html.twig', { recaps: recaps }) }}
             {% elseif section.type.value == 'videos' %}
                 {{ include('partials/home_sections/_videos.html.twig', { videos: videos }) }}
+                {# Deuxième bannière (emplacement « home_mid », /admin/bannieres). #}
+                {{ include('partials/home_sections/_banner.html.twig', { banners: bannersMid, placement: 'home_mid' }) }}
             {% elseif section.type.value == 'podcasts' %}
                 {{ include('partials/home_sections/_podcasts.html.twig', { podcasts: podcasts }) }}
             {% elseif section.type.value == 'announcements' %}

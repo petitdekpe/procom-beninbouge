@@ -137,6 +137,23 @@ final class ImageUploader
     }
 
     /**
+     * Supprime une image d'après son URL publique. Seul le nom de fichier
+     * compte : l'URL vient de la base, mais ne doit jamais pouvoir désigner
+     * un fichier hors du dossier des images (ni une URL externe).
+     */
+    public function remove(?string $url): void
+    {
+        if (null === $url || !str_starts_with($url, '/uploads/images/')) {
+            return;
+        }
+
+        $filename = basename($url);
+        if ('' !== $filename && $filename === substr($url, \strlen('/uploads/images/'))) {
+            $this->filesystem->remove($this->uploadDir.'/'.$filename);
+        }
+    }
+
+    /**
      * @throws FileException if the file cannot be read, converted or written
      */
     public function store(UploadedFile $file, string $filename): void

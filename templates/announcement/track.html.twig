@@ -65,6 +65,17 @@
                 {% endif %}
             </div>
 
+            {% if stats is not null and (announcement.online or announcement.expired) %}
+                <dl class="bb-ann-track-details" aria-label="Résultats de l'annonce">
+                    <div><dt>Vues de l'annonce</dt><dd>{{ stats.views|format_number }}{% if stats.readers > 0 %} ({{ stats.readers|format_number }} visiteur{{ stats.readers > 1 ? 's' }} distinct{{ stats.readers > 1 ? 's' }}){% endif %}</dd></div>
+                    <div><dt>Clics sur vos liens</dt><dd>{{ stats.actions|format_number }}</dd></div>
+                    {% if announcement.withHomeCard or announcement.withPopup %}
+                        <div><dt>Affichages sur l'accueil</dt><dd>{{ stats.impressions|format_number }}</dd></div>
+                        <div><dt>Clics depuis l'accueil</dt><dd>{{ stats.clicks|format_number }}</dd></div>
+                    {% endif %}
+                </dl>
+            {% endif %}
+
             <dl class="bb-ann-track-details">
                 <div><dt>Catégorie</dt><dd>{{ announcement.category.label }}</dd></div>
                 <div><dt>Annonceur</dt><dd>{{ announcement.organization }}</dd></div>

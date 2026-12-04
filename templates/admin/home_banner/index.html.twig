@@ -49,7 +49,7 @@
                                     <img src="{{ banner.imageUrl }}" alt="" style="width:120px;aspect-ratio:16/5;object-fit:cover;border-radius:7px;background:#eee;flex:none">
                                     <div>
                                         <div style="font-weight:700">{{ banner.title }}</div>
-                                        <div class="bo-muted" style="font-size:11.5px;font-weight:600">{{ banner.reference }}{% if banner.linkUrl %} · {{ banner.linkUrl|length > 38 ? banner.linkUrl|slice(0, 38) ~ '…' : banner.linkUrl }}{% endif %}</div>
+                                        <div class="bo-muted" style="font-size:11.5px;font-weight:600">{{ banner.reference }} · {{ banner.placementEnum.label }}{% if banner.linkUrl %} · {{ banner.linkUrl|length > 38 ? banner.linkUrl|slice(0, 38) ~ '…' : banner.linkUrl }}{% endif %}</div>
                                     </div>
                                 </div>
                             </td>

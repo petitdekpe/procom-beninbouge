@@ -217,6 +217,22 @@ class SiteSettings
     #[Assert\Expression('this.getAnnouncementMaxDays() >= this.getAnnouncementMinDays()', message: 'La durée maximale doit être supérieure ou égale à la durée minimale.')]
     private int $announcementMaxDays = 60;
 
+    /**
+     * Nombre d'annonces qui peuvent détenir l'option « carte sur l'accueil »
+     * en même temps (en ligne ou en attente de validation). L'accueil n'en
+     * montre que 3 à la fois : au-delà, elles tournent (voir
+     * AnnouncementRepository::findOnlineForHomeCard()). Une fois la capacité
+     * atteinte, l'option n'est plus vendue.
+     */
+    #[ORM\Column(options: ['default' => 6])]
+    #[Assert\Range(min: 1, max: 100)]
+    private int $announcementHomeCardCapacity = 6;
+
+    /** Idem pour le pop-up, qui présente 5 annonces au plus par visite. */
+    #[ORM\Column(options: ['default' => 8])]
+    #[Assert\Range(min: 1, max: 100)]
+    private int $announcementPopupCapacity = 8;
+
     // ----- Maintenance -----
 
     #[ORM\Column]
@@ -670,6 +686,30 @@ class SiteSettings
     public function setAnnouncementPopupDailyPrice(int $price): static
     {
         $this->announcementPopupDailyPrice = $price;
+
+        return $this;
+    }
+
+    public function getAnnouncementHomeCardCapacity(): int
+    {
+        return $this->announcementHomeCardCapacity;
+    }
+
+    public function setAnnouncementHomeCardCapacity(int $capacity): static
+    {
+        $this->announcementHomeCardCapacity = $capacity;
+
+        return $this;
+    }
+
+    public function getAnnouncementPopupCapacity(): int
+    {
+        return $this->announcementPopupCapacity;
+    }
+
+    public function setAnnouncementPopupCapacity(int $capacity): static
+    {
+        $this->announcementPopupCapacity = $capacity;
 
         return $this;
     }

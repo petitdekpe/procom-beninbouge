@@ -84,14 +84,44 @@ class AnnouncementRepository extends ServiceEntityRepository
      */
     public function findOnlineForHomeCard(int $limit): array
     {
-        return $this->online(null)
+        $announcements = $this->online(null)
             ->andWhere('a.withHomeCard = true')
             ->orderBy('a.priorityCard', 'DESC')
             ->addOrderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
-            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+
+        $priority = array_values(array_filter($announcements, static fn (Announcement $a): bool => $a->isPriorityCard()));
+        $others = array_values(array_filter($announcements, static fn (Announcement $a): bool => !$a->isPriorityCard()));
+
+        // Plus de cartes vendues que de places : les annonces sans priorité tirent leur tour au sort à chaque
+        // visite, pour qu'aucune annonceuse payante ne reste invisible parce qu'elle est moins récente.
+        // Tant qu'il y a de la place pour tout le monde, l'ordre reste du plus récent au plus ancien.
+        if (\count($priority) + \count($others) > $limit) {
+            $others = $this->pick($others, max(0, $limit - \count($priority)));
+        }
+
+        return \array_slice([...$priority, ...$others], 0, $limit);
+    }
+
+    /**
+     * @template T
+     *
+     * @param list<T> $items
+     *
+     * @return list<T> $count éléments tirés au hasard, remis du plus récent au plus ancien (ordre d'origine)
+     */
+    private function pick(array $items, int $count): array
+    {
+        if ($count <= 0) {
+            return [];
+        }
+
+        $keys = (array) array_rand($items, min($count, \count($items)));
+        sort($keys);
+
+        return array_map(static fn (int $key) => $items[$key], $keys);
     }
 
     /**
@@ -116,6 +146,85 @@ class AnnouncementRepository extends ServiceEntityRepository
         shuffle($others);
 
         return \array_slice([...$priority, ...$others], 0, $limit);
+    }
+
+    /**
+     * Annonces en ligne qui se terminent avant $before et dont l'annonceur n'a
+     * pas encore été prévenu (une seule fois, voir Announcement::$expiryNoticeSentAt).
+     *
+     * @return list<Announcement>
+     */
+    public function findExpiringSoon(\DateTimeImmutable $before): array
+    {
+        return $this->online(null)
+            ->andWhere('a.endsAt <= :before')
+            ->andWhere('a.expiryNoticeSentAt IS NULL')
+            ->andWhere('a.contactEmail IS NOT NULL')
+            ->setParameter('before', $before)
+            ->orderBy('a.endsAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Annonces déposées mais jamais payées depuis $before : paiement abandonné
+     * ou refusé, que personne ne relancera.
+     *
+     * @return list<Announcement>
+     */
+    public function findAbandonedUnpaid(\DateTimeImmutable $before): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.status IN (:statuses)')
+            ->andWhere('a.paidAt IS NULL')
+            ->andWhere('a.createdAt < :before')
+            ->setParameter('statuses', [AnnouncementStatus::PendingPayment, AnnouncementStatus::PaymentFailed])
+            ->setParameter('before', $before)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Annonces qui détiennent une option d'accueil (« withHomeCard » ou
+     * « withPopup ») : en ligne, payées en attente de validation, ou en cours
+     * de paiement depuis moins de 2 h (une place réservée par un paiement
+     * ouvert ne doit pas être vendue une seconde fois, mais un paiement
+     * abandonné ne la bloque pas plus longtemps).
+     */
+    public function countHoldingOption(string $option): int
+    {
+        if (!\in_array($option, ['withHomeCard', 'withPopup'], true)) {
+            throw new \InvalidArgumentException('Option inconnue : '.$option);
+        }
+
+        $now = new \DateTimeImmutable();
+
+        return (int) $this->createQueryBuilder('a')
+            ->select('COUNT(a.id)')
+            ->andWhere('a.'.$option.' = true')
+            ->andWhere('(a.status = :approved AND a.startsAt <= :now AND a.endsAt > :now) OR a.status = :review OR (a.status = :pending AND a.createdAt > :recent)')
+            ->setParameter('approved', AnnouncementStatus::Approved)
+            ->setParameter('review', AnnouncementStatus::PendingReview)
+            ->setParameter('pending', AnnouncementStatus::PendingPayment)
+            ->setParameter('now', $now)
+            ->setParameter('recent', $now->modify('-2 hours'))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * L'annonce d'une transaction FedaPay, en cours ou ancienne (chaque
+     * relance du paiement en ouvre une nouvelle, voir Announcement::$transactionHistory).
+     */
+    public function findOneByTransaction(string $transactionId): ?Announcement
+    {
+        return $this->findOneBy(['transactionReference' => $transactionId])
+            ?? $this->createQueryBuilder('a')
+                ->andWhere('a.transactionHistory LIKE :needle')
+                ->setParameter('needle', '%,'.$transactionId.',%')
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult();
     }
 
     /** Annonce en ligne d'après le segment de son adresse : sa référence (ANN-…) ou son lien personnalisé. */

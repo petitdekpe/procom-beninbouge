@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Enum\AdPlacement;
 use App\Entity\HomeBanner;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -25,19 +26,22 @@ class HomeBannerRepository extends ServiceEntityRepository
     }
 
     /**
-     * Les publicités réellement affichées dans le slider de l'accueil :
-     * actives et dans leur période de diffusion.
+     * Les publicités réellement affichées à un emplacement (le slider de
+     * l'accueil par défaut, voir AdPlacement) : actives et dans leur période
+     * de diffusion.
      *
      * @return list<HomeBanner>
      */
-    public function findLiveOrdered(?\DateTimeImmutable $now = null): array
+    public function findLiveOrdered(AdPlacement $placement = AdPlacement::HomeSlider, ?\DateTimeImmutable $now = null): array
     {
         $now ??= new \DateTimeImmutable();
 
         return $this->createQueryBuilder('b')
             ->andWhere('b.enabled = true')
+            ->andWhere('b.placement = :placement')
             ->andWhere('b.startsAt IS NOT NULL AND b.startsAt <= :now')
             ->andWhere('b.endsAt IS NOT NULL AND b.endsAt > :now')
+            ->setParameter('placement', $placement->value)
             ->setParameter('now', $now)
             ->orderBy('b.position', 'ASC')
             ->addOrderBy('b.id', 'ASC')

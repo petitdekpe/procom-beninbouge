@@ -54,12 +54,18 @@ class AdEventRepository extends ServiceEntityRepository
     /**
      * Par annonce : affichages sur les cartes et le pop-up, clics vers la
      * page, puis sur la page même (vues, lecteurs distincts, clics sur un
-     * lien de contact ou de candidature).
+     * lien de contact ou de candidature). $announcementId limite le calcul à
+     * une seule annonce (page de suivi, e-mails) au lieu de toutes.
      *
      * @return array<int, array{impressions: int, clicks: int, views: int, readers: int, actions: int}> indexé par id d'annonce
      */
-    public function statsByAnnouncement(?\DateTimeImmutable $since = null): array
+    public function statsByAnnouncement(?\DateTimeImmutable $since = null, ?int $announcementId = null): array
     {
+        $params = $since ? ['since' => $since->format('Y-m-d H:i:s')] : [];
+        if (null !== $announcementId) {
+            $params['announcement'] = $announcementId;
+        }
+
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             "SELECT announcement_id AS id,
                     SUM(kind = 'impression' AND placement <> 'detail') AS impressions,
@@ -68,9 +74,9 @@ class AdEventRepository extends ServiceEntityRepository
                     COUNT(DISTINCT CASE WHEN kind = 'impression' AND placement = 'detail' THEN visitor_id END) AS readers,
                     SUM(kind = 'click' AND placement = 'detail') AS actions
              FROM ad_event
-             WHERE announcement_id IS NOT NULL".($since ? ' AND created_at >= :since' : '').'
+             WHERE announcement_id IS NOT NULL".($since ? ' AND created_at >= :since' : '').(null !== $announcementId ? ' AND announcement_id = :announcement' : '').'
              GROUP BY announcement_id',
-            $since ? ['since' => $since->format('Y-m-d H:i:s')] : [],
+            $params,
         );
 
         $map = [];

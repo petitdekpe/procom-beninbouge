@@ -1,0 +1,12 @@
+Bonjour{% if name %} {{ name }}{% endif %},
+
+{% for paragraph in paragraphs %}
+{{ paragraph }}
+
+{% endfor %}
+{{ buttonLabel }} : {{ buttonUrl }}
+
+Référence de l'annonce : {{ reference }}
+Votre lien de suivi, à conserver (il remplace un compte) : {{ trackUrl }}
+
+{{ siteName }}

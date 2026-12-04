@@ -53,7 +53,37 @@ final class AnnouncementPriorityTest extends WebTestCase
 
         self::assertCount(3, $cards);
         self::assertSame($old, $cards[0], 'la carte prioritaire est première, même si elle est la plus ancienne');
-        self::assertSame('Carte récente 1', $cards[1]->getTitle(), 'puis les plus récentes');
+        self::assertNotContains($old, \array_slice($cards, 1), 'et elle n\'apparaît qu\'une fois');
+        // Plus de cartes que de places : les autres tirent leur tour (voir testCardsRotateWhenThereAreMoreThanSlots).
+    }
+
+    public function testCardsRotateWhenThereAreMoreThanSlots(): void
+    {
+        $all = [];
+        for ($i = 1; $i <= 5; ++$i) {
+            $all[$this->online('Carte '.$i, '-'.$i.' hours', card: true)->getId()] = true;
+        }
+
+        $seen = [];
+        for ($draw = 0; $draw < 80; ++$draw) {
+            $cards = $this->repository()->findOnlineForHomeCard(3);
+            self::assertCount(3, $cards);
+            foreach ($cards as $card) {
+                $seen[$card->getId()] = true;
+            }
+        }
+        self::assertCount(5, $seen, 'aucune carte payante ne reste invisible : toutes finissent par être affichées');
+    }
+
+    public function testCardsKeepRecencyOrderWhenThereIsRoomForAll(): void
+    {
+        $this->online('Ancienne', '-5 hours', card: true);
+        $this->online('Récente', '-1 hour', card: true);
+
+        for ($draw = 0; $draw < 10; ++$draw) {
+            $titles = array_map(static fn (Announcement $a): string => $a->getTitle(), $this->repository()->findOnlineForHomeCard(3));
+            self::assertSame(['Récente', 'Ancienne'], $titles);
+        }
     }
 
     public function testPriorityPopupIsAlwaysInTheSliderAndFirst(): void

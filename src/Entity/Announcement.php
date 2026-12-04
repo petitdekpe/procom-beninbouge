@@ -155,9 +155,22 @@ class Announcement
     #[ORM\Column(length: 20, enumType: AnnouncementStatus::class)]
     private AnnouncementStatus $status = AnnouncementStatus::PendingPayment;
 
-    /** Identifiant de la transaction FedaPay. */
+    /** Identifiant de la transaction FedaPay en cours. */
     #[ORM\Column(length: 64, nullable: true, unique: true)]
     private ?string $transactionReference = null;
+
+    /**
+     * Identifiants des transactions FedaPay précédentes, entre virgules
+     * (« ,123,124, ») : chaque relance du paiement en ouvre une nouvelle. Si
+     * l'annonceur règle finalement l'une des anciennes, le webhook doit
+     * encore retrouver son annonce (voir AnnouncementRepository::findOneByTransaction()).
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $transactionHistory = null;
+
+    /** Date d'envoi de l'e-mail « votre annonce se termine bientôt » (une seule fois). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $expiryNoticeSentAt = null;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
@@ -245,6 +258,7 @@ class Announcement
         $this->rejectionReason = null;
         $this->startsAt = $at;
         $this->endsAt = $at->modify(sprintf('+%d days', $this->durationDays));
+        $this->expiryNoticeSentAt = null;
     }
 
     /**
@@ -493,7 +507,12 @@ class Announcement
     {
         $this->durationDays = $durationDays;
         if (null !== $this->startsAt) {
-            $this->endsAt = $this->startsAt->modify(sprintf('+%d days', $durationDays));
+            $newEnd = $this->startsAt->modify(sprintf('+%d days', $durationDays));
+            // Une fin de diffusion repoussée mérite un nouveau rappel d'expiration.
+            if ($newEnd != $this->endsAt) {
+                $this->expiryNoticeSentAt = null;
+            }
+            $this->endsAt = $newEnd;
         }
 
         return $this;
@@ -587,11 +606,48 @@ class Announcement
         return $this->transactionReference;
     }
 
+    /**
+     * Remplacer une transaction n'efface pas la précédente : elle passe dans
+     * l'historique, pour que son paiement tardif soit encore reconnu.
+     */
     public function setTransactionReference(?string $transactionReference): static
     {
+        if (null !== $this->transactionReference && $this->transactionReference !== $transactionReference) {
+            $history = $this->transactionHistory ?? ',';
+            if (!str_contains($history, ','.$this->transactionReference.',')) {
+                $this->transactionHistory = $history.$this->transactionReference.',';
+            }
+        }
         $this->transactionReference = $transactionReference;
 
         return $this;
+    }
+
+    /** Vrai si $transactionId est la transaction en cours ou l'une des précédentes. */
+    public function hasTransaction(string $transactionId): bool
+    {
+        return $this->transactionReference === $transactionId
+            || str_contains($this->transactionHistory ?? '', ','.$transactionId.',');
+    }
+
+    /**
+     * Identifiants des transactions FedaPay précédentes, de la plus ancienne à la plus récente.
+     *
+     * @return list<string>
+     */
+    public function getPreviousTransactions(): array
+    {
+        return array_values(array_filter(explode(',', $this->transactionHistory ?? '')));
+    }
+
+    public function getExpiryNoticeSentAt(): ?\DateTimeImmutable
+    {
+        return $this->expiryNoticeSentAt;
+    }
+
+    public function markExpiryNoticeSent(\DateTimeImmutable $at): void
+    {
+        $this->expiryNoticeSentAt = $at;
     }
 
     public function getPaidAt(): ?\DateTimeImmutable

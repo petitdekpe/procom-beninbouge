@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Entity\Enum\AdPlacement;
 use App\Repository\HomeBannerRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -61,8 +62,20 @@ class HomeBanner
     #[Assert\Regex(pattern: '/^\+?[0-9 ]{8,20}$/', message: 'Le numéro de téléphone est invalide.')]
     private ?string $contactPhone = null;
 
+    /**
+     * Où la publicité est diffusée (App\Entity\Enum\AdPlacement) : slider ou
+     * milieu de l'accueil, milieu ou bas des articles, pages rubriques et mots-clés.
+     */
+    #[ORM\Column(length: 30, options: ['default' => 'home_slider'])]
+    private string $placement = AdPlacement::HomeSlider->value;
+
+    /**
+     * Adresse de l'image : lien https complet ou chemin du site
+     * (/uploads/images/…, produit par un téléversement).
+     */
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: '#^(?:https://[^\s]+|/(?!/)[^\s]*)$#i', message: 'L\'image doit être une adresse https:// ou un chemin du site (/uploads/…).')]
     private ?string $imageUrl = null;
 
     /**
@@ -277,6 +290,24 @@ class HomeBanner
     public function setTitle(string $title): static
     {
         $this->title = $title;
+
+        return $this;
+    }
+
+    public function getPlacement(): string
+    {
+        return $this->placement;
+    }
+
+    public function getPlacementEnum(): AdPlacement
+    {
+        return AdPlacement::tryFrom($this->placement) ?? AdPlacement::HomeSlider;
+    }
+
+    public function setPlacement(string $placement): static
+    {
+        // Une valeur inconnue retombe sur le slider plutôt que de rendre la publicité invisible.
+        $this->placement = \in_array(AdPlacement::tryFrom($placement), AdPlacement::bannerPlacements(), true) ? $placement : AdPlacement::HomeSlider->value;
 
         return $this;
     }

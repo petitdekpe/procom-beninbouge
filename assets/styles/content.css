@@ -512,6 +512,11 @@
     padding-top: clamp(28px, 4vw, 48px);
 }
 
+/* Suite du texte après une publicité glissée dans l'article : le bandeau a déjà ses marges. */
+.bb-article .bb-article-body.bb-article-body--cont {
+    padding-top: 0;
+}
+
 /* Corps d'article (contenu saisi dans l'éditeur riche de l'admin). */
 .bb-article-body {
     font-size: 18px;
@@ -835,6 +840,70 @@
 }
 
 /* ---------- Pagination ---------- */
+/* ---------- « Tous les articles » : recherche et filtre par rubrique ---------- */
+.bb-asearch {
+    display: flex;
+    gap: 10px;
+    max-width: 640px;
+}
+
+.bb-asearch input[type="search"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-pill);
+    background: transparent;
+    color: var(--bb-ink);
+    font: inherit;
+    font-size: 16px;
+}
+
+.bb-asearch input[type="search"]:focus-visible {
+    outline: 3px solid var(--bb-focus);
+    outline-offset: 2px;
+}
+
+.bb-asearch .bb-btn-primary {
+    flex: none;
+    cursor: pointer;
+}
+
+.bb-apills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 18px clamp(24px, 3vw, 36px);
+}
+
+.bb-apill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-pill);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+a.bb-apill:hover {
+    border-color: var(--bb-ink);
+}
+
+.bb-apill.is-active {
+    border-color: var(--bb-nav-active-bg);
+    background: var(--bb-nav-active-bg);
+    color: var(--bb-nav-active-ink);
+}
+
+@media (max-width: 520px) {
+    .bb-asearch {
+        flex-direction: column;
+    }
+}
+
 .bb-pagination {
     display: flex;
     flex-wrap: wrap;

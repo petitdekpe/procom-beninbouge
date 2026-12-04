@@ -271,7 +271,7 @@ final class MobileApiTest extends WebTestCase
         self::assertContains($this->client->getResponse()->getStatusCode(), [403, 404]);
         $this->client->request('POST', '/api/articles', server: $basic + ['CONTENT_TYPE' => 'application/ld+json'], content: '{"title":"x","content":"y","status":"published"}');
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('POST', '/api/ad_slots', server: $basic + ['CONTENT_TYPE' => 'application/ld+json'], content: '{}');
+        $this->client->request('POST', '/api/partners', server: $basic + ['CONTENT_TYPE' => 'application/ld+json'], content: '{}');
         self::assertResponseStatusCodeSame(403);
 
         $this->em()->clear();

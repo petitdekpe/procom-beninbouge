@@ -2,8 +2,10 @@
 
 namespace App\Controller;
 
+use App\Entity\Enum\AdPlacement;
 use App\Repository\ArticleRepository;
 use App\Repository\CategoryRepository;
+use App\Repository\HomeBannerRepository;
 use App\Repository\MediaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +17,7 @@ final class CategoryController extends AbstractController
         private CategoryRepository $categoryRepository,
         private ArticleRepository $articleRepository,
         private MediaRepository $mediaRepository,
+        private HomeBannerRepository $bannerRepository,
     ) {
     }
 
@@ -31,6 +34,7 @@ final class CategoryController extends AbstractController
             'category' => $category,
             'articles' => $this->articleRepository->findLatestPublishedByCategory($category, 60),
             'media' => $this->mediaRepository->findLatestPublishedByCategory($category, 24),
+            'banners' => $this->bannerRepository->findLiveOrdered(AdPlacement::CategoryPage),
         ]);
     }
 }

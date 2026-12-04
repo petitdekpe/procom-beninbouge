@@ -8,6 +8,7 @@ use App\Entity\Category;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Tag;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -216,6 +217,60 @@ class ArticleRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * One page of the public « Tous les articles » list (App\Controller\ArticleController::index),
+     * newest first. $search matches every word (title, chapô, description or
+     * text); $category also takes articles that list it as an extra category,
+     * like the rubrique page.
+     *
+     * @return list<Article>
+     */
+    public function findPublishedPage(int $page, int $perPage, ?string $search = null, ?Category $category = null): array
+    {
+        return $this->publishedListQuery($search, $category)
+            ->addSelect('cat', 'au')
+            ->leftJoin('a.category', 'cat')
+            ->leftJoin('a.author', 'au')
+            ->orderBy('a.publishedAt', 'DESC')
+            ->addOrderBy('a.id', 'DESC')
+            ->setFirstResult(max(0, $page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countPublishedList(?string $search = null, ?Category $category = null): int
+    {
+        return (int) $this->publishedListQuery($search, $category)
+            ->select('COUNT(a.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function publishedListQuery(?string $search, ?Category $category): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('a')
+            ->andWhere('a.status = :status')
+            ->setParameter('status', ArticleStatus::Published);
+
+        if (null !== $category) {
+            $qb->andWhere('a.category = :category OR :category MEMBER OF a.extraCategories')
+                ->setParameter('category', $category);
+        }
+
+        // Un mot par critère (5 au plus), chacun cherché dans les quatre champs. « ! » sert
+        // d'échappement pour que % et _ saisis par le lecteur restent des caractères ordinaires.
+        $words = preg_split('/\s+/u', trim((string) $search), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (\array_slice($words, 0, 5) as $i => $word) {
+            $qb->andWhere(sprintf(
+                "a.title LIKE :w%1\$d ESCAPE '!' OR a.chapo LIKE :w%1\$d ESCAPE '!' OR a.metaDescription LIKE :w%1\$d ESCAPE '!' OR a.content LIKE :w%1\$d ESCAPE '!'",
+                $i,
+            ))->setParameter('w'.$i, '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%');
+        }
+
+        return $qb;
     }
 
     /**

@@ -29,6 +29,10 @@
                 <div class="bb-grid-3" data-controller="impression-tracker" data-impression-tracker-context-value="tag_page">
                     {% for article in articles %}
                         {{ include('partials/_article_card.html.twig', { article: article, headingLevel: 2 }) }}
+                        {# Publicité « pages rubriques et mots-clés » : après la 6e carte (ou à la fin d'une liste plus courte). #}
+                        {% if banners|length > 0 and (loop.index == 6 or (loop.last and loop.length < 6)) %}
+                            <div class="bb-grid-ad">{{ include('partials/home_sections/_banner.html.twig', { banners: banners, placement: 'category_page', inline: true }) }}</div>
+                        {% endif %}
                     {% endfor %}
                 </div>
             {% else %}

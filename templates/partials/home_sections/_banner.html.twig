@@ -2,20 +2,28 @@
    géré dans /admin/bannieres. Défilement automatique (suspendu au survol,
    au focus et si le visiteur réduit les animations), flèches, points et
    balayage tactile : assets/controllers/banner_slider_controller.js.
-   Attend : banners (list<App\Entity\HomeBanner>, déjà filtrées sur les actives).
+   Attend : banners (list<App\Entity\HomeBanner>, déjà filtrées sur les actives),
+   placement (facultatif, « home_slider » par défaut ; home_mid, article_mid,
+   article_inline, category_page : c'est la valeur enregistrée pour la mesure,
+   App\Entity\Enum\AdPlacement),
+   inline (facultatif, faux par défaut : vrai dans le texte d'un article, où le
+   conteneur de la page est déjà posé et où la bannière est ajoutée à la mise en page).
    Rien n'est affiché sans bannière ; une seule image n'a pas de commandes.
+   Chaque bannière porte la mention « Publicité » (pastille sur l'image).
    Styles : .bb-banner* dans assets/styles/home.css. #}
 {% if banners|length > 0 %}
     {% set total = banners|length %}
-    <section class="bb-container bb-banner" aria-roledescription="carrousel" aria-label="À découvrir"
+    {% set bannerPlacement = placement|default('home_slider') %}
+    <section class="{{ inline|default(false) ? 'bb-banner bb-banner--inline' : 'bb-container bb-banner' }}" aria-roledescription="carrousel" aria-label="À découvrir"
              data-controller="banner-slider" data-banner-slider-interval-value="5500">
+        <span class="bb-banner-label">Publicité</span>
         <div class="bb-banner-track" data-banner-slider-target="track" tabindex="0">
             {% for banner in banners %}
                 <div class="bb-banner-slide" data-banner-slider-target="slide"
-                     data-controller="ad-tracker" data-ad-tracker-target-value="banner" data-ad-tracker-id-value="{{ banner.id }}" data-ad-tracker-placement-value="home_slider"
+                     data-controller="ad-tracker" data-ad-tracker-target-value="banner" data-ad-tracker-id-value="{{ banner.id }}" data-ad-tracker-placement-value="{{ bannerPlacement }}"
                      role="group" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ total }}">
                     {% if banner.linkUrl %}
-                        <a href="{{ banner.linkUrl }}" class="bb-banner-link"{% if banner.externalLink %} target="_blank" rel="noopener"{% endif %}>
+                        <a href="{{ banner.linkUrl }}" class="bb-banner-link"{% if banner.externalLink %} target="_blank" rel="noopener nofollow sponsored"{% endif %}>
                             <img src="{{ banner.imageUrl }}" alt="{{ banner.title }}"{% if loop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
                         </a>
                     {% else %}

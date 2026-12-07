@@ -164,6 +164,24 @@ final class ArticleIndexTest extends WebTestCase
         self::assertStringContainsString('Tous les articles', $link->text());
     }
 
+    public function testLinkPreviewBotsMayFetchUploadsButOthersMayNot(): void
+    {
+        $this->client->request('GET', '/robots.txt');
+        $robots = (string) $this->client->getResponse()->getContent();
+
+        // Sans cela X (Twitterbot) n'affiche pas l'image de la carte : elle est dans /uploads/social.
+        [$previewGroup, $defaultGroup] = explode("\n\nUser-agent: *\n", $robots);
+        foreach (['Twitterbot', 'facebookexternalhit', 'LinkedInBot', 'WhatsApp'] as $bot) {
+            self::assertStringContainsString('User-agent: '.$bot."\n", $previewGroup);
+        }
+        self::assertStringContainsString('Allow: /uploads/', $previewGroup);
+        self::assertStringContainsString('Disallow: /admin', $previewGroup, "un robot nommé n'applique que son groupe");
+
+        self::assertStringContainsString('Disallow: /uploads', $defaultGroup, "les autres robots n'indexent toujours pas /uploads");
+        self::assertStringContainsString('Disallow: /admin', $defaultGroup);
+        self::assertStringContainsString('Sitemap: ', $defaultGroup);
+    }
+
     private function category(string $slug, string $name): Category
     {
         $category = (new Category())->setName($name)->setSlug($slug)->setColor('#0B6E4F');

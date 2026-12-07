@@ -80,6 +80,14 @@ final class RegieReport
         ];
     }
 
+    /** Période en toutes lettres, avec ses dates, pour les rapports téléchargés. */
+    public function periodLabel(int $days, \DateTimeImmutable $now): string
+    {
+        return $days > 0
+            ? sprintf('%d derniers jours (du %s au %s)', $days, $now->modify(sprintf('-%d days', $days))->format('d/m/Y'), $now->format('d/m/Y'))
+            : 'Depuis le début de la mesure';
+    }
+
     private function ctr(int $clicks, int $impressions): ?float
     {
         return $impressions > 0 ? round($clicks / $impressions * 100, 1) : null;

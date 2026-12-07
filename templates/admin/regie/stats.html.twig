@@ -9,6 +9,11 @@
 
     <div class="bo-page-head">
         <h1 class="bo-page-title">Performance de la régie</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            {# data-turbo="false" : un fichier à télécharger, pas une page à afficher. #}
+            <a href="{{ path('admin_regie_stats_export', { format: 'pdf', jours: days }) }}" class="bo-btn bo-btn-black" data-turbo="false" download>Télécharger en PDF</a>
+            <a href="{{ path('admin_regie_stats_export', { format: 'xlsx', jours: days }) }}" class="bo-btn bo-btn-accent" data-turbo="false" download>Télécharger en Excel</a>
+        </div>
     </div>
 
     <div class="bo-toolbar">

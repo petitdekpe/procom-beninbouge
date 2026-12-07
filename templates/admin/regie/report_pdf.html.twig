@@ -1,0 +1,173 @@
+{#
+   Rapport PDF de la régie (App\Service\RegieReportPdf), au style de l'admin :
+   fond gris, cartes blanches, titres en Anton, texte en Manrope. dompdf ne
+   connaît ni flex ni grid ni variables CSS : mise en page en tableaux et
+   couleurs écrites en dur (mêmes valeurs que admin/layout.html.twig).
+   Aucune police sous 9,5 pt.
+#}
+{% macro nombre(value) %}{{ value|number_format(0, ',', ' ') }}{% endmacro %}
+{% macro taux(value) %}{{ value is not null ? value|number_format(1, ',', ' ') ~ ' %' : '—' }}{% endmacro %}
+{% import _self as f %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Performance de la régie</title>
+    <style>
+        @font-face{font-family:'Anton';font-weight:normal;src:url('{{ fontDir }}/anton-regular.ttf') format('truetype')}
+        @font-face{font-family:'Manrope';font-weight:normal;src:url('{{ fontDir }}/manrope-regular.ttf') format('truetype')}
+        @font-face{font-family:'Manrope';font-weight:bold;src:url('{{ fontDir }}/manrope-bold.ttf') format('truetype')}
+        @font-face{font-family:'ManropeX';font-weight:normal;src:url('{{ fontDir }}/manrope-extrabold.ttf') format('truetype')}
+
+        @page{margin:32pt 32pt 44pt}
+        body{margin:0;font-family:'Manrope';font-size:11pt;line-height:1;color:#0a0a0a}
+        .page-bg{position:fixed;top:-32pt;left:-32pt;width:842pt;height:596pt;background:#f6f6f7;z-index:-1}
+        .footer{position:fixed;left:0;bottom:-26pt;font-size:9.5pt;color:#6a6a6e}
+
+        table{width:100%;border-collapse:collapse}
+
+        .topbar{background:#fff;border:1pt solid #e5e5e6;border-radius:10pt;padding:10pt 16pt;margin-bottom:16pt}
+        .topbar td{vertical-align:middle}
+        .logo{height:30pt;width:79pt}
+        .brand{font-family:'ManropeX';font-size:10pt;text-transform:uppercase;letter-spacing:.6pt;color:#6a6a6e;border-left:1pt solid #e5e5e6;padding-left:10pt}
+        .generated{text-align:right;font-size:10pt;color:#6a6a6e}
+
+        h1{font-family:'Anton';font-weight:normal;font-size:28pt;line-height:1;margin:0}
+        .period{display:inline-block;background:#0a0a0a;color:#fff;font-weight:bold;font-size:10.5pt;border-radius:11pt;padding:4pt 12pt;margin-top:4pt}
+        .note{font-size:10.5pt;line-height:1.1;color:#6a6a6e;margin:8pt 0 14pt}
+
+        h2{font-family:'ManropeX';font-weight:normal;font-size:12pt;text-transform:uppercase;letter-spacing:.5pt;color:#6a6a6e;margin:0 0 8pt}
+        .section{margin-bottom:22pt}
+
+        .kpis{width:auto;margin:0 -8pt 10pt;border-collapse:separate;border-spacing:8pt 0;table-layout:fixed}
+        .kpis td{background:#fff;border:1pt solid #e5e5e6;border-radius:10pt;padding:8pt 11pt;vertical-align:top;width:120pt}
+        .kpi-label{font-family:'ManropeX';font-size:9.5pt;text-transform:uppercase;letter-spacing:.4pt;color:#6a6a6e}
+        .kpi-value{font-family:'Anton';font-size:26pt;line-height:1;margin-top:3pt}
+
+        .list{border:1pt solid #e5e5e6}
+        .list thead{display:table-header-group}
+        .list tr{page-break-inside:avoid}
+        .list th{font-family:'ManropeX';font-weight:normal;font-size:9.5pt;text-transform:uppercase;letter-spacing:.3pt;color:#6a6a6e;text-align:left;vertical-align:bottom;padding:7pt;background:#fff;border-bottom:1pt solid #e5e5e6}
+        .list td{font-size:11pt;padding:5pt 7pt;background:#fff;border-bottom:1pt solid #f1f1f2;vertical-align:middle;word-wrap:break-word}
+        .list .num{text-align:right;white-space:nowrap}
+        .title{font-weight:bold}
+        .sub{font-size:9.5pt;color:#6a6a6e}
+        .muted{color:#6a6a6e}
+        .empty{background:#fff;border:1pt solid #e5e5e6;border-radius:10pt;padding:20pt;text-align:center;color:#6a6a6e}
+    </style>
+</head>
+<body>
+    <div class="page-bg"></div>
+    <div class="footer">{{ site_settings().siteName }} · Performance de la régie · {{ period }}</div>
+
+    <div class="topbar">
+        <table>
+            <tr>
+                <td style="width:92pt"><img class="logo" src="{{ logo }}" alt=""></td>
+                <td><span class="brand">Régie</span></td>
+                <td class="generated">Rapport généré le {{ generatedAt|date('d/m/Y à H:i', generatedAt.timezone) }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <h1>Performance de la régie</h1>
+    <div><span class="period">{{ period }}</span></div>
+    <p class="note">
+        Un <strong>affichage</strong> est compté quand au moins la moitié du contenu reste visible près d'une seconde, une fois par page chargée.
+        Un <strong>clic</strong> est un clic sur le contenu. Les robots sont ignorés, et la mesure ne couvre que la période écoulée depuis sa mise en place.
+    </p>
+
+    <div class="section">
+        <h2>Publicités</h2>
+        <table class="kpis">
+            <tr>
+                <td><div class="kpi-label">Affichages</div><div class="kpi-value">{{ f.nombre(bannerTotals.impressions) }}</div></td>
+                <td><div class="kpi-label">Clics</div><div class="kpi-value">{{ f.nombre(bannerTotals.clicks) }}</div></td>
+                <td><div class="kpi-label">Taux de clic</div><div class="kpi-value">{{ f.taux(bannerTotals.ctr) }}</div></td>
+            </tr>
+        </table>
+
+        {% if banners|length > 0 %}
+            <table class="list">
+                <thead>
+                    <tr>
+                        <th style="width:22%">Publicité</th>
+                        <th style="width:13%">Annonceur</th>
+                        <th style="width:17%">Emplacement</th>
+                        <th style="width:10%">Statut</th>
+                        <th class="num">Affichages</th>
+                        <th class="num">Lecteurs</th>
+                        <th class="num">Clics</th>
+                        <th class="num">Taux de clic</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in banners %}
+                        <tr>
+                            <td><div class="title">{{ row.banner.title }}</div><div class="sub">{{ row.banner.reference }}</div></td>
+                            <td>{{ row.banner.advertiser }}</td>
+                            <td class="muted">{{ row.banner.placementEnum.label }}</td>
+                            <td class="muted">{{ row.banner.statusLabel }}</td>
+                            <td class="num">{{ f.nombre(row.impressions) }}</td>
+                            <td class="num muted">{{ f.nombre(row.readers) }}</td>
+                            <td class="num">{{ f.nombre(row.clicks) }}</td>
+                            <td class="num title">{{ f.taux(row.ctr) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty">Aucun affichage de publicité sur la période.</div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2>Annonces</h2>
+        <table class="kpis">
+            <tr>
+                <td><div class="kpi-label">Affichages<br>(cartes, pop-up)</div><div class="kpi-value">{{ f.nombre(announcementTotals.impressions) }}</div></td>
+                <td><div class="kpi-label">Clics vers<br>l'annonce</div><div class="kpi-value">{{ f.nombre(announcementTotals.clicks) }}</div></td>
+                <td><div class="kpi-label">Taux de clic<br>&nbsp;</div><div class="kpi-value">{{ f.taux(announcementTotals.ctr) }}</div></td>
+                <td><div class="kpi-label">Pages vues<br>&nbsp;</div><div class="kpi-value">{{ f.nombre(announcementTotals.views) }}</div></td>
+                <td><div class="kpi-label">Contacts et<br>candidatures</div><div class="kpi-value">{{ f.nombre(announcementTotals.actions) }}</div></td>
+            </tr>
+        </table>
+
+        {% if announcements|length > 0 %}
+            <table class="list">
+                <thead>
+                    <tr>
+                        <th style="width:27%">Annonce</th>
+                        <th style="width:16%">Organisation</th>
+                        <th class="num">Affichages</th>
+                        <th class="num">Clics</th>
+                        <th class="num">Taux de clic</th>
+                        <th class="num">Pages vues</th>
+                        <th class="num">Lecteurs</th>
+                        <th class="num">Contacts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in announcements %}
+                        <tr>
+                            <td>
+                                <div class="title">{{ row.announcement.title }}</div>
+                                <div class="sub">{{ row.announcement.reference }}{{ row.announcement.withHomeCard ? ' · carte accueil' }}{{ row.announcement.withPopup ? ' · pop-up' }}</div>
+                            </td>
+                            <td>{{ row.announcement.organization }}</td>
+                            <td class="num">{{ f.nombre(row.impressions) }}</td>
+                            <td class="num">{{ f.nombre(row.clicks) }}</td>
+                            <td class="num title">{{ f.taux(row.ctr) }}</td>
+                            <td class="num">{{ f.nombre(row.views) }}</td>
+                            <td class="num muted">{{ f.nombre(row.readers) }}</td>
+                            <td class="num">{{ f.nombre(row.actions) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty">Aucune annonce affichée ni consultée sur la période.</div>
+        {% endif %}
+    </div>
+</body>
+</html>

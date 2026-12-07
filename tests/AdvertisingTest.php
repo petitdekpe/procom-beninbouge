@@ -17,6 +17,8 @@ use App\Service\AnnouncementPricing;
 use App\Service\ImageUploader;
 use App\Twig\RichTextExtension;
 use Doctrine\ORM\EntityManagerInterface;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -385,6 +387,58 @@ final class AdvertisingTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Vues de l\'annonce');
         self::assertSelectorTextContains('body', 'Clics sur vos liens');
         self::assertSelectorTextContains('body', 'Affichages sur l\'accueil');
+    }
+
+    // ---- Rapport téléchargeable ----------------------------------------------
+
+    public function testTheRegieReportDownloadsAsPdfAndExcel(): void
+    {
+        $banner = $this->banner(AdPlacement::HomeSlider);
+        $announcement = $this->online('=HYPERLINK("https://exemple.test";"cliquez")', card: true);
+        foreach (['impression', 'impression', 'click'] as $i => $kind) {
+            $this->em()->persist((new AdEvent(AdEventKind::from($kind), 'home_slider', 'v'.$i))->setBanner($banner));
+        }
+        $this->em()->persist((new AdEvent(AdEventKind::Impression, 'home_card', 'v9'))->setAnnouncement($announcement));
+        $this->em()->flush();
+        $auth = ['PHP_AUTH_USER' => 'admin@test.bj', 'PHP_AUTH_PW' => self::PASSWORD];
+
+        $this->client->request('GET', '/admin/regie/statistiques?jours=7', server: $auth);
+        self::assertSelectorExists('a[href="/admin/regie/statistiques/rapport.pdf?jours=7"]');
+        self::assertSelectorExists('a[href="/admin/regie/statistiques/rapport.xlsx?jours=7"]');
+
+        $this->client->request('GET', '/admin/regie/statistiques/rapport.pdf?jours=7', server: $auth);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertStringContainsString('performance-regie-7-jours-', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', '/admin/regie/statistiques/rapport.xlsx?jours=0', server: $auth);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('performance-regie-depuis-le-debut-', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+
+        $file = tempnam(sys_get_temp_dir(), 'regie');
+        file_put_contents($file, $this->client->getResponse()->getContent());
+        try {
+            $book = IOFactory::createReader('Xlsx')->load($file);
+        } finally {
+            unlink($file);
+        }
+        self::assertSame(['Synthèse', 'Publicités', 'Annonces'], $book->getSheetNames());
+
+        $banners = $book->getSheetByName('Publicités');
+        self::assertSame(2, $banners->getCell('F5')->getValue(), 'les chiffres restent des nombres');
+        self::assertSame(0.5, $banners->getCell('I5')->getValue());
+
+        $title = $book->getSheetByName('Annonces')->getCell('A5');
+        self::assertSame(DataType::TYPE_STRING, $title->getDataType(), 'un titre d\'annonceur n\'est jamais une formule');
+        self::assertStringStartsWith('=HYPERLINK', $title->getValue());
+    }
+
+    public function testTheRegieReportIsReservedToTheBackOffice(): void
+    {
+        $this->client->request('GET', '/admin/regie/statistiques/rapport.pdf');
+        self::assertFalse($this->client->getResponse()->isSuccessful());
+        self::assertStringNotContainsString('%PDF-', (string) $this->client->getResponse()->getContent());
     }
 
     // ---- Outils --------------------------------------------------------------

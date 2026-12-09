@@ -142,7 +142,7 @@ body.bb-site {
 
 /* Thème sombre : réglage de l'appareil, sauf choix « clair » du lecteur… */
 @media (prefers-color-scheme: dark) {
-    html:not([data-theme="light"]) body.bb-site {
+    html:not([data-theme="light"]) body.bb-site:not(.bb-site--light) {
         --bb-surface: #111B14;
         --bb-surface-2: #0E3F51;
         --bb-raised: #17251C;
@@ -175,13 +175,13 @@ body.bb-site {
         color-scheme: dark;
     }
 
-    html:not([data-theme="light"]):has(> body.bb-site) {
+    html:not([data-theme="light"]):has(> body.bb-site:not(.bb-site--light)) {
         background: #111B14;
     }
 }
 
 /* …ou choix « sombre » explicite. */
-html[data-theme="dark"] body.bb-site {
+html[data-theme="dark"] body.bb-site:not(.bb-site--light) {
     --bb-surface: #111B14;
     --bb-surface-2: #0E3F51;
     --bb-raised: #17251C;
@@ -214,7 +214,7 @@ html[data-theme="dark"] body.bb-site {
     color-scheme: dark;
 }
 
-html[data-theme="dark"]:has(> body.bb-site) {
+html[data-theme="dark"]:has(> body.bb-site:not(.bb-site--light)) {
     background: #111B14;
 }
 

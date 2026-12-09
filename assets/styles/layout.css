@@ -22,20 +22,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    html:not([data-theme="light"]) .bb-site .bb-logo-img--light {
+    html:not([data-theme="light"]) .bb-site:not(.bb-site--light) .bb-logo-img--light {
         display: none;
     }
 
-    html:not([data-theme="light"]) .bb-site .bb-logo-img--dark {
+    html:not([data-theme="light"]) .bb-site:not(.bb-site--light) .bb-logo-img--dark {
         display: block;
     }
 }
 
-html[data-theme="dark"] .bb-site .bb-logo-img--light {
+html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--light {
     display: none;
 }
 
-html[data-theme="dark"] .bb-site .bb-logo-img--dark {
+html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     display: block;
 }
 

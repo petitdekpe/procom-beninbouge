@@ -7,6 +7,9 @@
 {# Pas de mesure d'audience sur l'accès à l'administration. #}
 {% block analytics %}<meta name="robots" content="noindex">{% endblock %}
 
+{# Toujours en clair, sur fond blanc, même si l'appareil est en mode sombre. #}
+{% block body_attributes %} class="bb-site bb-site--light"{% endblock %}
+
 {% block body %}
     <div class="bb-auth">
         <main class="bb-auth-main" id="contenu">

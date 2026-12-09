@@ -4,12 +4,15 @@ namespace App\Form;
 
 use App\Entity\Role;
 use App\Entity\User;
+use App\Security\Permission;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -19,6 +22,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class UserAdminType extends AbstractType
 {
+    public const INHERIT = 'inherit';
+    public const GRANT = 'grant';
+    public const DENY = 'deny';
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         /** @var list<Role> $roles */
@@ -54,6 +61,28 @@ final class UserAdminType extends AbstractType
             ])
         ;
 
+        // Une ligne par permission : « selon le rôle », « accorder » ou « retirer ».
+        // Le nom d'un champ n'accepte pas le point : on utilise le nom du cas (ArticlesWrite).
+        /** @var list<string> $touchable */
+        $touchable = $options['touchable_permissions'];
+        $overrides = $builder->create('permissionOverrides', FormType::class, ['mapped' => false, 'label' => false]);
+        foreach (Permission::cases() as $permission) {
+            $overrides->add($permission->name, ChoiceType::class, [
+                'label' => $permission->label(),
+                'choices' => [
+                    'Selon le rôle' => self::INHERIT,
+                    'Accorder' => self::GRANT,
+                    'Retirer' => self::DENY,
+                ],
+                'expanded' => false,
+                'multiple' => false,
+                'required' => true,
+                'disabled' => !\in_array($permission->value, $touchable, true),
+                'data' => self::stateOf($builder->getData(), $permission),
+            ]);
+        }
+        $builder->add($overrides);
+
         if ($options['allow_enabled']) {
             $builder->add('enabled', CheckboxType::class, [
                 'label' => 'Compte actif',
@@ -63,6 +92,37 @@ final class UserAdminType extends AbstractType
         }
     }
 
+    /**
+     * Applique à l'utilisateur les réglages individuels saisis : à appeler
+     * après validation. Les permissions que l'auteur ne peut pas toucher
+     * (champs désactivés) gardent leur état d'origine.
+     */
+    public static function applyOverrides(FormInterface $form, User $user): void
+    {
+        $extra = [];
+        $denied = [];
+        foreach (Permission::cases() as $permission) {
+            $state = $form->get('permissionOverrides')->get($permission->name)->getData();
+            if (self::GRANT === $state) {
+                $extra[] = $permission->value;
+            } elseif (self::DENY === $state) {
+                $denied[] = $permission->value;
+            }
+        }
+
+        $user->setExtraPermissions($extra)->setDeniedPermissions($denied);
+    }
+
+    private static function stateOf(?User $user, Permission $permission): string
+    {
+        return match (true) {
+            null === $user => self::INHERIT,
+            \in_array($permission->value, $user->getDeniedPermissions(), true) => self::DENY,
+            \in_array($permission->value, $user->getExtraPermissions(), true) => self::GRANT,
+            default => self::INHERIT,
+        };
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -70,8 +130,10 @@ final class UserAdminType extends AbstractType
             // Validation par défaut sans le mot de passe (groupe « user:write »).
             'validation_groups' => ['Default'],
             'assignable_roles' => [],
+            'touchable_permissions' => [],
             'allow_enabled' => true,
         ]);
+        $resolver->setAllowedTypes('touchable_permissions', 'array');
         $resolver->setAllowedTypes('assignable_roles', 'array');
         $resolver->setAllowedTypes('allow_enabled', 'bool');
     }

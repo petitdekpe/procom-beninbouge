@@ -12,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -41,6 +42,7 @@ final class SessionController extends AbstractMobileController
         UserRepository $userRepository,
         UserPasswordHasherInterface $hasher,
         EditorProfileProvisioner $profiles,
+        TotpAuthenticatorInterface $totpAuthenticator,
     ): JsonResponse {
         $data = $this->payload($request);
         $email = trim((string) ($data['email'] ?? ''));
@@ -59,6 +61,27 @@ final class SessionController extends AbstractMobileController
             $this->cache->save($throttle->set($failures + 1)->expiresAfter(self::LOCK_SECONDS));
 
             return $this->error('E-mail ou mot de passe incorrect.', 401);
+        }
+
+        // Double authentification : le mot de passe seul ne suffit pas. Un code de
+        // l'application (ou un code de secours) est attendu dans « code ».
+        if ($user->isTotpAuthenticationEnabled()) {
+            $code = trim((string) ($data['code'] ?? ''));
+            if ('' === $code) {
+                return $this->json(['error' => 'Entrez le code de votre application d\'authentification.', 'twoFactorRequired' => true], 401);
+            }
+
+            $validCode = $totpAuthenticator->checkCode($user, $code);
+            $usedBackupCode = !$validCode && $user->isBackupCode($code);
+            if (!$validCode && !$usedBackupCode) {
+                $this->cache->save($throttle->set($failures + 1)->expiresAfter(self::LOCK_SECONDS));
+
+                return $this->json(['error' => 'Code incorrect.', 'twoFactorRequired' => true], 401);
+            }
+            if ($usedBackupCode) {
+                $user->invalidateBackupCode($code);
+                $this->entityManager->flush();
+            }
         }
         $this->cache->deleteItem($throttle->getKey());
 

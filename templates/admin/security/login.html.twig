@@ -1,0 +1,40 @@
+{% extends 'admin/security/_auth_layout.html.twig' %}
+
+{% block auth_title %}Connexion{% endblock %}
+
+{% block auth_body %}
+    <h1 class="bb-display bb-auth-title">Espace <span class="bb-accent-forest">rédaction</span></h1>
+    <p class="bb-auth-lead">Connectez-vous avec votre adresse e-mail et votre mot de passe.</p>
+
+    {% if error %}
+        {% set key = error.messageKey %}
+        <p class="bb-auth-alert bb-auth-alert--error" role="alert">
+            {% if key starts with 'Too many' %}
+                Trop de tentatives. Réessayez dans {{ error.messageData['%minutes%'] ?? 15 }} minutes.
+            {% elseif key starts with 'Ce compte' %}
+                {{ key }}
+            {% elseif key starts with 'Invalid CSRF' %}
+                Le formulaire a expiré. Réessayez.
+            {% else %}
+                Adresse e-mail ou mot de passe incorrect.
+            {% endif %}
+        </p>
+    {% endif %}
+
+    <form method="post" action="{{ path('admin_login') }}" class="bb-auth-form" data-turbo="false">
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+        <div class="bb-field">
+            <label for="login-email" class="bb-label">Adresse e-mail</label>
+            <input type="email" id="login-email" name="_username" value="{{ lastUsername }}" class="bb-input" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        </div>
+        <div class="bb-field">
+            <label for="login-password" class="bb-label">Mot de passe</label>
+            <input type="password" id="login-password" name="_password" class="bb-input" autocomplete="current-password" required>
+        </div>
+
+        <button type="submit" class="bb-btn bb-btn--cta bb-btn--block">Se connecter</button>
+    </form>
+
+    <p class="bb-auth-foot"><a href="{{ path('app_home') }}">← Retour au site</a></p>
+{% endblock %}

@@ -19,6 +19,13 @@ framework:
             policy: fixed_window
             limit: 15
             interval: '1 hour'
+        # Codes de la double authentification de l'admin : seuls les codes FAUX
+        # comptent (App\EventSubscriber\AdminTwoFactorThrottleSubscriber), par IP.
+        # Sans frein, les 1 000 000 de codes possibles se testeraient en quelques heures.
+        admin_two_factor:
+            policy: fixed_window
+            limit: 20
+            interval: '15 minutes'
         # Mesure de la régie (affichages et clics). Une page d'accueil envoie
         # une dizaine d'événements au plus ; la marge laisse passer plusieurs
         # visiteurs derrière une même adresse (réseau mobile, cybercafé).

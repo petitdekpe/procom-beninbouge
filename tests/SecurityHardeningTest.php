@@ -175,7 +175,7 @@ final class SecurityHardeningTest extends WebTestCase
 
         foreach (['/admin/articles/'.$article->getId().'/edit', '/admin/articles/999999/edit', '/admin/users/1/edit'] as $path) {
             $this->client->request('GET', $path);
-            self::assertResponseStatusCodeSame(401, $path);
+            self::assertResponseRedirects('/admin/connexion', null, $path);
         }
     }
 

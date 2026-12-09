@@ -1,0 +1,30 @@
+{# Squelette des écrans d'accès à l'administration (connexion, code de la double
+   authentification) : page autonome aux couleurs de la charte, sans en-tête ni
+   statistiques. Blocs : auth_title, auth_body. Styles : .bb-auth* dans assets/styles/pages.css. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{% block auth_title %}Connexion{% endblock %} | {{ site_settings().siteName }}{% endblock %}
+{# Pas de mesure d'audience sur l'accès à l'administration. #}
+{% block analytics %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block body %}
+    <div class="bb-auth">
+        <main class="bb-auth-main" id="contenu">
+            <div class="bb-auth-card">
+                <a href="{{ path('app_home') }}" class="bb-logo bb-auth-logo" aria-label="{{ site_settings().siteName }}, accueil">
+                    <img class="bb-logo-img bb-logo-img--light" src="{{ asset('images/logo-benin-bouge-noir.png') }}" alt="" width="800" height="302">
+                    <img class="bb-logo-img bb-logo-img--dark" src="{{ asset('images/logo-benin-bouge-blanc.png') }}" alt="" width="800" height="302">
+                </a>
+
+                {% for type in ['success', 'info', 'error'] %}
+                    {% for message in app.flashes(type) %}
+                        <p class="bb-auth-alert bb-auth-alert--{{ type == 'error' ? 'error' : 'ok' }}" role="status">{{ message }}</p>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block auth_body %}{% endblock %}
+            </div>
+        </main>
+        <div class="bb-stripe" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </div>
+{% endblock %}

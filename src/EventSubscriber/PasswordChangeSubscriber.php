@@ -21,6 +21,9 @@ final class PasswordChangeSubscriber implements EventSubscriberInterface
 {
     private const PASSWORD_ROUTE = 'admin_account_password';
 
+    /** Connexion et saisie du code 2FA : à laisser passer, sinon la redirection tourne en boucle. */
+    private const AUTH_ROUTES = ['admin_login', '2fa_login', '2fa_login_check'];
+
     public function __construct(
         private Security $security,
         private UrlGeneratorInterface $urlGenerator,
@@ -41,7 +44,7 @@ final class PasswordChangeSubscriber implements EventSubscriberInterface
             return;
         }
 
-        if (self::PASSWORD_ROUTE === $request->attributes->get('_route')) {
+        if (self::PASSWORD_ROUTE === $request->attributes->get('_route') || \in_array($request->attributes->get('_route'), self::AUTH_ROUTES, true)) {
             return;
         }
 

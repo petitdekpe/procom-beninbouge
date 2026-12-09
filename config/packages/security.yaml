@@ -37,13 +37,46 @@ security:
             user_checker: App\Security\UserChecker
             access_token:
                 token_handler: App\Security\Mobile\MobileTokenHandler
-        main:
+        # API Platform (/api/…) : routes déclarées « sans état », donc pare-feu sans
+        # session. L'authentification HTTP Basic y reste possible (comme avant) pour
+        # les comptes SANS double authentification : sinon elle la contournerait
+        # (App\Security\ApiUserChecker).
+        api:
+            pattern: ^/api/
             lazy: true
             stateless: true
             provider: app_user_provider
+            user_checker: App\Security\ApiUserChecker
+            http_basic: ~
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+        main:
+            lazy: true
+            provider: app_user_provider
             # Refuse les comptes désactivés (App\Security\UserChecker).
             user_checker: App\Security\UserChecker
-            http_basic: ~
+            entry_point: form_login
+
+            # Page de connexion de l'administration (App\Controller\Admin\SecurityController),
+            # avec session. Le jeton CSRF « authenticate » est sans état (csrf.yaml).
+            form_login:
+                login_path: admin_login
+                check_path: admin_login
+                enable_csrf: true
+                default_target_path: admin_dashboard
+            logout:
+                path: /admin/deconnexion
+                target: admin_login
+                enable_csrf: true
+
+            # Double authentification par application (Google Authenticator,
+            # Microsoft Authenticator, Authy…), facultative, activée par chaque
+            # compte depuis « Sécurité » (App\Controller\Admin\TwoFactorController).
+            two_factor:
+                auth_form_path: 2fa_login
+                check_path: 2fa_login_check
+                default_target_path: admin_dashboard
 
             # Frein aux essais de mot de passe sur l'admin : 5 essais par 15 minutes
             # pour un même compte depuis une même IP (15 par IP, tous comptes
@@ -63,14 +96,26 @@ security:
         - { path: ^/api/mobile/v1/login$, roles: PUBLIC_ACCESS }
         # « admin.access » : au moins une permission (App\Security\PermissionVoter).
         - { path: ^/api/mobile/, roles: admin.access }
+        # Connexion : publique. Saisie du code de la double authentification :
+        # réservée à qui vient de donner son mot de passe.
+        - { path: ^/admin/connexion$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         # Seconde barrière : rien sous /admin sans être connecté (avant même de
         # charger l'objet visé). Chaque contrôleur garde son propre #[IsGranted].
-        - { path: ^/admin, roles: IS_AUTHENTICATED }
+        # ROLE_READER (tout compte l'a) et surtout pas IS_AUTHENTICATED : tant que le
+        # code de la double authentification n'est pas donné, le jeton porte déjà
+        # l'utilisateur (donc IS_AUTHENTICATED passerait) mais n'a aucun rôle.
+        - { path: ^/admin, roles: ROLE_READER }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 
 when@test:
     security:
+        firewalls:
+            main:
+                # Les tests existants s'identifient par en-tête HTTP Basic ; en
+                # production, la seule porte d'entrée est le formulaire de connexion.
+                http_basic: ~
         password_hashers:
             # Password hashers are resource-intensive by design to ensure security.
             # In tests, it's safe to reduce their cost to improve performance.

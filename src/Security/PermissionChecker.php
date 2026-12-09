@@ -9,8 +9,10 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Calcule les permissions d'un utilisateur : l'union des permissions des
- * rôles qu'il porte (App\Entity\Role). ROLE_ADMIN a tout. Les rôles sont
- * lus une seule fois par requête.
+ * rôles qu'il porte (App\Entity\Role), plus celles qui lui sont accordées
+ * à titre individuel, moins celles qui lui sont retirées (le retrait prime).
+ * ROLE_ADMIN a tout, quoi qu'il arrive. Les rôles sont lus une seule fois
+ * par requête.
  */
 final class PermissionChecker implements ResetInterface
 {
@@ -27,7 +29,16 @@ final class PermissionChecker implements ResetInterface
      */
     public function permissionsOf(User $user): array
     {
-        return $this->permissionsForRoles($user->getRoles());
+        $roleCodes = $user->getRoles();
+        $permissions = $this->permissionsForRoles($roleCodes);
+
+        if (\in_array(Role::ADMIN, $roleCodes, true) || !$user->hasPermissionOverrides()) {
+            return $permissions;
+        }
+
+        $permissions = array_merge($permissions, $user->getExtraPermissions());
+
+        return array_values(array_diff(array_unique($permissions), $user->getDeniedPermissions()));
     }
 
     /**
@@ -61,14 +72,6 @@ final class PermissionChecker implements ResetInterface
         }
 
         return \in_array($permission, $permissions, true);
-    }
-
-    /**
-     * @param list<string> $roleCodes
-     */
-    public function rolesGrant(array $roleCodes, Permission $permission): bool
-    {
-        return \in_array($permission->value, $this->permissionsForRoles($roleCodes), true);
     }
 
     public function reset(): void

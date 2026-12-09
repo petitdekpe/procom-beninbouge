@@ -1773,3 +1773,83 @@ a.bb-aud-channel:hover {
         max-width: none;
     }
 }
+
+/* ---------- Accès à l'administration (connexion, double authentification) ---------- */
+.bb-auth {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--bb-bg);
+}
+
+.bb-auth-main {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding: 40px var(--bb-gutter);
+}
+
+.bb-auth-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 440px;
+}
+
+.bb-auth-logo .bb-logo-img {
+    height: 44px;
+}
+
+.bb-auth-title {
+    margin: 8px 0 0;
+    font-size: clamp(40px, 9vw, 64px);
+    line-height: .95;
+}
+
+.bb-auth-lead {
+    margin: 0;
+    color: var(--bb-ink-muted);
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.bb-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 6px;
+}
+
+.bb-auth-code {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-align: center;
+}
+
+.bb-auth-alert {
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-md);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.bb-auth-alert--error {
+    border-color: var(--bb-danger);
+    color: var(--bb-danger);
+}
+
+.bb-auth-foot {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.bb-auth-foot a:hover {
+    color: var(--bb-hover);
+    text-decoration: underline;
+}

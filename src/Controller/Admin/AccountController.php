@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Form\PasswordChangeType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -25,6 +26,7 @@ final class AccountController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $hasher,
+        private Security $security,
     ) {
     }
 
@@ -50,13 +52,14 @@ final class AccountController extends AbstractController
                 $user->setMustChangePassword(false);
                 $this->entityManager->flush();
 
-                // La connexion repose sur l'authentification HTTP du navigateur :
-                // il redemandera les identifiants avec le nouveau mot de passe.
+                // Changer de mot de passe coupe toutes les sessions ouvertes (celle-ci
+                // comprise, voir User::isEqualTo()) : on se reconnecte avec le nouveau.
+                $this->security->logout(false);
                 $this->addFlash('success', $wasTemporary
-                    ? 'Mot de passe enregistré, bienvenue ! Si le navigateur vous redemande vos identifiants, utilisez le nouveau mot de passe.'
-                    : 'Mot de passe modifié. Si le navigateur vous redemande vos identifiants, utilisez le nouveau mot de passe.');
+                    ? 'Mot de passe enregistré, bienvenue ! Connectez-vous avec votre nouveau mot de passe.'
+                    : 'Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.');
 
-                return $this->redirectToRoute('admin_dashboard');
+                return $this->redirectToRoute('admin_login');
             }
         }
 

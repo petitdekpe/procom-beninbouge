@@ -30,6 +30,31 @@
             {% if form.roles.vars.help %}<div class="help">{{ form.roles.vars.help }}</div>{% endif %}
         </div>
 
+        <div class="bo-form-row">
+            <label>Permissions individuelles</label>
+            <p class="bo-muted" style="font-size:12.5px;margin:0 0 12px">
+                Par défaut, ce compte a les permissions de ses rôles. Ici, vous pouvez en accorder d'autres rien que pour lui, ou lui en retirer, sans toucher au rôle ni aux autres comptes.
+                « Retirer » l'emporte sur le rôle. Sans effet sur un administrateur, qui a toutes les permissions. Les lignes grisées portent sur des permissions que vous ne possédez pas : vous ne pouvez pas les modifier.
+            </p>
+            {% set granted = rolePermissions|default([]) %}
+            {% for group, permissions in groups %}
+                <fieldset style="border:1px solid var(--sp-border);border-radius:10px;padding:12px 16px 4px;margin:0 0 14px">
+                    <legend style="font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--sp-muted);padding:0 6px">{{ group }}</legend>
+                    {% for permission in permissions %}
+                        {% set field = form.permissionOverrides[permission.name] %}
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;{{ field.vars.disabled ? 'opacity:.5' : '' }}">
+                            <span style="font-weight:600">
+                                {{ permission.label }}
+                                {% if permission.value in granted %}<span class="bo-muted" style="font-weight:500;font-size:12px"> · donnée par ses rôles</span>{% endif %}
+                            </span>
+                            {{ form_widget(field, { attr: { style: 'width:auto;min-width:140px', 'aria-label': permission.label } }) }}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            {% endfor %}
+        </div>
+        {% do form.permissionOverrides.setRendered %}
+
         {% if form.enabled is defined %}
             <div class="bo-form-row">{{ form_row(form.enabled) }}</div>
         {% endif %}

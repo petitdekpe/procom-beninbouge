@@ -1,0 +1,14 @@
+# https://symfony.com/bundles/SchebTwoFactorBundle/current/configuration.html
+scheb_two_factor:
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    totp:
+        enabled: true
+        issuer: 'Bénin Bouge'
+        # Tolère un téléphone légèrement en avance ou en retard (secondes).
+        leeway: 20
+        template: admin/security/two_factor.html.twig
+    # Codes de secours : saisis à la place du code de l'application.
+    backup_codes:
+        enabled: true

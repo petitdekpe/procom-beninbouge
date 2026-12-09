@@ -3,7 +3,13 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Connexion de l'administration : session de 8 h d'inactivité au plus,
+    # rangée dans var/sessions (et non dans le cache, vidé à chaque déploiement).
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
+        gc_maxlifetime: 28800
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
 
     #esi: true
     #fragments: true

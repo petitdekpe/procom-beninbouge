@@ -382,6 +382,9 @@
                         {% endif %}
                         {% if is_granted('articles.write') %}<a href="{{ path('admin_profile') }}">Mon profil d'auteur</a>{% endif %}
                         <a href="{{ path('admin_account_password') }}">Changer mon mot de passe</a>
+                        <a href="{{ path('admin_two_factor') }}">Sécurité (double authentification)</a>
+                        {# Navigation complète, sans Turbo : la déconnexion repart d'une page neuve. #}
+                        <a href="{{ logout_path() }}" data-turbo="false">Se déconnecter</a>
                     </div>
                 </details>
             </div>

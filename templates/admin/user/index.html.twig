@@ -46,6 +46,11 @@
                                     {% endif %}
                                 {% endfor %}
                                 {% if shown == 0 %}<span class="bo-muted">Lecteur</span>{% endif %}
+                                {% if not isAdminUser and u.hasPermissionOverrides %}
+                                    <span class="bo-format-badge" style="margin:0 4px 4px 0;text-transform:none;white-space:nowrap" title="Permissions réglées pour ce compte seulement, en plus ou à la place de celles de ses rôles">
+                                        Permissions personnalisées{% if u.extraPermissions|length %} · +{{ u.extraPermissions|length }}{% endif %}{% if u.deniedPermissions|length %} · −{{ u.deniedPermissions|length }}{% endif %}
+                                    </span>
+                                {% endif %}
                             </td>
                             <td>
                                 {% if not u.enabled %}
@@ -65,6 +70,12 @@
                                         <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
                                         <button type="submit" class="bo-btn bo-btn-sm bo-btn-muted">Nouveau mot de passe</button>
                                     </form>
+                                    {% if not isSelf and u.totpAuthenticationEnabled %}
+                                        <form method="post" action="{{ path('admin_user_reset_two_factor', { id: u.id }) }}" onsubmit="return confirm('Retirer la double authentification du compte {{ u.email|e('js') }} ? Il pourra se connecter avec son seul mot de passe, jusqu\'à ce qu\'il la réactive.');">
+                                            <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                            <button type="submit" class="bo-btn bo-btn-sm bo-btn-muted">Retirer la 2FA</button>
+                                        </form>
+                                    {% endif %}
                                     {% if not isSelf %}
                                         <form method="post" action="{{ path('admin_user_toggle', { id: u.id }) }}" style="display:inline">
                                             <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">

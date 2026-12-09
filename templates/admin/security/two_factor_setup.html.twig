@@ -1,0 +1,75 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Sécurité{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Sécurité du compte</h1>
+    </div>
+
+    {% if newCodes|length > 0 %}
+        <div class="bo-card" style="padding:28px;max-width:640px;margin-bottom:18px;border:2px solid var(--sp-black)">
+            <h2 style="margin:0 0 6px;font-size:17px">Vos codes de secours</h2>
+            <p class="bo-muted" style="margin:0 0 14px">Gardez-les en lieu sûr (gestionnaire de mots de passe, papier). Chacun ne sert qu'une fois, pour vous connecter si vous n'avez plus votre téléphone. <strong>Ils ne seront plus jamais affichés.</strong></p>
+            <ul style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:700">
+                {% for code in newCodes %}<li style="padding:8px 10px;background:var(--sp-bg);border-radius:8px">{{ code }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="bo-card" style="padding:28px;max-width:640px">
+        <h2 style="margin:0 0 4px;font-size:17px">Double authentification</h2>
+
+        {% if enabled %}
+            <p style="margin:0 0 18px"><span class="bo-status"><span class="dot" style="background:var(--sp-green)"></span>Activée</span>
+                <span class="bo-muted"> · {{ backupCodesLeft }} code{{ backupCodesLeft > 1 ? 's' }} de secours restant{{ backupCodesLeft > 1 ? 's' }}</span></p>
+            <p class="bo-muted" style="margin:0 0 22px">À chaque connexion, le site demande le code de votre application d'authentification en plus du mot de passe.</p>
+
+            <form method="post" action="{{ path('admin_two_factor_codes') }}" style="margin-bottom:22px">
+                <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                <div class="bo-form-row">
+                    <label for="codes-password">Mot de passe actuel</label>
+                    <input type="password" id="codes-password" name="password" autocomplete="current-password" required>
+                    <div class="help">Génère 10 nouveaux codes de secours : les précédents cessent de fonctionner.</div>
+                </div>
+                <button type="submit" class="bo-btn bo-btn-muted">Régénérer les codes de secours</button>
+            </form>
+
+            <form method="post" action="{{ path('admin_two_factor_disable') }}" onsubmit="return confirm('Désactiver la double authentification ? Votre compte ne sera plus protégé que par le mot de passe.');" style="padding-top:22px;border-top:1px solid var(--sp-border)">
+                <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                <div class="bo-form-row">
+                    <label for="disable-password">Mot de passe actuel</label>
+                    <input type="password" id="disable-password" name="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="bo-btn bo-btn-danger">Désactiver la double authentification</button>
+            </form>
+        {% else %}
+            <p style="margin:0 0 18px"><span class="bo-status"><span class="dot" style="background:var(--sp-muted)"></span>Désactivée</span></p>
+            <p class="bo-muted" style="margin:0 0 22px">Ajoutez une seconde étape à la connexion : un code à 6 chiffres, renouvelé toutes les 30 secondes par une application sur votre téléphone. Même si votre mot de passe fuit, personne ne peut entrer sans votre téléphone.</p>
+
+            <ol style="margin:0;padding-left:20px;display:grid;gap:22px">
+                <li>
+                    <strong>Installez une application d'authentification</strong>
+                    <div class="bo-muted">Google Authenticator, Microsoft Authenticator, Authy ou 2FAS (gratuites).</div>
+                </li>
+                <li>
+                    <strong>Ajoutez Bénin Bouge en scannant ce code</strong>
+                    <div style="margin:12px 0;width:220px;max-width:100%;background:#fff;border:1px solid var(--sp-border);border-radius:12px;padding:6px" role="img" aria-label="QR code à scanner avec l'application d'authentification">{{ qrSvg|raw }}</div>
+                    <div class="bo-muted">Pas de caméra ? Choisissez « saisir une clé » dans l'application et entrez :</div>
+                    <code style="display:block;margin-top:6px;font-size:15px;font-weight:700;letter-spacing:1px;word-break:break-all">{{ secretGroups }}</code>
+                </li>
+                <li>
+                    <strong>Entrez le code affiché pour confirmer</strong>
+                    <form method="post" action="{{ path('admin_two_factor_enable') }}" style="margin-top:10px">
+                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                        <div class="bo-form-row">
+                            <label for="enable-code">Code à 6 chiffres</label>
+                            <input type="text" id="enable-code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required style="max-width:200px;font-size:18px;letter-spacing:3px">
+                        </div>
+                        <button type="submit" class="bo-btn bo-btn-black">Activer la double authentification</button>
+                    </form>
+                </li>
+            </ol>
+        {% endif %}
+    </div>
+{% endblock %}

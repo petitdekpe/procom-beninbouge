@@ -64,11 +64,13 @@ final class UserController extends AbstractController
         $user = new User();
         $form = $this->createForm(UserAdminType::class, $user, [
             'assignable_roles' => $this->assignableRoles(),
+            'touchable_permissions' => $this->touchablePermissions(false),
             'allow_enabled' => false,
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            UserAdminType::applyOverrides($form, $user);
             // Mot de passe provisoire : rempli ici pour satisfaire la colonne, remplacé par issue().
             $user->setPassword('!');
             $result = $this->temporaryPasswordMailer->issue($user, true);
@@ -83,7 +85,7 @@ final class UserController extends AbstractController
             return $this->redirectToRoute('admin_user_index');
         }
 
-        return $this->render('admin/user/new.html.twig', ['form' => $form], $this->formResponse($form));
+        return $this->render('admin/user/new.html.twig', ['form' => $form, 'groups' => Permission::grouped()], $this->formResponse($form));
     }
 
     #[Route('/{id}/edit', name: 'admin_user_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
@@ -97,11 +99,13 @@ final class UserController extends AbstractController
 
         $form = $this->createForm(UserAdminType::class, $user, [
             'assignable_roles' => $assignable,
+            'touchable_permissions' => $this->touchablePermissions($isSelf),
             'allow_enabled' => !$isSelf,
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            UserAdminType::applyOverrides($form, $user);
             // Les rôles que l'auteur de la modification n'a pas le droit d'attribuer ne bougent pas.
             $assignableCodes = array_map(static fn (Role $r) => (string) $r->getCode(), $assignable);
             $kept = array_diff($originalRoles, $assignableCodes, ['ROLE_READER']);
@@ -126,6 +130,8 @@ final class UserController extends AbstractController
         return $this->render('admin/user/edit.html.twig', [
             'form' => $form,
             'target' => $user,
+            'groups' => Permission::grouped(),
+            'rolePermissions' => $this->permissionChecker->permissionsForRoles($originalRoles),
         ], $this->formResponse($form));
     }
 
@@ -138,6 +144,21 @@ final class UserController extends AbstractController
             $result = $this->temporaryPasswordMailer->issue($user, false);
             $this->entityManager->flush();
             $this->flashDelivery($user, $result, false);
+        }
+
+        return $this->redirectToRoute('admin_user_index');
+    }
+
+    /** Téléphone perdu : l'administrateur retire la double authentification du compte, qui la réactivera lui-même. */
+    #[Route('/{id}/reset-two-factor', name: 'admin_user_reset_two_factor', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function resetTwoFactor(Request $request, User $user): Response
+    {
+        $this->denyUnlessCanManage($user);
+
+        if ($this->isCsrfTokenValid('submit', (string) $request->request->get('_token'))) {
+            $user->setTotpSecret(null);
+            $this->entityManager->flush();
+            $this->addFlash('success', sprintf('Double authentification retirée du compte %s : il peut se connecter avec son seul mot de passe.', $user->getEmail()));
         }
 
         return $this->redirectToRoute('admin_user_index');
@@ -220,6 +241,26 @@ final class UserController extends AbstractController
         ));
     }
 
+    /**
+     * Permissions que l'utilisateur connecté peut accorder ou retirer à titre
+     * individuel : celles qu'il possède lui-même (pas d'élévation de
+     * privilèges). Sur son propre compte, il ne peut pas toucher à
+     * « users.manage » : il ne doit pas pouvoir se couper l'accès.
+     *
+     * @return list<string>
+     */
+    private function touchablePermissions(bool $isSelf): array
+    {
+        $actor = $this->getUser();
+        if (!$actor instanceof User) {
+            return [];
+        }
+
+        $own = $this->permissionChecker->permissionsOf($actor);
+
+        return $isSelf ? array_values(array_diff($own, [Permission::UsersManage->value])) : $own;
+    }
+
     private function denyUnlessCanManage(User $target): void
     {
         if (\in_array(Role::ADMIN, $target->getRoles(), true) && !$this->isGranted('ROLE_ADMIN')) {
@@ -260,7 +301,7 @@ final class UserController extends AbstractController
      */
     private function syncAuthorProfile(User $user): void
     {
-        if ($this->permissionChecker->rolesGrant($user->getRoles(), Permission::ArticlesWrite)) {
+        if ($this->permissionChecker->has($user, Permission::ArticlesWrite->value)) {
             $this->editorProfileProvisioner->ensureProfile($user);
         }
     }

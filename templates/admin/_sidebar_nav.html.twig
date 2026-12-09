@@ -4,7 +4,8 @@
    le script de templates/admin/layout.html.twig). Chaque entrée n'apparaît que
    si l'utilisateur a la permission associée (App\Security\Permission) ; une
    section sans entrée visible n'est pas affichée. Pour ajouter une page,
-   ajouter une ligne ici avec sa permission. #}
+   ajouter une ligne ici avec sa permission. Une entrée peut aussi pointer vers
+   une adresse fixe (clé « url », ouverte dans un nouvel onglet, prefix: null). #}
 {% set route = app.request.attributes.get('_route') ?? '' %}
 {% set navGroups = [
     { label: null, key: 'main', items: [
@@ -67,6 +68,10 @@
         { label: 'Paramètres', href: 'admin_site_settings_edit', prefix: 'admin_site_settings', perm: 'settings.manage',
           icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>' },
     ] },
+    { label: 'Application mobile', key: 'application', items: [
+        { label: 'Bénin Bouge', url: '/redaction/index.html', prefix: null, perm: 'admin.access',
+          icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/>' },
+    ] },
     { label: 'Équipe et accès', key: 'acces', items: [
         { label: 'Auteurs', href: 'admin_author_index', prefix: 'admin_author', perm: 'authors.manage',
           icon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/>' },
@@ -80,11 +85,11 @@
     {% for group in navGroups %}
         {% set visible = group.items|filter(item => is_granted(item.perm)) %}
         {% if visible|length > 0 %}
-            {% set groupActive = visible|filter(item => route starts with item.prefix)|length > 0 %}
+            {% set groupActive = visible|filter(item => item.prefix is not null and route starts with item.prefix)|length > 0 %}
 
             {% if group.label is null %}
                 {% for item in visible %}
-                    <a href="{{ path(item.href) }}" class="bo-nav-link {{ route starts with item.prefix ? 'active' : '' }}" title="{{ item.label }}">
+                    <a href="{{ item.url is defined ? item.url : path(item.href) }}"{{ item.url is defined ? ' target="_blank" rel="noopener"' : '' }} class="bo-nav-link {{ item.prefix is not null and route starts with item.prefix ? 'active' : '' }}" title="{{ item.label }}">
                         <svg viewBox="0 0 24 24">{{ item.icon|raw }}</svg>
                         <span class="bo-label">{{ item.label }}</span>
                     </a>
@@ -96,7 +101,7 @@
                         <svg class="bo-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </summary>
                     {% for item in visible %}
-                        <a href="{{ path(item.href) }}" class="bo-nav-link {{ route starts with item.prefix ? 'active' : '' }}" title="{{ item.label }}">
+                        <a href="{{ item.url is defined ? item.url : path(item.href) }}"{{ item.url is defined ? ' target="_blank" rel="noopener"' : '' }} class="bo-nav-link {{ item.prefix is not null and route starts with item.prefix ? 'active' : '' }}" title="{{ item.label }}">
                             <svg viewBox="0 0 24 24">{{ item.icon|raw }}</svg>
                             <span class="bo-label">{{ item.label }}</span>
                         </a>

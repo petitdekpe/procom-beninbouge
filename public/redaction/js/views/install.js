@@ -24,7 +24,7 @@ export function installSheet() {
     const body = [];
     if (deferredPrompt) {
       body.push(
-        h('p', null, 'Ajoutez BB Rédaction à votre écran d’accueil pour l’ouvrir comme une application, en plein écran.'),
+        h('p', null, 'Ajoutez Bénin Bouge à votre écran d’accueil pour l’ouvrir comme une application, en plein écran.'),
         button('Installer', { onClick: async () => {
           const prompt = deferredPrompt;
           deferredPrompt = null;
@@ -38,7 +38,7 @@ export function installSheet() {
           step(1, 'Ouvrez cette page dans ', h('strong', null, 'Safari'), '.'),
           step(2, 'Touchez le bouton ', h('strong', null, 'Partager'), ' ', h('span', { class: 'install-glyph' }, icon('share', 20)), ' en bas de l’écran.'),
           step(3, 'Faites défiler et touchez ', h('strong', null, '« Sur l’écran d’accueil »'), '.'),
-          step(4, 'Touchez ', h('strong', null, 'Ajouter'), ', puis ouvrez BB Rédaction depuis l’icône créée.')),
+          step(4, 'Touchez ', h('strong', null, 'Ajouter'), ', puis ouvrez Bénin Bouge depuis l’icône créée.')),
         h('p', { class: 'muted small-text' }, 'iOS 16.4 ou plus récent est conseillé. Une fois installée, l’application s’ouvre sans la barre de Safari et garde vos brouillons sur l’appareil.'));
     } else {
       body.push(

@@ -1,4 +1,4 @@
-/* Service worker de BB Rédaction.
+/* Service worker de Bénin Bouge.
  *
  * Il ne garde que le « squelette » de l'application (pages, scripts, styles,
  * polices, icônes) pour qu'elle s'ouvre sans réseau. Jamais l'API ni les
@@ -7,7 +7,7 @@
  * À chaque modification d'un fichier de ce dossier, augmentez VERSION : le
  * téléphone récupère alors tout le squelette d'un bloc.
  */
-const VERSION = 'bb-redaction-3';
+const VERSION = 'bb-redaction-4';
 
 const SHELL = [
   'index.html',

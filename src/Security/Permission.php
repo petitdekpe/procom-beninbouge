@@ -20,6 +20,7 @@ enum Permission: string
 
     // Contenu
     case ArticlesWrite = 'articles.write';
+    case ArticlesPublishDirect = 'articles.publish_direct';
     case ArticlesPublish = 'articles.publish';
     case RecapsManage = 'recaps.manage';
     case CouncilManage = 'council.manage';
@@ -56,6 +57,7 @@ enum Permission: string
     {
         return match ($this) {
             self::ArticlesWrite => 'Écrire et modifier des articles',
+            self::ArticlesPublishDirect => 'Publier directement ses articles, sans relecture ni correction',
             self::ArticlesPublish => 'Dépublier, archiver et désarchiver des articles',
             self::RecapsManage => 'Gérer les récaps (vidéos verticales)',
             self::CouncilManage => 'Gérer les Conseils des ministres (compte rendu et articles associés)',
@@ -83,7 +85,7 @@ enum Permission: string
     public function group(): string
     {
         return match ($this) {
-            self::ArticlesWrite, self::ArticlesPublish, self::RecapsManage, self::CouncilManage, self::TaxonomyManage, self::MediaManage, self::PagesManage => 'Contenu',
+            self::ArticlesWrite, self::ArticlesPublishDirect, self::ArticlesPublish, self::RecapsManage, self::CouncilManage, self::TaxonomyManage, self::MediaManage, self::PagesManage => 'Contenu',
             self::WorkflowReview, self::WorkflowProofread, self::CommentsModerate, self::ValidationsManage => 'Rédaction',
             self::AnnouncementsManage, self::AnnouncementsPricing, self::AdsManage => 'Régie',
             self::StatsView, self::ContactManage => 'Audience',

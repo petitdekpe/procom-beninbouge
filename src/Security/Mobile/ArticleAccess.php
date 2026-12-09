@@ -15,7 +15,8 @@ use Symfony\Bundle\SecurityBundle\Security;
  * Qui modifie quoi dépend de l'étape du circuit :
  * brouillon → son auteur ; relecture → rédacteur en chef ; correction →
  * correcteur ; programmé, publié, archivé → permission « articles.publish ».
- * L'administrateur peut tout.
+ * L'administrateur peut tout. La permission « articles.publish_direct » permet
+ * de publier ou programmer soi-même son propre brouillon, sans le circuit.
  */
 final class ArticleAccess
 {
@@ -92,7 +93,9 @@ final class ArticleAccess
 
         $proofreading = ArticleStatus::InCorrection === $status && $this->security->isGranted('workflow.proofread');
         $adminShortcut = $admin && \in_array($status, [ArticleStatus::Draft, ArticleStatus::InReview, ArticleStatus::InCorrection, ArticleStatus::Scheduled], true);
-        if ($proofreading || $adminShortcut) {
+        $directOwnDraft = ArticleStatus::Draft === $status && !$article->isPendingApproval()
+            && $this->security->isGranted('articles.publish_direct') && $this->isOwn($article);
+        if ($proofreading || $adminShortcut || $directOwnDraft) {
             $actions[] = 'publish';
             $actions[] = 'schedule';
         }

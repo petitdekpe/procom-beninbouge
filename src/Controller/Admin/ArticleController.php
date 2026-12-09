@@ -92,9 +92,9 @@ final class ArticleController extends AbstractController
             $article->setAuthor($this->editorProfileProvisioner->ensureProfile($user));
         }
 
-        // Qui a la permission de publier n'a pas à le demander à chaque article :
+        // Qui a la permission de publier directement n'a pas à le demander à chaque article :
         // « Publié » est présélectionné (modifiable). Les autres restent en brouillon.
-        if ($this->isGranted('articles.publish')) {
+        if ($this->isGranted('articles.publish_direct')) {
             $article->setStatus(ArticleStatus::Published);
         }
 

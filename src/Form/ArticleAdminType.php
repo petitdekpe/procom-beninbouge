@@ -30,7 +30,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * The status/publishedAt fields are only exposed to users holding the
- * "articles.publish" permission (every ROLE_ADMIN does; a new article then
+ * "articles.publish_direct" permission (every ROLE_ADMIN does; a new article then
  * defaults to "Publié", see ArticleController::new()). Everyone else moves
  * an article through the editorial workflow (Création → Relecture →
  * Correction → Publication) via the dedicated actions in
@@ -178,10 +178,10 @@ final class ArticleAdminType extends AbstractType
         }
 
         // Choix du statut : réservé à ceux qui ont la permission de publier
-        // (« articles.publish », donnée d'office aux administrateurs). Les autres
+        // directement (« articles.publish_direct », donnée d'office aux administrateurs). Les autres
         // suivent le circuit éditorial (Brouillon → Relecture → Correction →
         // Publication) depuis le panneau de suivi de l'article.
-        if ($this->security->isGranted('articles.publish')) {
+        if ($this->security->isGranted('articles.publish_direct')) {
             $builder
                 ->add('status', ChoiceType::class, [
                     'label' => 'Statut',

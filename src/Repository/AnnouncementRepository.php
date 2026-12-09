@@ -272,6 +272,20 @@ class AnnouncementRepository extends ServiceEntityRepository
         return $this->count(['status' => AnnouncementStatus::PendingReview]);
     }
 
+    /**
+     * Les annonces en ligne qui ont un document joint, pour la page « Documenthèque ».
+     *
+     * @return list<Announcement>
+     */
+    public function findOnlineWithDocument(): array
+    {
+        return $this->online(null)
+            ->andWhere('a.document IS NOT NULL')
+            ->orderBy('a.startsAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
     private function online(?AnnouncementCategory $category): QueryBuilder
     {
         $qb = $this->createQueryBuilder('a')

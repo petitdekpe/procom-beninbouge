@@ -100,6 +100,26 @@ class MediaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Les médias PDF visibles publiquement (sans article, ou rattachés à un
+     * article publié), pour la page « Documenthèque ».
+     *
+     * @return list<Media>
+     */
+    public function findPublicDocuments(): array
+    {
+        return $this->createQueryBuilder('m')
+            ->leftJoin('m.article', 'a')
+            ->andWhere('m.type = :type')
+            ->andWhere('m.documentUrl IS NOT NULL')
+            ->andWhere('m.article IS NULL OR a.status = :status')
+            ->setParameter('type', MediaType::Pdf)
+            ->setParameter('status', ArticleStatus::Published)
+            ->orderBy('m.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Number of videos shown publicly (YouTube channel imports only — see
      * YOUTUBE_ONLY_VIDEOS), for the À propos page key figures.
      */

@@ -686,6 +686,42 @@
     flex: none;
 }
 
+/* Page publique « Documenthèque » */
+.bb-library-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.bb-library-search .bb-input {
+    flex: 1 1 220px;
+    width: auto;
+    max-width: 480px;
+}
+
+.bb-library .bb-docs-list {
+    gap: 16px;
+}
+
+.bb-library-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 6px 0 0;
+    padding-inline: 16px;
+    font-size: 13px;
+    color: var(--bb-ink-muted);
+}
+
+.bb-library-meta a {
+    text-decoration: underline;
+}
+
+.bb-library-meta a:hover {
+    color: var(--bb-hover);
+}
+
 .bb-tags {
     display: flex;
     flex-wrap: wrap;

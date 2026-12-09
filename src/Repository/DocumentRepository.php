@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Document;
+use App\Entity\Enum\ArticleStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,6 +15,46 @@ class DocumentRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Document::class);
+    }
+
+    /**
+     * Les documents montrables sur la page publique « Documenthèque » : ceux
+     * qui ne sont rattachés à rien, et ceux rattachés à au moins un article ou
+     * conseil publié. Un fichier qui n'accompagne que des brouillons ou des
+     * articles à la corbeille reste caché. En SQL pour voir aussi la
+     * corbeille, que le filtre soft_delete masquerait (le document
+     * paraîtrait alors rattaché à rien).
+     *
+     * @return list<Document>
+     */
+    public function findPublic(): array
+    {
+        $hidden = $this->getEntityManager()->getConnection()->fetchFirstColumn(<<<'SQL'
+            SELECT d.id FROM document d
+            WHERE (
+                EXISTS (SELECT 1 FROM article_document ad WHERE ad.document_id = d.id)
+                OR EXISTS (SELECT 1 FROM council_meeting c WHERE c.decisions_id = d.id OR c.report_id = d.id)
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM article_document ad INNER JOIN article a ON a.id = ad.article_id
+                WHERE ad.document_id = d.id AND a.status = :published AND a.deleted_at IS NULL
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM council_meeting c
+                WHERE (c.decisions_id = d.id OR c.report_id = d.id) AND c.status = :published
+            )
+            SQL, ['published' => ArticleStatus::Published->value]);
+
+        // Articles chargés d'un coup : la page en a besoin pour chaque document.
+        $query = $this->createQueryBuilder('d')
+            ->leftJoin('d.articles', 'a')
+            ->addSelect('a')
+            ->orderBy('d.createdAt', 'DESC');
+        if ([] !== $hidden) {
+            $query->andWhere('d.id NOT IN (:hidden)')->setParameter('hidden', $hidden);
+        }
+
+        return $query->getQuery()->getResult();
     }
 
     /**

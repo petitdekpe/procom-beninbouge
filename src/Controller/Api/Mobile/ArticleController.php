@@ -4,6 +4,7 @@ namespace App\Controller\Api\Mobile;
 
 use App\Entity\Article;
 use App\Entity\Category;
+use App\Entity\Document;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Enum\MediaType;
 use App\Entity\Media;
@@ -13,8 +14,10 @@ use App\Repository\CategoryRepository;
 use App\Security\Mobile\ArticleAccess;
 use App\Service\ArticleSaver;
 use App\Service\EditorProfileProvisioner;
+use App\Service\Mobile\ArticleStats;
 use App\Service\Mobile\HtmlContentPolicy;
 use App\Service\Mobile\RequestKeys;
+use App\Service\SeoMetadataGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +42,8 @@ final class ArticleController extends AbstractMobileController
         private HtmlContentPolicy $contentPolicy,
         private EntityManagerInterface $entityManager,
         private ValidatorInterface $validator,
+        private ArticleStats $stats,
+        private SeoMetadataGenerator $seo,
     ) {
     }
 
@@ -309,6 +314,18 @@ final class ArticleController extends AbstractMobileController
             $article->setCoverImage('' === $cover ? null : $cover);
         }
 
+        if (\array_key_exists('documentIds', $data)) {
+            $documents = $this->entityManager->getRepository(Document::class)->findBy(['id' => array_map('intval', (array) $data['documentIds'])]);
+            foreach ($article->getDocuments()->toArray() as $document) {
+                if (!\in_array($document, $documents, true)) {
+                    $article->removeDocument($document);
+                }
+            }
+            foreach ($documents as $document) {
+                $article->addDocument($document);
+            }
+        }
+
         if ($this->isGranted('articles.publish')) {
             if (\array_key_exists('featured', $data)) {
                 $article->setFeatured((bool) $data['featured']);
@@ -360,13 +377,13 @@ final class ArticleController extends AbstractMobileController
         $current = $this->detail($article);
         $compared = 0;
 
-        foreach (['title', 'content', 'categoryId', 'tagIds', 'coverImage', 'featured', 'pinned'] as $field) {
+        foreach (['title', 'content', 'categoryId', 'tagIds', 'documentIds', 'coverImage', 'featured', 'pinned'] as $field) {
             if (!\array_key_exists($field, $data)) {
                 continue;
             }
             $sent = $data[$field];
             $stored = $current[$field];
-            if ('tagIds' === $field) {
+            if ('tagIds' === $field || 'documentIds' === $field) {
                 $sent = array_map('intval', (array) $sent);
                 sort($sent);
             }
@@ -394,6 +411,8 @@ final class ArticleController extends AbstractMobileController
     /** Empreinte de ce qui est affiché : change dès que quelqu'un modifie l'article. */
     private function version(Article $article): string
     {
+        $documentIds = $this->documentIds($article);
+
         return sha1(serialize([
             $article->getTitle(),
             $article->getContent(),
@@ -405,7 +424,18 @@ final class ArticleController extends AbstractMobileController
             $article->isPinned(),
             $article->isPendingApproval(),
             $article->getPublishedAt()?->format('Y-m-d H:i:s'),
+            // Ajoutés seulement s'il y en a : l'empreinte des autres articles ne change pas.
+            ...([] === $documentIds ? [] : [$documentIds]),
         ]));
+    }
+
+    /** @return list<int> */
+    private function documentIds(Article $article): array
+    {
+        $ids = array_values(array_map(static fn (Document $document): int => (int) $document->getId(), $article->getDocuments()->toArray()));
+        sort($ids);
+
+        return $ids;
     }
 
     /** @return list<int> */
@@ -440,8 +470,21 @@ final class ArticleController extends AbstractMobileController
     /** @return array<string, mixed> */
     private function detail(Article $article): array
     {
+        $published = ArticleStatus::Published === $article->getStatus();
+        $visibleStats = $published && ($this->isGranted('stats.view') || $this->access->isOwn($article));
+
         return $this->summary($article) + [
             'content' => $article->getContent(),
+            'excerpt' => $article->getChapo() ? $this->seo->metaDescription(html_entity_decode($article->getChapo(), \ENT_QUOTES | \ENT_HTML5), 400) : null,
+            'stats' => $visibleStats ? $this->stats->counts([$article])[(int) $article->getId()] : null,
+            'documentIds' => $this->documentIds($article),
+            'documents' => array_values(array_map(static fn (Document $document): array => [
+                'id' => $document->getId(),
+                'name' => $document->getName(),
+                'extension' => $document->getExtension(),
+                'size' => $document->getSize(),
+                'path' => '/documents/'.$document->getSlug(),
+            ], $article->getDocuments()->toArray())),
             'slug' => $article->getSlug(),
             'categoryId' => $article->getCategory()?->getId(),
             'tagIds' => $this->tagIds($article),

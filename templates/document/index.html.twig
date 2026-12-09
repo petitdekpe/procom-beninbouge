@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{% set pageTitle = 'Documenthèque | ' ~ site_settings().siteName %}
+{% set pageLead = 'Tous les documents publiés sur le site, à consulter et à télécharger au même endroit.' %}
+
+{% block title %}{{ pageTitle }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: pageTitle,
+        metaDescription: pageLead,
+        canonicalUrl: url('app_document_library'),
+    }) }}
+{% endblock %}
+
+{% block body %}
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        {{ include('partials/_page_head.html.twig', {
+            crumbs: [{ label: 'Documenthèque' }],
+            kicker: 'Ressources',
+            title: 'La',
+            accent: 'documenthèque',
+            lead: pageLead,
+            color: '#0E3F51',
+        }) }}
+
+        <section class="bb-container bb-section--tight bb-library" aria-label="Liste des documents">
+            <form method="get" action="{{ path('app_document_library') }}" class="bb-library-search" role="search">
+                <label for="library-q" class="bb-sr-only">Rechercher un document</label>
+                <input type="search" id="library-q" name="q" value="{{ search }}" class="bb-input" placeholder="Rechercher un document" maxlength="120">
+                {% if group %}<input type="hidden" name="rubrique" value="{{ group }}">{% endif %}
+                <button type="submit" class="bb-btn bb-btn--cta">Rechercher</button>
+            </form>
+
+            {% set searchParams = search ? { q: search } : {} %}
+            <nav class="bb-filters" aria-label="Filtrer par rubrique">
+                <a href="{{ path('app_document_library', searchParams) }}" class="bb-filter{{ not group ? ' is-active' }}"{% if not group %} aria-current="true"{% endif %}>
+                    Tous <span class="bb-filter-count">{{ total }}</span>
+                </a>
+                {% for key, label in groups %}
+                    {% if counts[key] is defined or group == key %}
+                        <a href="{{ path('app_document_library', searchParams|merge({ rubrique: key })) }}" class="bb-filter{{ group == key ? ' is-active' }}"{% if group == key %} aria-current="true"{% endif %}>
+                            {{ label }} <span class="bb-filter-count">{{ counts[key] ?? 0 }}</span>
+                        </a>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+
+            {% if entries|length > 0 %}
+                <ul class="bb-docs-list">
+                    {% for entry in entries %}
+                        <li class="bb-library-item">
+                            <a href="{{ entry.url }}" class="bb-doc" download>
+                                <span class="bb-doc-ext">{{ entry.extension ?: 'DOC' }}</span>
+                                <span class="bb-doc-name">{{ entry.name }}</span>
+                                {% if entry.size %}<span class="bb-doc-size">{{ entry.size >= 1048576 ? (entry.size / 1048576)|number_format(1, ',', ' ') ~ ' Mo' : (entry.size / 1024)|round(0, 'ceil') ~ ' Ko' }}</span>{% endif %}
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
+                            </a>
+                            <p class="bb-library-meta">
+                                <time datetime="{{ entry.date|date('Y-m-d') }}">{{ entry.date|date('d/m/Y') }}</time>
+                                {% if entry.context %}<a href="{{ entry.context.url }}">{{ entry.context.label }}</a>{% endif %}
+                            </p>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                {{ include('partials/_pagination.html.twig', {
+                    page: page,
+                    pageCount: pageCount,
+                    route: 'app_document_library',
+                    routeParams: group ? searchParams|merge({ rubrique: group }) : searchParams,
+                }) }}
+            {% else %}
+                <p class="bb-empty">{{ search or group ? 'Aucun document ne correspond à votre recherche.' : 'Aucun document publié pour le moment.' }}</p>
+            {% endif %}
+        </section>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+{% endblock %}

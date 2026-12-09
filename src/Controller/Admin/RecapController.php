@@ -2,14 +2,11 @@
 
 namespace App\Controller\Admin;
 
-use App\Entity\Enum\ArticleStatus;
 use App\Entity\Recap;
 use App\Form\RecapAdminType;
 use App\Repository\RecapRepository;
 use App\Service\ImageUploader;
-use App\Service\RecapCoverResolver;
-use App\Service\SeoMetadataGenerator;
-use App\Service\UnicodeStyleNormalizer;
+use App\Service\RecapSaver;
 use App\Service\VideoUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,9 +32,7 @@ final class RecapController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ImageUploader $imageUploader,
         private VideoUploader $videoUploader,
-        private RecapCoverResolver $coverResolver,
-        private SeoMetadataGenerator $seo,
-        private UnicodeStyleNormalizer $unicodeStyles,
+        private RecapSaver $recapSaver,
     ) {
     }
 
@@ -58,8 +53,7 @@ final class RecapController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid() && $this->handleVideo($recap, $form)) {
             $this->handleCoverImageUpload($recap, $form);
-            $this->coverResolver->apply($recap);
-            $this->applyDefaults($recap);
+            $this->recapSaver->prepare($recap);
 
             $this->entityManager->persist($recap);
             $this->entityManager->flush();
@@ -83,8 +77,7 @@ final class RecapController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid() && $this->handleVideo($recap, $form)) {
             $this->handleCoverImageUpload($recap, $form);
-            $this->coverResolver->apply($recap);
-            $this->applyDefaults($recap);
+            $this->recapSaver->prepare($recap);
 
             $this->entityManager->flush();
 
@@ -144,39 +137,6 @@ final class RecapController extends AbstractController
         $file = $form->get('coverImageFile')->getData();
         if ($file instanceof UploadedFile) {
             $recap->setCoverImage($this->imageUploader->upload($file));
-        }
-    }
-
-    /**
-     * Same "only fill when blank" reasoning as ArticleSaver::applyDefaults().
-     */
-    private function applyDefaults(Recap $recap): void
-    {
-        // Comme pour les articles : faux gras/italiques Unicode collés depuis
-        // Facebook ou WhatsApp ramenés à du vrai texte, avant le slug et les meta.
-        $this->unicodeStyles->normalizeRecap($recap);
-
-        if (!$recap->getSlug() && $recap->getTitle()) {
-            $recap->setSlug($this->seo->uniqueSlug(
-                $recap->getTitle(),
-                function (string $candidate) use ($recap): bool {
-                    $existing = $this->recapRepository->findOneBy(['slug' => $candidate]);
-
-                    return null !== $existing && $existing !== $recap;
-                },
-            ));
-        }
-
-        if (!$recap->getMetaTitle() && $recap->getTitle()) {
-            $recap->setMetaTitle($this->seo->metaTitle($recap->getTitle()));
-        }
-
-        if (!$recap->getMetaDescription() && $recap->getContent()) {
-            $recap->setMetaDescription($this->seo->metaDescription($recap->getContent()));
-        }
-
-        if (ArticleStatus::Published === $recap->getStatus() && !$recap->getPublishedAt()) {
-            $recap->setPublishedAt(new \DateTimeImmutable());
         }
     }
 }

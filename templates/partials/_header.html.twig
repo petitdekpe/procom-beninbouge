@@ -1,6 +1,7 @@
 {# ===== EN-TÊTE (charte 2026, V2) =====
    Logo officiel (version noire en thème clair, blanche en sombre), menu en
-   pilule fixe « Accueil, Bénin, Récap, Dossiers, Vidéos, Annonces » (Bénin =
+   pilule fixe « Accueil, Bénin, Récap, Dossiers, Vidéos, Annonces,
+   Documenthèque » (Bénin =
    la rubrique de slug « benin » gérée dans l'admin ; toutes les rubriques
    restent dans le tiroir via nav_categories()), bouton de thème
    clair/sombre et bouton « Nous joindre » vers la page Contact. Sous 1180 px
@@ -21,6 +22,7 @@
     { label: 'Dossiers', href: path('app_dossier_index'), active: currentRoute starts with 'app_dossier' },
     { label: 'Vidéos', href: path('app_videos'), active: currentRoute == 'app_videos' },
     { label: 'Annonces', href: path('app_announcement_index'), active: currentRoute starts with 'app_announcement' },
+    { label: 'Documenthèque', href: path('app_document_library'), active: currentRoute == 'app_document_library' },
 ] %}
 <header class="bb-header" data-controller="nav-toggle" data-action="keydown.esc@window->nav-toggle#close">
     <div class="bb-container bb-header-inner">

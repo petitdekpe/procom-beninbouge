@@ -52,16 +52,20 @@
                 <ul class="bb-docs-list">
                     {% for entry in entries %}
                         <li class="bb-library-item">
-                            <a href="{{ entry.url }}" class="bb-doc" download>
+                            <div class="bb-library-top">
                                 <span class="bb-doc-ext">{{ entry.extension ?: 'DOC' }}</span>
-                                <span class="bb-doc-name">{{ entry.name }}</span>
                                 {% if entry.size %}<span class="bb-doc-size">{{ entry.size >= 1048576 ? (entry.size / 1048576)|number_format(1, ',', ' ') ~ ' Mo' : (entry.size / 1024)|round(0, 'ceil') ~ ' Ko' }}</span>{% endif %}
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
+                            </div>
+                            <a href="{{ entry.url }}" class="bb-doc" download>
+                                <span class="bb-doc-name">{{ entry.name }}</span>
                             </a>
                             <p class="bb-library-meta">
                                 <time datetime="{{ entry.date|date('Y-m-d') }}">{{ entry.date|date('d/m/Y') }}</time>
                                 {% if entry.context %}<a href="{{ entry.context.url }}">{{ entry.context.label }}</a>{% endif %}
                             </p>
+                            <span class="bb-library-dl" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
+                            </span>
                         </li>
                     {% endfor %}
                 </ul>

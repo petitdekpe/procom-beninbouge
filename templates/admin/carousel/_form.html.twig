@@ -1,0 +1,109 @@
+{# Formulaire d'un carrousel. Attend : form, carousel, heading.
+   Étape « Images » : images déjà enregistrées (ordre, description, retrait)
+   puis ajout de nouvelles images, plusieurs à la fois. #}
+{% macro row(entry) %}
+    {% set slide = entry.vars.data %}
+    <div class="bo-slide" data-collection-row>
+        <span class="bo-slide-rank" data-collection-number></span>
+        {% if slide and slide.image %}
+            <img class="bo-slide-thumb" src="{{ slide.image }}" alt="" loading="lazy">
+        {% endif %}
+        <div class="bo-slide-fields">
+            <div class="bo-slide-alt">{{ form_row(entry.alt) }}</div>
+            {{ form_widget(entry.sortOrder, { type: 'hidden' }) }}
+        </div>
+        <div class="bo-slide-actions">
+            <button type="button" class="bo-btn bo-btn-muted" data-action="collection#moveUp" aria-label="Monter l'image" title="Monter">↑</button>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="collection#moveDown" aria-label="Descendre l'image" title="Descendre">↓</button>
+            <button type="button" class="bo-btn bo-btn-danger" data-action="collection#remove">Retirer</button>
+        </div>
+    </div>
+{% endmacro %}
+
+{{ form_start(form, { attr: {
+    class: 'bo-wizard',
+    enctype: 'multipart/form-data',
+} }) }}
+    <div class="bo-wizard-head">
+        <div>
+            <p class="bo-wizard-title">{{ heading }}</p>
+            <div class="bo-stepper">
+                <button type="button" class="bo-stepper-tab">Images</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Légende</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Publication</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Vérifier</button>
+            </div>
+        </div>
+        <a href="{{ path('admin_carousel_index') }}" class="bo-wizard-close" title="Fermer">✕</a>
+    </div>
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.title) }}</div>
+        <div class="bo-form-row">{{ form_row(form.format) }}</div>
+
+        <div class="bo-form-row" data-controller="carousel-upload">
+            {{ form_label(form.newImages) }}
+            {{ form_widget(form.newImages, { attr: { 'data-carousel-upload-target': 'input', 'data-action': 'change->carousel-upload#changed' } }) }}
+            {{ form_errors(form.newImages) }}
+            {{ form_help(form.newImages) }}
+            <ol class="bo-slide-previews" data-carousel-upload-target="list" hidden></ol>
+        </div>
+
+        {{ form_errors(form.slides) }}
+        <div data-controller="collection" data-collection-index-value="{{ form.slides|length }}">
+            {% if form.slides|length > 0 %}
+                <p class="bo-muted" style="margin:18px 0 8px;font-size:12.5px">Images déjà enregistrées, dans l'ordre d'affichage. Utilisez les flèches pour les réordonner.</p>
+            {% endif %}
+            <div data-collection-target="items">
+                {% for entry in form.slides %}{{ _self.row(entry) }}{% endfor %}
+            </div>
+        </div>
+        {% do form.slides.setRendered %}
+    </div>
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.content) }}</div>
+    </div>
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.slug) }}</div>
+        <div class="bo-form-row">{{ form_row(form.category) }}</div>
+        <div class="bo-form-row">{{ form_row(form.author) }}</div>
+        <div class="bo-form-row">{{ form_row(form.status) }}</div>
+        <div class="bo-form-row">{{ form_row(form.publishedAt) }}</div>
+    </div>
+
+    <div class="bo-step">
+        <h2 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--sp-muted);margin:0 0 4px">Récapitulatif</h2>
+        <div data-review></div>
+    </div>
+
+    {{ form_rest(form) }}
+
+    <div class="bo-wizard-footer">
+        <button type="button" class="bo-btn bo-btn-muted" data-step-prev>← Précédent</button>
+        <div style="display:flex;gap:10px">
+            <a href="{{ path('admin_carousel_index') }}" class="bo-btn bo-btn-muted">Annuler</a>
+            <button type="button" class="bo-btn bo-btn-black" data-step-next>Suivant</button>
+            <button type="submit" class="bo-btn bo-btn-accent" data-step-submit>Enregistrer</button>
+        </div>
+    </div>
+{{ form_end(form) }}
+
+<style>
+    .bo-slide{display:flex;align-items:center;gap:12px;border:1px solid var(--sp-line,#ddd);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+    .bo-slide-rank{flex:none;width:24px;text-align:center;font-weight:800;color:var(--sp-muted)}
+    .bo-slide-thumb{flex:none;width:56px;height:70px;object-fit:cover;border-radius:6px;background:rgba(0,0,0,.05)}
+    .bo-slide-fields{flex:1;min-width:0}
+    .bo-slide-fields .bo-slide-alt>div{margin:0}
+    .bo-slide-fields label{display:none}
+    .bo-slide-actions{flex:none;display:flex;gap:6px}
+    .bo-slide-previews{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+    .bo-slide-previews li{position:relative}
+    .bo-slide-previews img{display:block;width:64px;height:80px;object-fit:cover;border-radius:6px;background:rgba(0,0,0,.05)}
+    .bo-slide-previews span{position:absolute;top:4px;left:4px;min-width:18px;padding:1px 5px;border-radius:9px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:800;text-align:center}
+    @media (max-width:700px){.bo-slide{flex-wrap:wrap}.bo-slide-fields{flex-basis:calc(100% - 140px)}.bo-slide-actions{width:100%;justify-content:flex-end}}
+</style>

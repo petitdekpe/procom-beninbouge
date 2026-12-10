@@ -9,6 +9,7 @@ use App\Repository\AnnouncementRepository;
 use App\Repository\ArticleRepository;
 use App\Repository\ArticleViewRepository;
 use App\Repository\AuthorRepository;
+use App\Repository\CarouselRepository;
 use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
 use App\Repository\ContactMessageRepository;
@@ -46,6 +47,7 @@ final class DashboardController extends AbstractController
         private TagRepository $tagRepository,
         private DossierRepository $dossierRepository,
         private RecapRepository $recapRepository,
+        private CarouselRepository $carouselRepository,
         private CouncilMeetingRepository $councilMeetingRepository,
         private CommentRepository $commentRepository,
         private ContactMessageRepository $contactMessageRepository,
@@ -177,6 +179,7 @@ final class DashboardController extends AbstractController
         $rows = [
             ['Articles', $this->articleRepository->count([]), 'admin_article_index', 'articles.write'],
             ['Récaps', $this->recapRepository->count([]), 'admin_recap_index', 'recaps.manage'],
+            ['Carrousels', $this->carouselRepository->count([]), 'admin_carousel_index', 'recaps.manage'],
             ['Conseils des ministres', $this->councilMeetingRepository->count([]), 'admin_council_index', 'council.manage'],
             ['Dossiers', $this->dossierRepository->count([]), 'admin_dossier_index', 'taxonomy.manage'],
             ['Catégories', $this->categoryRepository->count([]), 'admin_category_index', 'taxonomy.manage'],

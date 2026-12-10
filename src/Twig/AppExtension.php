@@ -76,6 +76,7 @@ final class AppExtension extends AbstractExtension implements ResetInterface
             HomeSectionType::PopularArticles => 'Articles populaires',
             HomeSectionType::Videos => 'Vidéos',
             HomeSectionType::Recap => 'Récap (vidéos verticales)',
+            HomeSectionType::Carousel => 'Carrousels (séries d\'images)',
             HomeSectionType::Podcasts => 'Podcasts',
             HomeSectionType::CategoryHighlight => 'Rubrique en avant',
             HomeSectionType::Contact => 'Nous joindre',

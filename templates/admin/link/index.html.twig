@@ -1,0 +1,90 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Liens{% endblock %}
+
+{% block admin_body %}
+    {% set totalClicks = links|reduce((sum, l) => sum + l.clickCount, 0) %}
+    <div class="bo-page-head">
+        <div>
+            <h1 class="bo-page-title">Liens</h1>
+            <p class="bo-muted" style="margin:6px 0 0;font-size:13.5px">
+                {{ links|length }} lien{{ links|length > 1 ? 's' }} · <strong style="color:var(--sp-black)">{{ totalClicks|number_format(0, ',', ' ') }}</strong> clic{{ totalClicks > 1 ? 's' }} au total
+            </p>
+        </div>
+        <a href="{{ path('admin_link_new') }}" class="bo-btn bo-btn-accent">+ Nouveau lien</a>
+    </div>
+
+    <div data-list-root>
+        <div class="bo-toolbar">
+            <div class="bo-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+                <input type="text" data-list-search placeholder="Rechercher des liens">
+            </div>
+            <div class="bo-filters">
+                <a href="{{ path('admin_link_index') }}" class="bo-pill {{ sort == 'recent' ? 'active' }}">Plus récents</a>
+                <a href="{{ path('admin_link_index', { tri: 'clics' }) }}" class="bo-pill {{ sort == 'clicks' ? 'active' }}">Plus cliqués</a>
+            </div>
+        </div>
+
+        <div class="bo-card">
+            {% if links|length > 0 %}
+                <table class="bo-table">
+                    <thead>
+                        <tr><th>Nom</th><th>Destination</th><th>Lien court</th><th style="text-align:right">Clics</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for link in links %}
+                            {% set shortUrl = url('app_redirect_link', { slug: link.slug }) %}
+                            <tr data-search="{{ (link.name ~ ' ' ~ link.targetUrl ~ ' ' ~ link.slug)|lower }}">
+                                <td>
+                                    <div style="font-weight:700">{{ link.name }}</div>
+                                    <div class="bo-muted" style="font-size:12px">ajouté le {{ link.createdAt|date('d/m/Y') }}</div>
+                                </td>
+                                <td style="max-width:280px">
+                                    <a href="{{ link.targetUrl }}" target="_blank" rel="noopener noreferrer" style="display:block;font-size:12.5px;overflow-wrap:anywhere">{{ link.targetUrl|length > 70 ? link.targetUrl|slice(0, 70) ~ '…' : link.targetUrl }}</a>
+                                </td>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:8px">
+                                        <input type="text" readonly value="{{ shortUrl }}" class="bo-select" style="min-width:220px;flex:1;font-size:12.5px" onclick="this.select()" aria-label="Lien court de {{ link.name }}">
+                                        <button type="button" class="bo-btn bo-btn-muted bo-btn-sm" data-copy-link="{{ shortUrl }}">Copier</button>
+                                    </div>
+                                </td>
+                                <td style="text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums">{{ link.clickCount|number_format(0, ',', ' ') }}</td>
+                                <td style="text-align:right;white-space:nowrap">
+                                    <a href="{{ path('admin_link_edit', { id: link.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                    <form method="post" action="{{ path('admin_link_delete', { id: link.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer ce lien ? Son adresse courte ne fonctionnera plus.');">
+                                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                        <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="bo-empty">Aucun lien pour le moment.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('[data-copy-link]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var link = button.getAttribute('data-copy-link');
+                var done = function () {
+                    var label = button.textContent;
+                    button.textContent = 'Copié ✓';
+                    setTimeout(function () { button.textContent = label; }, 1600);
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(link).then(done);
+                } else {
+                    var input = button.parentNode.querySelector('input');
+                    input.select();
+                    document.execCommand('copy');
+                    done();
+                }
+            });
+        });
+    </script>
+{% endblock %}

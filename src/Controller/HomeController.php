@@ -7,6 +7,7 @@ use App\Entity\Enum\HomeSectionType;
 use App\Entity\Enum\MediaType;
 use App\Repository\AnnouncementRepository;
 use App\Repository\ArticleRepository;
+use App\Repository\CarouselRepository;
 use App\Repository\CouncilMeetingRepository;
 use App\Repository\HomeBannerRepository;
 use App\Repository\HomeSectionRepository;
@@ -29,6 +30,7 @@ final class HomeController extends AbstractController
     private const MOST_READ_SIZE = 4;
     private const FIL_SIZE = 6;
     private const RECAP_SIZE = 5;
+    private const CAROUSEL_SIZE = 4;
     private const TICKER_SIZE = 6;
 
     public function __construct(
@@ -37,6 +39,7 @@ final class HomeController extends AbstractController
         private HomeSectionRepository $homeSectionRepository,
         private AnnouncementRepository $announcementRepository,
         private RecapRepository $recapRepository,
+        private CarouselRepository $carouselRepository,
         private HomeBannerRepository $bannerRepository,
         private CouncilMeetingRepository $councilRepository,
     ) {
@@ -110,6 +113,10 @@ final class HomeController extends AbstractController
                 : [],
             'recaps' => $isEnabled(HomeSectionType::Recap)
                 ? $this->recapRepository->findLatestPublished(self::RECAP_SIZE)
+                : [],
+            // Les carrousels sont leur propre contenu (App\Entity\Carousel), comme les récaps.
+            'carousels' => $isEnabled(HomeSectionType::Carousel)
+                ? $this->carouselRepository->findLatestPublished(self::CAROUSEL_SIZE)
                 : [],
             'categoryHighlightArticles' => $categoryHighlightArticles,
             'videos' => \array_slice($videos, 0, 5),

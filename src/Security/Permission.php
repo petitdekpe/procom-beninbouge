@@ -59,7 +59,7 @@ enum Permission: string
             self::ArticlesWrite => 'Écrire et modifier des articles',
             self::ArticlesPublishDirect => 'Publier directement ses articles, sans relecture ni correction',
             self::ArticlesPublish => 'Dépublier, archiver et désarchiver des articles',
-            self::RecapsManage => 'Gérer les récaps (vidéos verticales)',
+            self::RecapsManage => 'Gérer les récaps (vidéos verticales) et les carrousels (séries d\'images)',
             self::CouncilManage => 'Gérer les Conseils des ministres (compte rendu et articles associés)',
             self::TaxonomyManage => 'Gérer catégories, mots-clés et dossiers',
             self::MediaManage => 'Gérer la médiathèque',

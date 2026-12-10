@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Carousel;
 use App\Entity\Recap;
 
 /**
@@ -71,6 +72,25 @@ final class UnicodeStyleNormalizer
             [$recap->getMetaTitle(), $recap->setMetaTitle(...), $this->toPlain(...)],
             [$recap->getMetaDescription(), $recap->setMetaDescription(...), $this->toPlain(...)],
             [$recap->getContent(), $recap->setContent(...), $this->toHtml(...)],
+        ] as [$value, $set, $normalize]) {
+            if ($this->hasStyledCharacters($value)) {
+                $set($normalize($value));
+                $changed = true;
+            }
+        }
+
+        return $changed;
+    }
+
+    /** Même traitement que normalizeRecap() pour la légende d'un carrousel. */
+    public function normalizeCarousel(Carousel $carousel): bool
+    {
+        $changed = false;
+        foreach ([
+            [$carousel->getTitle(), $carousel->setTitle(...), $this->toPlain(...)],
+            [$carousel->getMetaTitle(), $carousel->setMetaTitle(...), $this->toPlain(...)],
+            [$carousel->getMetaDescription(), $carousel->setMetaDescription(...), $this->toPlain(...)],
+            [$carousel->getContent(), $carousel->setContent(...), $this->toHtml(...)],
         ] as [$value, $set, $normalize]) {
             if ($this->hasStyledCharacters($value)) {
                 $set($normalize($value));

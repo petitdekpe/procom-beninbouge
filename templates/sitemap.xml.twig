@@ -26,6 +26,11 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>{{ url('app_carousel_index') }}</loc>
+        <changefreq>daily</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>{{ url('app_council_index') }}</loc>
         <changefreq>weekly</changefreq>
         <priority>0.6</priority>
@@ -67,6 +72,14 @@
     <url>
         <loc>{{ url('app_recap_show', { slug: recap.slug }) }}</loc>
         {% if recap.updatedAt %}<lastmod>{{ recap.updatedAt|date('c') }}</lastmod>{% endif %}
+        <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    {% endfor %}
+    {% for carousel in carousels %}
+    <url>
+        <loc>{{ url('app_carousel_show', { slug: carousel.slug }) }}</loc>
+        {% if carousel.updatedAt %}<lastmod>{{ carousel.updatedAt|date('c') }}</lastmod>{% endif %}
         <changefreq>weekly</changefreq>
         <priority>0.6</priority>
     </url>

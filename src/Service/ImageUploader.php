@@ -96,16 +96,17 @@ final class ImageUploader
     /**
      * Photo affichée en entier (nominations d'un conseil) : aucun recadrage,
      * seulement redressée selon l'orientation EXIF et réduite si son grand
-     * côté dépasse PHOTO_MAX_SIDE.
+     * côté dépasse $maxSide (PHOTO_MAX_SIDE par défaut ; les images d'un
+     * carrousel en demandent davantage, voir App\Controller\Admin\CarouselController).
      */
-    public function uploadPhoto(UploadedFile $file): string
+    public function uploadPhoto(UploadedFile $file, int $maxSide = self::PHOTO_MAX_SIDE): string
     {
         $image = $this->decode($file);
         imagepalettetotruecolor($image);
 
         $longSide = max(imagesx($image), imagesy($image));
-        if ($longSide > self::PHOTO_MAX_SIDE) {
-            $ratio = self::PHOTO_MAX_SIDE / $longSide;
+        if ($longSide > $maxSide) {
+            $ratio = $maxSide / $longSide;
             $scaled = imagecreatetruecolor((int) round(imagesx($image) * $ratio), (int) round(imagesy($image) * $ratio));
             imagealphablending($scaled, false);
             imagesavealpha($scaled, true);

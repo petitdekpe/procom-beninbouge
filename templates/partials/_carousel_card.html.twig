@@ -1,0 +1,23 @@
+{# Carte Carrousel : première image en 4:5, pastille « n images », rubrique et
+   titre. La carte entière est un lien vers la page du carrousel.
+   Attend : carousel (App\Entity\Carousel). Optionnel : isNew (badge « Nouveau »).
+   Styles : .bb-carousel-card* dans assets/styles/carousel.css. #}
+{% set thumb = carousel.thumbnail %}
+<a href="{{ path('app_carousel_show', { slug: carousel.slug }) }}" class="bb-carousel-card"{% if carousel.category %} style="--bb-cat:{{ carousel.category.color }}"{% endif %}>
+    <span class="bb-carousel-card-media">
+        {% if thumb %}<img src="{{ thumb }}" alt="" loading="lazy">{% endif %}
+    </span>
+    {% if isNew|default(false) %}
+        <span class="bb-chip bb-chip--tomato bb-carousel-card-badge">Nouveau</span>
+    {% endif %}
+    <span class="bb-carousel-card-count">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>
+        {{ carousel.slides|length }}<span class="bb-sr-only"> images</span>
+    </span>
+    <span class="bb-carousel-card-body">
+        {% if carousel.category %}
+            <span class="bb-carousel-card-cat"><span class="bb-dot" aria-hidden="true"></span>{{ carousel.category.name }}</span>
+        {% endif %}
+        <span class="bb-carousel-card-title"><span class="bb-sr-only">Voir le carrousel : </span>{{ carousel.title }}</span>
+    </span>
+</a>

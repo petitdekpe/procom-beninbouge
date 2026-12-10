@@ -1,0 +1,22 @@
+{# Section « Carrousels » de l'accueil : séries d'images façon Instagram, en
+   cartes 4:5. Chaque carte mène à la page du carrousel. Défilement horizontal
+   sur mobile. Attend : carousels (list<App\Entity\Carousel>, déjà publiés).
+   Rien n'est affiché sans carrousel. Styles : .bb-carousel-rail* dans assets/styles/carousel.css. #}
+{% if carousels|length > 0 %}
+    {% set newSince = date('-3 days') %}
+    <section id="carrousels" class="bb-container bb-section bb-carousel-rail" aria-labelledby="carousels-title">
+        <div class="bb-sec-head">
+            <div>
+                <span class="bb-kicker">À faire défiler</span>
+                <h2 id="carousels-title" class="bb-display bb-h2">Carrousels</h2>
+            </div>
+            <a href="{{ path('app_carousel_index') }}" class="bb-sec-link">Tous les carrousels <span aria-hidden="true">→</span></a>
+        </div>
+
+        <ul class="bb-carousel-rail-list">
+            {% for carousel in carousels %}
+                <li>{{ include('partials/_carousel_card.html.twig', { carousel: carousel, isNew: carousel.publishedAt and carousel.publishedAt > newSince }) }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

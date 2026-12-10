@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\ArticleRepository;
+use App\Repository\CarouselRepository;
 use App\Repository\CategoryRepository;
 use App\Repository\CouncilMeetingRepository;
 use App\Repository\DossierRepository;
@@ -17,6 +18,7 @@ final class SitemapController extends AbstractController
 {
     public function __construct(
         private ArticleRepository $articleRepository,
+        private CarouselRepository $carouselRepository,
         private CategoryRepository $categoryRepository,
         private CouncilMeetingRepository $councilRepository,
         private DossierRepository $dossierRepository,
@@ -34,6 +36,7 @@ final class SitemapController extends AbstractController
             'categories' => $this->categoryRepository->findAll(),
             'dossiers' => $this->dossierRepository->findBy([], ['id' => 'DESC']),
             'recaps' => $this->recapRepository->findLatestPublished(1000),
+            'carousels' => $this->carouselRepository->findLatestPublished(1000),
             'councils' => $this->councilRepository->findPublishedPage(1, 1000),
             'pages' => $this->pageRepository->findPublished(),
             'tags' => $this->tagRepository->findBy([], ['name' => 'ASC']),

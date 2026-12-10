@@ -71,6 +71,8 @@
                     {{ include('partials/home_sections/_council.html.twig', { council: council }) }}
                 {% endif %}
                 {{ include('partials/home_sections/_recap.html.twig', { recaps: recaps }) }}
+            {% elseif section.type.value == 'carousel' %}
+                {{ include('partials/home_sections/_carousel.html.twig', { carousels: carousels }) }}
             {% elseif section.type.value == 'videos' %}
                 {{ include('partials/home_sections/_videos.html.twig', { videos: videos }) }}
                 {# Deuxième bannière (emplacement « home_mid », /admin/bannieres). #}

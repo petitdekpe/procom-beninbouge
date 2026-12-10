@@ -10,6 +10,7 @@ enum HomeSectionType: string
     case PopularArticles = 'popular_articles';
     case Videos = 'videos';
     case Recap = 'recap';
+    case Carousel = 'carousel';
     case Podcasts = 'podcasts';
     case CategoryHighlight = 'category_highlight';
     case Contact = 'contact';

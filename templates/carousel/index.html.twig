@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% set carouselIndexUrl = page > 1 ? url('app_carousel_index', { page: page }) : url('app_carousel_index') %}
+
+{% block title %}Carrousels{% if page > 1 %} (page {{ page }}){% endif %} | {{ site_settings().siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: 'Carrousels | ' ~ site_settings().siteName,
+        metaDescription: "L'actualité en images à faire défiler : tous les carrousels de " ~ site_settings().siteName ~ '.',
+        canonicalUrl: carouselIndexUrl,
+    }) }}
+{% endblock %}
+
+{% block body %}
+<div>
+    {{ include('partials/_header.html.twig') }}
+
+    <main id="contenu">
+        {{ include('partials/_page_head.html.twig', {
+            crumbs: [{ label: 'Carrousels' }],
+            kicker: 'Carrousels',
+            title: "L'actualité",
+            accent: 'en images',
+            lead: "Des séries d'images à faire défiler, à lire en quelques secondes.",
+            color: '#CF3732',
+        }) }}
+
+        <section class="bb-container bb-section--tight" aria-label="Liste des carrousels">
+            {% if carousels|length > 0 %}
+                <ul class="bb-carousel-grid">
+                    {% for carousel in carousels %}
+                        <li>{{ include('partials/_carousel_card.html.twig', { carousel: carousel }) }}</li>
+                    {% endfor %}
+                </ul>
+                {{ include('partials/_pagination.html.twig', { page: page, pageCount: pageCount, route: 'app_carousel_index' }) }}
+            {% else %}
+                <p class="bb-empty">Aucun carrousel publié pour le moment.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+</div>
+{% endblock %}

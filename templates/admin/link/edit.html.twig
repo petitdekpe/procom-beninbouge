@@ -1,0 +1,9 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Modifier le lien{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-card" style="padding:28px">
+        {% include 'admin/link/_form.html.twig' with { heading: 'Modifier « ' ~ link.name ~ ' »' } %}
+    </div>
+{% endblock %}

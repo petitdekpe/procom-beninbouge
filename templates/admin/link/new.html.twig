@@ -1,0 +1,9 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau lien{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-card" style="padding:28px">
+        {% include 'admin/link/_form.html.twig' with { heading: 'Ajouter un lien' } %}
+    </div>
+{% endblock %}

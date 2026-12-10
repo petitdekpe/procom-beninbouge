@@ -701,20 +701,99 @@
 }
 
 .bb-library .bb-docs-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 16px;
+}
+
+.bb-library-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-r-md);
+    background: var(--bb-bg);
+    transition: border-color .15s, background-color .15s;
+}
+
+.bb-library-item:hover,
+.bb-library-item:focus-within {
+    border-color: var(--bb-hover);
+    background: var(--bb-surface-2);
+}
+
+.bb-library-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* Le lien du titre couvre toute la carte */
+.bb-library .bb-doc {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.bb-library .bb-doc::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--bb-r-md);
+}
+
+.bb-library .bb-doc:focus-visible {
+    outline: none;
+}
+
+.bb-library .bb-doc:focus-visible::after {
+    outline: 2px solid var(--bb-hover);
+    outline-offset: 2px;
+}
+
+.bb-library .bb-doc-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.35;
 }
 
 .bb-library-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
-    margin: 6px 0 0;
-    padding-inline: 16px;
+    margin: 0;
     font-size: 13px;
     color: var(--bb-ink-muted);
 }
 
+.bb-library-dl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    width: 36px;
+    height: 36px;
+    margin-top: auto;
+    border-radius: 50%;
+    background: var(--bb-ink);
+    color: var(--bb-bg);
+}
+
+.bb-library-item:hover .bb-library-dl {
+    background: var(--bb-hover);
+}
+
 .bb-library-meta a {
+    position: relative;
+    z-index: 1;
     text-decoration: underline;
 }
 

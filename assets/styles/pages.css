@@ -1774,6 +1774,131 @@ a.bb-aud-channel:hover {
     }
 }
 
+/* ---------- Facturation (grille tarifaire, templates/billing/) ---------- */
+.bb-bill-note {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 16px;
+    border-radius: var(--bb-r-pill);
+    background: var(--bb-gold);
+    color: var(--bb-black);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.bb-bill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+}
+
+.bb-bill-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: clamp(22px, 2.4vw, 30px);
+    border: 2px solid var(--bb-ink);
+    border-radius: var(--bb-r-lg);
+    background: var(--bb-surface);
+}
+
+.bb-bill-card-title {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.bb-bill-card-details {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--bb-ink-muted);
+}
+
+/* Le prix reste en bas de carte, quelle que soit la longueur du titre. */
+.bb-bill-price {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--bb-line);
+}
+
+.bb-bill-price-from {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--bb-green-text);
+}
+
+.bb-bill-price-value {
+    font-family: var(--bb-font-display);
+    font-size: clamp(34px, 3.2vw, 46px);
+    line-height: 1.05;
+    white-space: nowrap;
+}
+
+.bb-bill-price-value span {
+    font-family: var(--bb-font-body);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--bb-ink-muted);
+}
+
+.bb-bill-price-value--quote {
+    white-space: normal;
+}
+
+.bb-bill-price-alt {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--bb-ink-muted);
+}
+
+.bb-bill-card-extra {
+    padding: 10px 14px;
+    border-radius: var(--bb-r-md);
+    background: var(--bb-surface-2);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.bb-bill-card-extra span {
+    display: block;
+    color: var(--bb-ink-muted);
+}
+
+.bb-bill-networks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bb-bill-networks li {
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, .4);
+    border-radius: var(--bb-r-pill);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.bb-bill-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bb-bill-signature {
+    margin-top: 28px;
+    font-weight: 800;
+}
+
+@media (max-width: 1023px) {
+    .bb-bill-figures {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ---------- Accès à l'administration (connexion, double authentification) ---------- */
 .bb-auth {
     display: flex;

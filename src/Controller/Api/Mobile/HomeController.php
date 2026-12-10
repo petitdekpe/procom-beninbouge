@@ -49,7 +49,8 @@ final class HomeController extends AbstractMobileController
         $allStats = $this->isGranted('stats.view');
 
         $items = [];
-        if ($browse && 'recaps' !== $filter) {
+        // Les filtres « recaps » et « carousels » ne montrent que leur propre contenu.
+        if ($browse && \in_array($filter, ['all', 'articles', 'drafts'], true)) {
             foreach ($this->latestArticles($filter) as $row) {
                 $items[] = $row;
             }

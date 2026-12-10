@@ -190,6 +190,14 @@ final class MobileContentApiTest extends WebTestCase
         self::assertCount(1, $this->call('GET', '/carousels', $journalist)['items']);
         self::assertSame($carousel['id'], $this->call('GET', '/carousels/'.$carousel['id'], $journalist)['carousel']['id']);
 
+        // Un article publié existe : il ne doit apparaître que dans « Tous » et « Articles », jamais dans « Carrousels ».
+        $article = $this->call('POST', '/articles', $admin, ['clientId' => 'filtre-0001', 'title' => 'Un article', 'content' => '<p>x</p>', 'categoryId' => $this->categoryId])['article'];
+        $this->call('POST', '/articles/'.$article['id'].'/actions/publish', $admin, ['version' => $article['version']]);
+        $types = static fn (array $items): array => array_values(array_unique(array_column($items, 'type')));
+        self::assertSame(['carousel'], $types($this->call('GET', '/home?filter=carousels', $admin)['items']));
+        self::assertSame(['article'], $types($this->call('GET', '/home?filter=articles', $admin)['items']));
+        self::assertEqualsCanonicalizing(['article', 'carousel'], $types($this->call('GET', '/home?filter=all', $admin)['items']));
+
         $item = $this->call('GET', '/home?filter=carousels', $journalist)['items'][0];
         self::assertSame('carousel', $item['type']);
         self::assertSame(3, $item['imageCount']);

@@ -1,0 +1,137 @@
+{% extends 'base.html.twig' %}
+
+{# Page « Facturation » : la grille tarifaire vers laquelle on renvoie les
+   clients qui nous écrivent sur WhatsApp, avant de les recevoir en appel.
+   Page de travail : noindex, hors sitemap et hors menus, partagée par lien.
+   Données : App\Controller\BillingController. Styles : .bb-bill* dans
+   assets/styles/pages.css (le reste vient de .bb-about* et .bb-section-*). #}
+
+{% set settings = site_settings() %}
+{% set billingUrl = url('app_billing') %}
+
+{% block title %}Facturation et tarifs | {{ settings.siteName }}{% endblock %}
+
+{% block stylesheets %}
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="canonical" href="{{ billingUrl }}">
+{% endblock %}
+
+{% block body %}
+<div class="bb-bill">
+
+    {{ include('partials/_header.html.twig') }}
+
+    {# ===== EN-TÊTE ===== #}
+    <section class="bb-about-hero">
+        <div class="bb-about-inner">
+            <span class="bb-section-badge">Facturation</span>
+            <h1 class="bb-aud-statement">Nos prestations <span class="bb-accent-forest">et nos tarifs</span>.</h1>
+            <p class="bb-section-lead">Voici une sélection de prestations adaptées et pensées pour garantir la couverture communication optimale d'un projet. Parcourez-les avant notre échange téléphonique : nous les ajustons ensemble selon l'envergure de votre projet.</p>
+            <p class="bb-bill-note">Les tarifs sont non figés et modulables.</p>
+        </div>
+    </section>
+
+    {# ===== PRESTATIONS ===== #}
+    <section class="bb-about-section bb-about-section--flush">
+        <div class="bb-about-inner">
+            <div class="bb-section-head">
+                <span class="bb-section-badge">Création et couverture</span>
+                <h2 class="bb-section-title">Nos prestations</h2>
+            </div>
+            <div class="bb-bill-grid">
+                {% for item in services %}
+                    {{ include('billing/_card.html.twig', { item: item }) }}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {# ===== SIMPLE DIFFUSION ===== #}
+    <section class="bb-about-section">
+        <div class="bb-about-inner">
+            <div class="bb-section-head">
+                <span class="bb-section-badge">Simple diffusion</span>
+                <h2 class="bb-section-title">Vous avez déjà votre contenu</h2>
+                <p class="bb-section-lead">Vous pouvez aussi nous soumettre du contenu pour simple diffusion. Ces tarifs valent pour une seule diffusion.</p>
+            </div>
+            <div class="bb-bill-grid">
+                {% for item in broadcasts %}
+                    {{ include('billing/_card.html.twig', { item: item }) }}
+                {% endfor %}
+            </div>
+            <p class="bb-aud-source">Nous nous réservons le droit d'apprécier si le contenu est conforme à notre ligne éditoriale et de le formater au besoin.</p>
+        </div>
+    </section>
+
+    {# ===== CONDITIONS ===== #}
+    <section class="bb-about-section bb-about-section--tinted">
+        <div class="bb-about-inner">
+            <div class="bb-section-head">
+                <span class="bb-section-badge">À savoir</span>
+                <h2 class="bb-section-title">Conditions</h2>
+            </div>
+            <div class="bb-about-grid-2">
+                <article class="bb-about-card bb-about-card--green">
+                    <h3 class="bb-about-card-title">TVA de 18 %</h3>
+                    <p>Une TVA de 18 % est ajoutée pour obtenir le montant TTC. Sous chaque tarif, nous indiquons le montant dans l'autre base (HT ou TTC) pour que vous puissiez comparer.</p>
+                </article>
+                <article class="bb-about-card bb-about-card--navy">
+                    <h3 class="bb-about-card-title">Une seule diffusion</h3>
+                    <p>Toutes les diffusions se font une seule fois, sur tous les canaux du média.</p>
+                    <ul class="bb-bill-networks" aria-label="Réseaux sociaux de diffusion">
+                        {% for network in networks %}
+                            <li>{{ network }}</li>
+                        {% endfor %}
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# ===== PORTÉE ===== #}
+    <section class="bb-about-section">
+        <div class="bb-about-inner">
+            <div class="bb-section-head">
+                <span class="bb-section-badge">Notre portée</span>
+                <h2 class="bb-section-title">Ce que vous touchez en nous confiant votre projet</h2>
+            </div>
+            <div class="bb-about-figures bb-bill-figures">
+                <div class="bb-about-figure">
+                    <p class="bb-about-figure-value">850 000+</p>
+                    <p class="bb-about-figure-label">abonnés sur nos canaux digitaux</p>
+                </div>
+                <div class="bb-about-figure">
+                    <p class="bb-about-figure-value">100 M+</p>
+                    <p class="bb-about-figure-label">de vues en 2025</p>
+                </div>
+                <div class="bb-about-figure">
+                    <p class="bb-about-figure-value">250 M+</p>
+                    <p class="bb-about-figure-label">de vues déjà en 2026</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ===== APPEL ===== #}
+    <section class="bb-about-section bb-about-section--tinted">
+        <div class="bb-about-inner">
+            <div class="bb-about-cta">
+                <h2>Parlons de votre projet</h2>
+                <p>Nous restons ouverts à tout besoin de renseignements supplémentaires et de dispositions pratiques à prendre. Notre équipe vous appelle pour construire l'offre qui vous convient.</p>
+                <div class="bb-about-cta-actions">
+                    {% if settings.contactPhone %}
+                        <a href="tel:{{ settings.contactPhone|replace({' ': ''}) }}" class="bb-about-cta-primary">Appeler {{ settings.contactPhone }}</a>
+                        <a href="{{ path('app_contact') }}" class="bb-about-cta-secondary">Nous écrire</a>
+                    {% else %}
+                        <a href="{{ path('app_contact') }}" class="bb-about-cta-primary">Nous écrire</a>
+                    {% endif %}
+                </div>
+                <p class="bb-bill-signature">L'équipe {{ settings.siteName }}</p>
+            </div>
+        </div>
+    </section>
+
+    {{ include('partials/_footer.html.twig') }}
+
+</div>
+{% endblock %}

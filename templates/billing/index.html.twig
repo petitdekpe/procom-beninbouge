@@ -1,15 +1,31 @@
 {% extends 'base.html.twig' %}
 
-{# Page « Facturation » : la grille tarifaire vers laquelle on renvoie les
-   clients qui nous écrivent sur WhatsApp, avant de les recevoir en appel.
+{# Page « Facturation » : le parcours vers lequel on renvoie les clients qui
+   nous écrivent sur WhatsApp, avant de les recevoir en appel. Une question
+   par écran, pensée pour le mobile : les prestations (cartes carrées), puis
+   pour chacune « ce tarif vous convient-il ? » (oui, ou je propose mon prix),
+   puis nom, téléphone, précisions et récapitulatif. La demande arrive dans
+   l'admin (Audience → Demandes de devis).
    Page de travail : noindex, hors sitemap et hors menus, partagée par lien.
-   Données : App\Controller\BillingController. Styles : .bb-bill* dans
-   assets/styles/pages.css (le reste vient de .bb-about* et .bb-section-*). #}
+   Envoi : App\Controller\BillingController. Enchaînement des écrans :
+   assets/controllers/billing_controller.js. Écrans : billing/_tile.html.twig
+   et billing/_item_step.html.twig. Styles : .bb-wz*, .bb-sq* et .bb-bill*
+   dans assets/styles/pages.css. #}
 
 {% set settings = site_settings() %}
 {% set billingUrl = url('app_billing') %}
+{% set success = app.flashes('billing_success')|first %}
+{% set sessionError = app.flashes('billing_error')|first %}
+{% set countryCodes = constant('App\\Contact\\CountryCallingCodes::LIST') %}
+{% set selectedCode = old.countryCode|default(constant('App\\Contact\\CountryCallingCodes::DEFAULT')) %}
+{% set choices = old.choices|default({}) %}
+{# Parcours choisi à la première question ; après une erreur, déduit des prestations cochées si besoin. #}
+{% set path = old.path|default('') %}
+{% if path == '' and choices|length > 0 %}
+    {% set path = broadcasts|filter(b => choices[b.key] is defined)|length > 0 ? 'broadcast' : 'service' %}
+{% endif %}
 
-{% block title %}Facturation et tarifs | {{ settings.siteName }}{% endblock %}
+{% block title %}Votre offre sur mesure | {{ settings.siteName }}{% endblock %}
 
 {% block stylesheets %}
     <meta name="robots" content="noindex, nofollow">
@@ -21,50 +37,231 @@
 
     {{ include('partials/_header.html.twig') }}
 
-    {# ===== EN-TÊTE ===== #}
-    <section class="bb-about-hero">
+    {# ===== CONFIRMATION ===== #}
+    {% if success %}
+        <section class="bb-about-hero">
+            <div class="bb-about-inner">
+                <div class="bb-bill-thanks" role="status">
+                    <span class="bb-section-badge">Demande reçue</span>
+                    <h1 class="bb-aud-statement">Merci{% if success.name %} {{ success.name|split(' ')|first }}{% endif %}, <span class="bb-accent-forest">c'est noté</span>.</h1>
+                    <p class="bb-section-lead">Notre équipe vous appelle très bientôt. Elle aura sous les yeux votre sélection{% if success.hasOffer %} et vos propositions de prix, qu'elle étudie avant l'appel{% endif %}.</p>
+
+                    {% if success.lines|length > 0 %}
+                        <ul class="bb-bill-recap">
+                            {% for line in success.lines %}
+                                <li>
+                                    <strong>{{ line.title }}</strong>
+                                    {% if line.listPrice is null %}
+                                        <span>{{ line.offer ? 'Votre budget : ' ~ line.offer|format_number ~ ' FCFA ' ~ line.basis : 'Sur devis' }}</span>
+                                    {% elseif line.offer %}
+                                        <span>Votre proposition : {{ line.offer|format_number }} FCFA {{ line.basis }} <em>(tarif pratiqué : {{ line.listPrice|format_number }})</em></span>
+                                    {% else %}
+                                        <span>Tarif pratiqué : {{ line.listPrice|format_number }} FCFA {{ line.basis }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    <div class="bb-about-cta-actions">
+                        <a href="{{ path('app_home') }}" class="bb-about-cta-primary">Retour au site</a>
+                        {% if settings.whatsappUrl %}<a href="{{ settings.whatsappUrl }}" target="_blank" rel="noopener" class="bb-about-cta-secondary">Suivre notre chaîne WhatsApp</a>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+    {% else %}
+
+    {# ===== EN-TÊTE (court : sur mobile, le parcours doit être visible tout de suite) ===== #}
+    <section class="bb-about-hero bb-bill-hero">
         <div class="bb-about-inner">
             <span class="bb-section-badge">Facturation</span>
-            <h1 class="bb-aud-statement">Nos prestations <span class="bb-accent-forest">et nos tarifs</span>.</h1>
-            <p class="bb-section-lead">Voici une sélection de prestations adaptées et pensées pour garantir la couverture communication optimale d'un projet. Parcourez-les avant notre échange téléphonique : nous les ajustons ensemble selon l'envergure de votre projet.</p>
-            <p class="bb-bill-note">Les tarifs sont non figés et modulables.</p>
+            <h1 class="bb-aud-statement">Composez <span class="bb-accent-forest">votre offre</span>.</h1>
+            <p class="bb-section-lead">Quelques questions, une à la fois : vos prestations, notre tarif, et votre prix si vous voulez en proposer un. Notre équipe vous appelle ensuite.</p>
         </div>
     </section>
 
-    {# ===== PRESTATIONS ===== #}
-    <section class="bb-about-section bb-about-section--flush">
-        <div class="bb-about-inner">
-            <div class="bb-section-head">
-                <span class="bb-section-badge">Création et couverture</span>
-                <h2 class="bb-section-title">Nos prestations</h2>
-            </div>
-            <div class="bb-bill-grid">
-                {% for item in services %}
-                    {{ include('billing/_card.html.twig', { item: item }) }}
-                {% endfor %}
-            </div>
+    {# ===== PARCOURS : une question par écran ===== #}
+    <form method="post" action="{{ path('app_billing_submit') }}" class="bb-wz bb-bill-form" novalidate
+          data-controller="billing" data-billing-vat-value="{{ constant('App\\Billing\\TariffCatalog::VAT_RATE') }}">
+        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('billing') }}">
+        <div class="bb-hp" aria-hidden="true">
+            <label for="billing-website">Ne pas remplir</label>
+            <input type="text" id="billing-website" name="website" tabindex="-1" autocomplete="off">
         </div>
-    </section>
 
-    {# ===== SIMPLE DIFFUSION ===== #}
-    <section class="bb-about-section">
-        <div class="bb-about-inner">
-            <div class="bb-section-head">
-                <span class="bb-section-badge">Simple diffusion</span>
-                <h2 class="bb-section-title">Vous avez déjà votre contenu</h2>
-                <p class="bb-section-lead">Vous pouvez aussi nous soumettre du contenu pour simple diffusion. Ces tarifs valent pour une seule diffusion.</p>
-            </div>
-            <div class="bb-bill-grid">
-                {% for item in broadcasts %}
-                    {{ include('billing/_card.html.twig', { item: item }) }}
-                {% endfor %}
-            </div>
-            <p class="bb-aud-source">Nous nous réservons le droit d'apprécier si le contenu est conforme à notre ligne éditoriale et de le formater au besoin.</p>
+        {% if sessionError %}
+            <div class="bb-alert bb-alert-error" role="alert">{{ sessionError }}</div>
+        {% elseif errors|length > 0 %}
+            <div class="bb-alert bb-alert-error" role="alert">Votre demande n'a pas pu être envoyée : vérifiez le point signalé.</div>
+        {% endif %}
+
+        <div class="bb-wz-progress" aria-live="polite">
+            <p class="bb-wz-progress-label" data-billing-target="label"></p>
+            <div class="bb-wz-bar" aria-hidden="true"><span data-billing-target="bar"></span></div>
         </div>
-    </section>
+
+        <div class="bb-wz-stage">
+            {# ----- Question 1 : création ou simple diffusion ----- #}
+            <section class="bb-wz-step" data-billing-target="step" data-kind="path" data-error="0">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Pour commencer</p>
+                <h2 class="bb-wz-q">De quoi avez-vous besoin&nbsp;?</h2>
+                <div class="bb-wz-choices bb-wz-choices--path">
+                    <label class="bb-wz-choice">
+                        <input type="radio" name="path" value="service"{{ path == 'service' ? ' checked' }} data-action="change->billing#update">
+                        <span class="bb-wz-choice-face">
+                            {{ include('billing/_icon.html.twig', { icon: 'camera' }) }}
+                            <strong>Création</strong>
+                            <span>Création et couverture</span>
+                        </span>
+                    </label>
+                    <label class="bb-wz-choice">
+                        <input type="radio" name="path" value="broadcast"{{ path == 'broadcast' ? ' checked' }} data-action="change->billing#update">
+                        <span class="bb-wz-choice-face">
+                            {{ include('billing/_icon.html.twig', { icon: 'megaphone' }) }}
+                            <strong>Diffusion</strong>
+                            <span>Vous avez déjà votre contenu&nbsp;? Simple diffusion</span>
+                        </span>
+                    </label>
+                </div>
+                {{ include('billing/_more.html.twig', { paragraphs: [
+                    "Création et couverture : notre équipe produit le contenu pour vous (stories, photos, vidéo, visuels, documentaire, passage télé). La plupart de ces formules incluent sa diffusion sur nos canaux.",
+                    "Simple diffusion : vous avez déjà vos visuels, votre vidéo ou vos photos. Nous les publions une fois sur tous nos canaux, après avoir vérifié qu'ils respectent notre ligne éditoriale.",
+                    "Les canaux digitaux de Bénin Bouge cumulent plus de 850 000 abonnés, plus de 100 millions de vues en 2025 et déjà plus de 250 millions en 2026.",
+                ] }) }}
+            </section>
+
+            {# ----- Question 2 : les prestations du parcours choisi (cartes carrées) ----- #}
+            <section class="bb-wz-step" data-billing-target="step" data-kind="select" data-error="{{ errors.services is defined ? '1' : '0' }}">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Vos prestations</p>
+                <h2 class="bb-wz-q">Qu'est-ce qui vous intéresse&nbsp;?</h2>
+                <p class="bb-wz-hint">Touchez une ou plusieurs prestations.</p>
+                {% if errors.services is defined %}<p class="bb-field-error">{{ errors.services }}</p>{% endif %}
+
+                <div class="bb-wz-groupblock" data-group="service">
+                    <h3 class="bb-wz-group">Création et couverture</h3>
+                    <div class="bb-sq-grid">
+                        {% for item in services %}
+                            {{ include('billing/_tile.html.twig', { item: item, checked: choices[item.key] is defined }) }}
+                        {% endfor %}
+                    </div>
+                    {{ include('billing/_more.html.twig', { paragraphs: [
+                        "Vous pouvez choisir plusieurs prestations : nous les combinons dans une même offre.",
+                        "Les prix affichés sont des tarifs de départ, non figés et modulables selon l'envergure de votre projet. À l'écran suivant, pour chaque prestation, vous pourrez accepter le tarif ou proposer le vôtre.",
+                        "Certains tarifs sont donnés TTC, d'autres HT : une TVA de 18 % s'ajoute au montant HT. La lettre F signifie FCFA.",
+                    ] }) }}
+                </div>
+
+                <div class="bb-wz-groupblock" data-group="broadcast">
+                    <h3 class="bb-wz-group">Vous avez déjà votre contenu&nbsp;? Simple diffusion</h3>
+                    <div class="bb-sq-grid">
+                        {% for item in broadcasts %}
+                            {{ include('billing/_tile.html.twig', { item: item, checked: choices[item.key] is defined }) }}
+                        {% endfor %}
+                    </div>
+                    {{ include('billing/_more.html.twig', { paragraphs: [
+                        "Chaque prix correspond à une seule diffusion, faite en une fois sur tous nos canaux : " ~ networks|join(', ', ' et ') ~ ".",
+                        "Nous nous réservons le droit d'apprécier si le contenu est conforme à notre ligne éditoriale et de le formater au besoin.",
+                        "Les prix affichés sont des tarifs de départ, en TTC (TVA de 18 % incluse). La lettre F signifie FCFA.",
+                    ] }) }}
+                </div>
+            </section>
+
+            {# ----- Une question par prestation cochée ----- #}
+            {% for item in services|merge(broadcasts) %}
+                {{ include('billing/_item_step.html.twig', {
+                    item: item,
+                    choice: choices[item.key] ?? null,
+                    error: errors['item_' ~ item.key] ?? null,
+                }) }}
+            {% endfor %}
+
+            {# ----- Coordonnées : une question par écran ----- #}
+            <section class="bb-wz-step" data-billing-target="step" data-kind="name" data-error="{{ errors.fullName is defined ? '1' : '0' }}">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Vos coordonnées</p>
+                <h2 class="bb-wz-q">Comment vous appelez-vous&nbsp;?</h2>
+                <label for="billing-name" class="bb-sr-only">Nom et prénom</label>
+                <input type="text" id="billing-name" name="fullName" class="bb-wz-input{{ errors.fullName is defined ? ' is-invalid' }}" placeholder="Nom et prénom" value="{{ old.fullName|default('') }}" required minlength="2" maxlength="100" autocomplete="name" data-action="input->billing#update" data-billing-target="name"{% if errors.fullName is defined %} aria-invalid="true"{% endif %}>
+                {% if errors.fullName is defined %}<p class="bb-field-error">{{ errors.fullName }}</p>{% endif %}
+                {{ include('billing/_more.html.twig', { paragraphs: [
+                    "Votre nom permet à l'équipe de savoir à qui elle parle lorsqu'elle vous appelle.",
+                    "Vos informations servent uniquement à traiter votre demande. Elles ne sont ni publiées ni partagées.",
+                ] }) }}
+            </section>
+
+            <section class="bb-wz-step" data-billing-target="step" data-kind="phone" data-error="{{ errors.phone is defined ? '1' : '0' }}">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Vos coordonnées</p>
+                <h2 class="bb-wz-q">Sur quel numéro pouvons-nous vous appeler&nbsp;?</h2>
+                <p class="bb-wz-hint">Notre équipe vous appelle pour discuter de votre projet.</p>
+                <label for="billing-country" class="bb-sr-only">Indicatif pays</label>
+                <select id="billing-country" name="countryCode" class="bb-wz-input bb-select" data-action="change->billing#update" data-billing-target="country">
+                    {% for code, country in countryCodes %}
+                        <option value="{{ code }}"{% if code == selectedCode %} selected{% endif %}>{{ country }} ({{ code }})</option>
+                    {% endfor %}
+                </select>
+                <label for="billing-phone" class="bb-sr-only">Numéro de téléphone</label>
+                <input type="tel" id="billing-phone" name="phone" class="bb-wz-input{{ errors.phone is defined ? ' is-invalid' }}" placeholder="XX XX XX XX XX" value="{{ old.phone|default('') }}" required inputmode="numeric" pattern="[0-9 ]*" maxlength="20" autocomplete="tel-national" data-action="input->billing#update" data-billing-target="phone"{% if errors.phone is defined %} aria-invalid="true"{% endif %}>
+                {% if errors.phone is defined %}<p class="bb-field-error">{{ errors.phone }}</p>{% endif %}
+                {{ include('billing/_more.html.twig', { paragraphs: [
+                    "C'est sur ce numéro que l'équipe vous appelle pour discuter de vos choix et finaliser l'offre. Un numéro WhatsApp convient.",
+                    "Vous n'êtes pas au Bénin ? Choisissez l'indicatif de votre pays dans la liste.",
+                ] }) }}
+            </section>
+
+            <section class="bb-wz-step" data-billing-target="step" data-kind="details" data-error="{{ (errors.email is defined or errors.organization is defined or errors.message is defined) ? '1' : '0' }}">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Pour finir</p>
+                <h2 class="bb-wz-q">Un mot sur votre projet&nbsp;?</h2>
+                <p class="bb-wz-hint">Tout est facultatif, mais cela aide l'équipe à préparer l'appel.</p>
+                <label for="billing-organization" class="bb-wz-label">Organisation ou projet</label>
+                <input type="text" id="billing-organization" name="organization" class="bb-wz-input{{ errors.organization is defined ? ' is-invalid' }}" placeholder="Nom de votre structure ou de votre événement" value="{{ old.organization|default('') }}" maxlength="150" autocomplete="organization" data-billing-target="organization">
+                {% if errors.organization is defined %}<p class="bb-field-error">{{ errors.organization }}</p>{% endif %}
+                <label for="billing-email" class="bb-wz-label">Email</label>
+                <input type="email" id="billing-email" name="email" class="bb-wz-input{{ errors.email is defined ? ' is-invalid' }}" placeholder="Votre adresse email" value="{{ old.email|default('') }}" maxlength="180" autocomplete="email">
+                {% if errors.email is defined %}<p class="bb-field-error">{{ errors.email }}</p>{% endif %}
+                <label for="billing-message" class="bb-wz-label">Votre projet en quelques mots</label>
+                <textarea id="billing-message" name="message" class="bb-wz-input bb-textarea{{ errors.message is defined ? ' is-invalid' }}" placeholder="Date, lieu, objectif, délais…" maxlength="1000">{{ old.message|default('') }}</textarea>
+                {% if errors.message is defined %}<p class="bb-field-error">{{ errors.message }}</p>{% endif %}
+                {{ include('billing/_more.html.twig', { paragraphs: [
+                    "Date, lieu, nombre de participants, objectif de communication, délais : plus l'équipe en sait avant l'appel, plus l'échange est rapide et l'offre ajustée à votre projet.",
+                    "Votre email nous permet de vous écrire si besoin. Vous pouvez passer cette étape.",
+                ] }) }}
+            </section>
+
+            {# ----- Récapitulatif, rempli par le JavaScript à partir des réponses ----- #}
+            <section class="bb-wz-step" data-billing-target="step" data-kind="recap" data-error="0">
+                <p class="bb-wz-kicker" data-billing-target="kicker">Dernière étape</p>
+                <h2 class="bb-wz-q">On récapitule&nbsp;?</h2>
+                <ul class="bb-wz-recap" data-billing-target="recapList"></ul>
+                <div class="bb-wz-totals">
+                    <p>Tarif pratiqué <strong data-billing-target="listTotal">0 FCFA TTC</strong></p>
+                    <p class="bb-wz-totals-offer" data-billing-target="offerRow" hidden>Avec vos propositions <strong data-billing-target="offerTotal">0 FCFA TTC</strong></p>
+                    <p class="bb-wz-totals-note" data-billing-target="quoteNote" hidden>Prestations sur devis non comptées dans les totaux.</p>
+                    <p class="bb-wz-totals-note">Totaux en TTC (TVA de 18 %).</p>
+                </div>
+                <p class="bb-wz-who" data-billing-target="who"></p>
+                <button type="submit" class="bb-wz-submit">Envoyer ma demande</button>
+                <p class="bb-bill-fineprint">Un membre de l'équipe vous appelle pour en discuter. Envoyer une demande, avec ou sans proposition de prix, ne vous engage à rien.</p>
+                {{ include('billing/_more.html.twig', { paragraphs: [
+                    "Envoyer votre demande ne déclenche aucune facturation. L'équipe reçoit vos choix et vos propositions, les étudie, puis vous appelle pour en discuter.",
+                    "Le montant définitif est fixé ensemble lors de cet échange, selon l'envergure de votre projet.",
+                    "Les totaux sont donnés en TTC (TVA de 18 %). Les prestations sur devis n'y sont pas comptées : leur budget, si vous en avez indiqué un, figure sur leur ligne.",
+                ] }) }}
+            </section>
+        </div>
+
+        <div class="bb-wz-nav">
+            <button type="button" class="bb-wz-back" data-billing-target="back" data-action="billing#back" aria-label="Question précédente">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Retour</span>
+            </button>
+            <button type="button" class="bb-wz-next" data-billing-target="next" data-action="billing#next">Continuer</button>
+        </div>
+    </form>
+
+    {% endif %}
 
     {# ===== CONDITIONS ===== #}
-    <section class="bb-about-section bb-about-section--tinted">
+    <section class="bb-about-section">
         <div class="bb-about-inner">
             <div class="bb-section-head">
                 <span class="bb-section-badge">À savoir</span>
@@ -73,7 +270,7 @@
             <div class="bb-about-grid-2">
                 <article class="bb-about-card bb-about-card--green">
                     <h3 class="bb-about-card-title">TVA de 18 %</h3>
-                    <p>Une TVA de 18 % est ajoutée pour obtenir le montant TTC. Sous chaque tarif, nous indiquons le montant dans l'autre base (HT ou TTC) pour que vous puissiez comparer.</p>
+                    <p>Une TVA de 18 % est ajoutée pour obtenir le montant TTC. Sous chaque tarif, nous indiquons le montant dans l'autre base (HT ou TTC) pour que vous puissiez comparer. Les totaux sont toujours donnés en TTC.</p>
                 </article>
                 <article class="bb-about-card bb-about-card--navy">
                     <h3 class="bb-about-card-title">Une seule diffusion</h3>
@@ -89,7 +286,7 @@
     </section>
 
     {# ===== PORTÉE ===== #}
-    <section class="bb-about-section">
+    <section class="bb-about-section bb-about-section--tinted">
         <div class="bb-about-inner">
             <div class="bb-section-head">
                 <span class="bb-section-badge">Notre portée</span>
@@ -109,25 +306,7 @@
                     <p class="bb-about-figure-label">de vues déjà en 2026</p>
                 </div>
             </div>
-        </div>
-    </section>
-
-    {# ===== APPEL ===== #}
-    <section class="bb-about-section bb-about-section--tinted">
-        <div class="bb-about-inner">
-            <div class="bb-about-cta">
-                <h2>Parlons de votre projet</h2>
-                <p>Nous restons ouverts à tout besoin de renseignements supplémentaires et de dispositions pratiques à prendre. Notre équipe vous appelle pour construire l'offre qui vous convient.</p>
-                <div class="bb-about-cta-actions">
-                    {% if settings.contactPhone %}
-                        <a href="tel:{{ settings.contactPhone|replace({' ': ''}) }}" class="bb-about-cta-primary">Appeler {{ settings.contactPhone }}</a>
-                        <a href="{{ path('app_contact') }}" class="bb-about-cta-secondary">Nous écrire</a>
-                    {% else %}
-                        <a href="{{ path('app_contact') }}" class="bb-about-cta-primary">Nous écrire</a>
-                    {% endif %}
-                </div>
-                <p class="bb-bill-signature">L'équipe {{ settings.siteName }}</p>
-            </div>
+            <p class="bb-bill-signature">Nous restons ouverts à tout besoin de renseignements supplémentaires et de dispositions pratiques à prendre.<br>L'équipe {{ settings.siteName }}</p>
         </div>
     </section>
 

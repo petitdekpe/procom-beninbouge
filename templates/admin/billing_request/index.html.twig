@@ -1,0 +1,121 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Demandes de devis{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Demandes de devis</h1>
+    </div>
+    <p class="bo-muted" style="margin:0 0 12px;font-size:13px">Envoyées depuis la page Facturation, avec le lien partagé aux clients WhatsApp. Chaque ligne montre le tarif pratiqué et, quand le client en propose un, son prix : à lire avant de le rappeler.</p>
+
+    <div class="bo-toolbar">
+        <div class="bo-filters">
+            <a href="{{ path('admin_billing_request_index') }}" class="bo-pill {{ view == 'unread' ? 'active' : '' }}">Non lues{% if unreadCount > 0 %} ({{ unreadCount }}){% endif %}</a>
+            <a href="{{ path('admin_billing_request_index', { filter: 'all' }) }}" class="bo-pill {{ view == 'all' ? 'active' : '' }}">Toutes</a>
+            <a href="{{ path('admin_billing_request_index', { filter: 'spam' }) }}" class="bo-pill {{ view == 'spam' ? 'active' : '' }}">Spam{% if spamCount > 0 %} ({{ spamCount }}){% endif %}</a>
+        </div>
+    </div>
+
+    {% if view == 'spam' %}
+        <p class="bo-muted" style="margin:0 0 12px;font-size:13px">Demandes repérées automatiquement comme indésirables, jamais supprimées sans votre action. Si l’une d’elles est légitime, qualifiez-la « Nouveau » pour la remettre dans la boîte de réception.</p>
+    {% endif %}
+
+    <div class="bo-card">
+        {% if requests|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>Client</th><th>Prestations</th><th>Qualification</th><th>Date</th><th style="text-align:right">Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for billing in requests %}
+                        <tr{% if not billing.read and not billing.spam %} style="background:#fffbea"{% endif %}>
+                            <td style="font-weight:700;white-space:nowrap;vertical-align:top">
+                                {{ billing.fullName }}
+                                {% if billing.organization %}<div class="bo-muted" style="font-weight:400;font-size:11.5px">{{ billing.organization }}</div>{% endif %}
+                                <div class="bo-muted" style="font-weight:400;font-size:11.5px">
+                                    <a href="tel:{{ billing.phone }}">{{ billing.phone }}</a>
+                                    · <a href="https://wa.me/{{ billing.whatsappNumber }}" target="_blank" rel="noopener">WhatsApp</a>
+                                </div>
+                                {% if billing.email %}<div class="bo-muted" style="font-weight:400;font-size:11.5px"><a href="mailto:{{ billing.email }}">{{ billing.email }}</a></div>{% endif %}
+                            </td>
+                            <td style="min-width:360px;vertical-align:top">
+                                {% for item in billing.items %}
+                                    <div style="padding:6px 0;{{ not loop.first ? 'border-top:1px solid #eee;' }}">
+                                        <div style="font-weight:700">{{ item.title }}</div>
+                                        <div style="font-size:12.5px">
+                                            {% if item.listPrice is null %}
+                                                <span class="bo-muted">Sur devis</span>
+                                                {% if item.offer %}· budget du client : <strong>{{ item.offer|format_number }} FCFA {{ item.basis }}</strong>{% endif %}
+                                            {% else %}
+                                                <span class="bo-muted">Tarif pratiqué : {{ item.from ? 'dès ' }}{{ item.listPrice|format_number }} FCFA {{ item.basis }}</span>
+                                                {% if item.offer %}
+                                                    {% set gap = ((item.offer - item.listPrice) / item.listPrice * 100)|round %}
+                                                    · <strong style="color:#b54708">Propose {{ item.offer|format_number }} FCFA {{ item.basis }}</strong>
+                                                    <span class="bo-muted">({{ gap > 0 ? '+' }}{{ gap }} %)</span>
+                                                {% else %}
+                                                    · <span style="color:#1f6b3d;font-weight:700">tarif accepté</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                                <div style="margin-top:8px;padding-top:8px;border-top:2px solid #ddd;font-size:13px">
+                                    Total pratiqué : <strong>{{ billing.listTotalTtc|format_number }} FCFA TTC</strong>
+                                    {% if billing.hasOffer %}
+                                        <br>Total proposé : <strong style="color:#b54708">{{ billing.offerTotalTtc|format_number }} FCFA TTC</strong>
+                                        {% if billing.offerGapPercent is not null %}<span class="bo-muted">({{ billing.offerGapPercent > 0 ? '+' }}{{ billing.offerGapPercent }} %)</span>{% endif %}
+                                    {% endif %}
+                                    <div class="bo-muted" style="font-size:11.5px">Totaux en TTC, prestations sur devis exclues (leur budget est sur leur ligne).</div>
+                                </div>
+                                {% if billing.message %}
+                                    <div style="margin-top:8px;white-space:pre-line;font-size:13px"><span class="bo-muted">Projet :</span> {{ billing.message }}</div>
+                                {% endif %}
+                            </td>
+                            <td style="white-space:nowrap;vertical-align:top">
+                                <form method="post" action="{{ path('admin_billing_request_status', { id: billing.id, filter: filter }) }}">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Qualification de la demande de {{ billing.fullName }}">
+                                        {% for status in statuses %}
+                                            <option value="{{ status.value }}"{{ status == billing.status ? ' selected' }}>{{ status.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <noscript><button type="submit" class="bo-btn bo-btn-muted">OK</button></noscript>
+                                </form>
+                                {% if billing.hasOffer %}
+                                    <div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#b54708">À négocier</div>
+                                {% endif %}
+                                {% if billing.spam or billing.suspect %}
+                                    <div style="margin-top:6px;font-size:11.5px;font-weight:700;color:{{ billing.spam ? '#b42318' : '#b54708' }}">
+                                        {{ billing.spam ? 'Spam probable' : 'Demande suspecte' }} · score {{ billing.spamScore }}/100
+                                    </div>
+                                    <ul class="bo-muted" style="margin:2px 0 0;padding-left:16px;font-size:11.5px;white-space:normal;max-width:240px">
+                                        {% for reason in billing.spamReasons %}<li>{{ reason }}</li>{% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
+                            <td class="bo-muted" style="white-space:nowrap;vertical-align:top">{{ billing.createdAt|date('d/m/Y H:i') }}</td>
+                            <td style="text-align:right;white-space:nowrap;vertical-align:top">
+                                {% if not billing.spam %}
+                                    <form method="post" action="{{ path('admin_billing_request_toggle_read', { id: billing.id, filter: filter }) }}" style="display:inline">
+                                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                        <button type="submit" class="bo-btn {{ billing.read ? 'bo-btn-muted' : 'bo-btn-accent' }}">{{ billing.read ? 'Marquer non lue' : 'Marquer lue' }}</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" action="{{ path('admin_billing_request_delete', { id: billing.id, filter: filter }) }}" style="display:inline" onsubmit="return confirm('Supprimer définitivement cette demande ?');">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">
+                {% if view == 'spam' %}Aucun spam détecté.
+                {% elseif view == 'unread' %}Aucune demande non lue.
+                {% else %}Aucune demande reçue pour le moment.{% endif %}
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

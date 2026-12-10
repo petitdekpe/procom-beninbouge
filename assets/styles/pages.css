@@ -1774,54 +1774,102 @@ a.bb-aud-channel:hover {
     }
 }
 
-/* ---------- Facturation (grille tarifaire, templates/billing/) ---------- */
-.bb-bill-note {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 8px 16px;
-    border-radius: var(--bb-r-pill);
-    background: var(--bb-gold);
-    color: var(--bb-black);
-    font-size: 14px;
+/* ---------- Facturation : parcours « une question par écran » (templates/billing/) ----------
+   Mobile d'abord : cartes carrées sur 2 colonnes (blanches, elles se
+   remplissent de jaune quand on les choisit), gros champs (18 px, pas de
+   zoom iOS), boutons du pouce en bas d'écran. Sans JavaScript, tous les écrans
+   s'affichent à la suite ; .is-wizard (posé par billing_controller.js) n'en
+   garde qu'un. */
+.bb-bill-hero {
+    padding-bottom: 8px;
+}
+
+.bb-bill-hero .bb-aud-statement {
+    font-size: clamp(40px, 9vw, 88px);
+}
+
+.bb-wz {
+    width: 100%;
+    max-width: 980px;
+    margin-inline: auto;
+    padding: 0 var(--bb-gutter);
+}
+
+.bb-wz > .bb-alert {
+    margin-bottom: 16px;
+}
+
+/* Progression */
+.bb-wz-progress {
+    display: none;
+}
+
+.bb-wz.is-wizard .bb-wz-progress {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.bb-wz-progress-label {
+    margin-bottom: 8px;
+    font-size: 13px;
     font-weight: 800;
-}
-
-.bb-bill-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 16px;
-}
-
-.bb-bill-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: clamp(22px, 2.4vw, 30px);
-    border: 2px solid var(--bb-ink);
-    border-radius: var(--bb-r-lg);
-    background: var(--bb-surface);
-}
-
-.bb-bill-card-title {
-    font-size: 19px;
-    font-weight: 800;
-    line-height: 1.25;
-}
-
-.bb-bill-card-details {
-    font-size: 15px;
-    line-height: 1.5;
     color: var(--bb-ink-muted);
 }
 
-/* Le prix reste en bas de carte, quelle que soit la longueur du titre. */
-.bb-bill-price {
-    margin-top: auto;
-    padding-top: 12px;
+.bb-wz-bar {
+    height: 6px;
+    border-radius: var(--bb-r-pill);
+    background: var(--bb-line);
+    overflow: hidden;
+}
+
+.bb-wz-bar span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bb-forest);
+    transition: width .3s ease;
+}
+
+/* Écrans */
+.bb-wz-step {
+    padding: 24px 0 32px;
+}
+
+.bb-wz-step + .bb-wz-step {
     border-top: 1px solid var(--bb-line);
 }
 
-.bb-bill-price-from {
+.bb-wz.is-wizard .bb-wz-step {
+    display: none;
+    border-top: 0;
+}
+
+.bb-wz.is-wizard .bb-wz-step.is-current {
+    display: block;
+    min-height: 52vh;
+    animation: bb-wz-in .25s ease;
+}
+
+@keyframes bb-wz-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bb-wz.is-wizard .bb-wz-step.is-current {
+        animation: none;
+    }
+
+    .bb-sq,
+    .bb-wz-choice-face {
+        transition: none;
+    }
+}
+
+.bb-wz-kicker {
+    margin-bottom: 8px;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: .1em;
@@ -1829,44 +1877,599 @@ a.bb-aud-channel:hover {
     color: var(--bb-green-text);
 }
 
-.bb-bill-price-value {
+.bb-wz-q {
+    margin-bottom: 10px;
     font-family: var(--bb-font-display);
-    font-size: clamp(34px, 3.2vw, 46px);
-    line-height: 1.05;
-    white-space: nowrap;
+    font-size: clamp(30px, 8vw, 52px);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
 }
 
-.bb-bill-price-value span {
-    font-family: var(--bb-font-body);
-    font-size: 15px;
-    font-weight: 800;
+.bb-wz-hint {
+    margin-bottom: 18px;
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--bb-ink-muted);
 }
 
-.bb-bill-price-value--quote {
-    white-space: normal;
+.bb-wz-sub {
+    display: block;
+    margin: 22px 0 12px;
+    font-size: 18px;
+    font-weight: 800;
 }
 
-.bb-bill-price-alt {
-    margin-top: 2px;
-    font-size: 14px;
+.bb-wz-sub span {
     font-weight: 600;
     color: var(--bb-ink-muted);
 }
 
-.bb-bill-card-extra {
-    padding: 10px 14px;
-    border-radius: var(--bb-r-md);
-    background: var(--bb-surface-2);
+.bb-wz-group {
+    margin: 22px 0 10px;
     font-size: 14px;
-    line-height: 1.45;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
 }
 
-.bb-bill-card-extra span {
-    display: block;
+.bb-wz-step .bb-field-error {
+    margin-top: 10px;
+}
+
+/* Cartes carrées */
+.bb-sq-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.bb-sq {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 1 / 1;
+    padding: 14px;
+    border: 2px solid var(--bb-ink);
+    border-radius: var(--bb-r-lg);
+    /* Remplissage jaune qui monte du bas à la sélection (voir :checked plus bas). */
+    background: linear-gradient(var(--bb-gold), var(--bb-gold)) no-repeat bottom / 100% 0% var(--bb-surface);
+    color: var(--bb-ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, background-size .3s ease, color .2s ease, border-color .2s ease;
+}
+
+.bb-sq:active {
+    transform: scale(.97);
+}
+
+.bb-sq-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.bb-sq-icon {
+    color: var(--bb-green-text);
+    transition: color .2s ease;
+}
+
+.bb-sq-name {
+    margin-top: auto;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.bb-sq-price {
+    margin-top: 6px;
+    font-family: var(--bb-font-display);
+    font-size: 22px;
+    line-height: 1;
+}
+
+.bb-sq-price small {
+    font-family: var(--bb-font-body);
+    font-size: 11px;
+    font-weight: 800;
+    opacity: .75;
+}
+
+.bb-sq-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border: 2px solid var(--bb-line);
+    border-radius: 50%;
+    color: transparent;
+}
+
+/* Carte choisie : elle se remplit de jaune, texte et icône passent en noir. */
+.bb-sq:has(.bb-sq-input:checked) {
+    border-color: var(--bb-black);
+    background-size: 100% 100%;
+    color: var(--bb-black);
+}
+
+.bb-sq:has(.bb-sq-input:checked) .bb-sq-icon {
+    color: var(--bb-black);
+}
+
+.bb-sq:has(.bb-sq-input:checked) .bb-sq-badge {
+    border-color: var(--bb-black);
+    background: var(--bb-black);
+    color: var(--bb-gold);
+}
+
+.bb-sq:has(.bb-sq-input:focus-visible) {
+    outline: 3px solid var(--bb-focus);
+    outline-offset: 2px;
+}
+
+/* Première question : n'afficher que les cartes du parcours choisi. */
+.bb-wz.is-wizard[data-path="service"] .bb-wz-groupblock[data-group="broadcast"],
+.bb-wz.is-wizard[data-path="broadcast"] .bb-wz-groupblock[data-group="service"] {
+    display: none;
+}
+
+.bb-wz-choices--path {
+    margin-top: 18px;
+}
+
+.bb-wz-choices--path .bb-wz-choice-face strong {
+    font-size: 28px;
+}
+
+.bb-wz-choices--path .bb-wz-choice-face > svg {
+    width: 34px;
+    height: 34px;
+}
+
+/* « En savoir plus » */
+.bb-wz-more {
+    margin-top: 20px;
+    max-width: 640px;
+}
+
+.bb-wz-more summary {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: var(--bb-r-pill);
+    background: var(--bb-surface-2);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--bb-green-text);
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bb-wz-more summary::-webkit-details-marker {
+    display: none;
+}
+
+.bb-wz-more summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-left: 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .2s ease;
+}
+
+.bb-wz-more[open] summary::after {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.bb-wz-more summary:focus-visible {
+    outline: 3px solid var(--bb-focus);
+    outline-offset: 2px;
+}
+
+.bb-wz-more-body {
+    margin-top: 10px;
+    padding: 16px 18px;
+    border-radius: var(--bb-r-md);
+    background: var(--bb-surface-2);
+}
+
+.bb-wz-more-body p {
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.bb-wz-more-body p + p {
+    margin-top: 10px;
+}
+
+/* Tarif d'une prestation */
+.bb-wz-price {
+    padding: 18px 20px;
+    border-radius: var(--bb-r-lg);
+    background: var(--bb-surface-2);
+}
+
+.bb-wz-price-from {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--bb-green-text);
+}
+
+.bb-wz-price-value {
+    margin-top: 4px;
+    font-family: var(--bb-font-display);
+    font-size: clamp(48px, 14vw, 84px);
+    line-height: 1;
+}
+
+.bb-wz-price-value span {
+    font-family: var(--bb-font-body);
+    font-size: 16px;
+    font-weight: 800;
     color: var(--bb-ink-muted);
 }
 
+.bb-wz-price-alt {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--bb-ink-muted);
+}
+
+.bb-wz-price-extra {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--bb-line);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Tuiles carrées « Oui / Je propose mon prix » */
+.bb-wz-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    max-width: 440px;
+}
+
+.bb-wz-choice {
+    position: relative;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bb-wz-choice input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.bb-wz-choice-face {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 1 / 1;
+    padding: 12px;
+    border: 2px solid var(--bb-ink);
+    border-radius: var(--bb-r-lg);
+    background: linear-gradient(var(--bb-gold), var(--bb-gold)) no-repeat bottom / 100% 0% var(--bb-surface);
+    color: var(--bb-ink);
+    text-align: center;
+    transition: transform .12s ease, background-size .3s ease, color .2s ease, border-color .2s ease;
+}
+
+.bb-wz-choice:active .bb-wz-choice-face {
+    transform: scale(.97);
+}
+
+.bb-wz-choice-face svg {
+    margin-bottom: 4px;
+    color: var(--bb-green-text);
+}
+
+.bb-wz-choice-face strong {
+    font-family: var(--bb-font-display);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.bb-wz-choice-face span {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.bb-wz-choice input:checked + .bb-wz-choice-face {
+    border-color: var(--bb-black);
+    background-size: 100% 100%;
+    color: var(--bb-black);
+}
+
+.bb-wz-choice input:checked + .bb-wz-choice-face svg {
+    color: var(--bb-black);
+}
+
+.bb-wz-choice input:focus-visible + .bb-wz-choice-face {
+    outline: 3px solid var(--bb-focus);
+    outline-offset: 2px;
+}
+
+/* Montant proposé */
+.bb-wz-offer {
+    display: none;
+    max-width: 440px;
+}
+
+.bb-wz-step:has(input[value="offer"]:checked) .bb-wz-offer,
+.bb-wz-offer--open {
+    display: block;
+}
+
+.bb-wz-offer-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.bb-wz-offer-row span {
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--bb-ink-muted);
+}
+
+/* Champs */
+.bb-wz-amount,
+.bb-wz-input {
+    width: 100%;
+    min-height: 58px;
+    padding: 14px 18px;
+    border: 2px solid var(--bb-ink);
+    border-radius: var(--bb-r-md);
+    background: var(--bb-input-bg);
+    color: var(--bb-ink);
+    font: inherit;
+    font-size: 18px;
+}
+
+.bb-wz-amount {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--bb-font-body);
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.bb-wz-amount::placeholder {
+    font-weight: 600;
+    color: var(--bb-ink-muted);
+}
+
+.bb-wz-amount:focus,
+.bb-wz-input:focus {
+    border-color: var(--bb-forest);
+    outline: 3px solid color-mix(in srgb, var(--bb-forest) 30%, transparent);
+}
+
+.bb-wz-input.is-invalid,
+.bb-wz-amount[aria-invalid="true"] {
+    border-color: var(--bb-danger);
+}
+
+.bb-wz-step select.bb-wz-input {
+    margin-bottom: 10px;
+}
+
+.bb-wz-label {
+    display: block;
+    margin: 18px 0 6px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.bb-wz-step .bb-textarea {
+    min-height: 120px;
+}
+
+.bb-wz-step[data-kind="name"] .bb-wz-input,
+.bb-wz-step[data-kind="phone"] .bb-wz-input,
+.bb-wz-step[data-kind="details"] .bb-wz-input {
+    max-width: 560px;
+}
+
+/* Récapitulatif */
+.bb-wz-recap {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bb-wz-recap li {
+    padding: 14px 16px;
+    border-left: 4px solid var(--bb-forest);
+    border-radius: var(--bb-r-md);
+    background: var(--bb-surface-2);
+}
+
+.bb-wz-recap li.is-offer {
+    border-left-color: var(--bb-gold);
+}
+
+.bb-wz-recap strong,
+.bb-wz-recap span {
+    display: block;
+}
+
+.bb-wz-recap span {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--bb-ink-muted);
+}
+
+.bb-wz-totals {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: var(--bb-r-lg);
+    background: var(--bb-black);
+    color: var(--bb-white);
+}
+
+.bb-wz-totals p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-weight: 700;
+}
+
+.bb-wz-totals p + p {
+    margin-top: 6px;
+}
+
+.bb-wz-totals strong {
+    color: var(--bb-gold);
+    white-space: nowrap;
+}
+
+.bb-wz-totals-offer strong {
+    color: var(--bb-green-light);
+}
+
+.bb-wz-totals .bb-wz-totals-note {
+    font-size: 12px;
+    font-weight: 600;
+    color: #B9C2BC;
+}
+
+.bb-wz-who {
+    margin-top: 14px;
+    font-weight: 700;
+}
+
+.bb-wz-submit {
+    width: 100%;
+    min-height: 58px;
+    margin-top: 18px;
+    border: 0;
+    border-radius: var(--bb-r-pill);
+    background: var(--bb-black);
+    color: var(--bb-gold);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.bb-bill-fineprint {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--bb-ink-muted);
+}
+
+/* Boutons du pouce, collés en bas d'écran tant que le parcours est visible */
+.bb-wz-nav {
+    display: none;
+}
+
+.bb-wz.is-wizard .bb-wz-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    gap: 10px;
+    margin-inline: calc(var(--bb-gutter) * -1);
+    padding: 12px var(--bb-gutter) calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--bb-line);
+    background: var(--bb-surface);
+}
+
+.bb-wz-back,
+.bb-wz-next {
+    min-height: 56px;
+    border-radius: var(--bb-r-pill);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.bb-wz-back {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0 18px 0 12px;
+    border: 2px solid var(--bb-ink);
+    background: transparent;
+    color: var(--bb-ink);
+}
+
+.bb-wz-back[hidden],
+.bb-wz-next[hidden] {
+    display: none;
+}
+
+.bb-wz-next {
+    flex: 1;
+    border: 0;
+    background: var(--bb-black);
+    color: var(--bb-gold);
+}
+
+.bb-wz-next:disabled {
+    background: var(--bb-line);
+    color: var(--bb-ink-muted);
+    cursor: not-allowed;
+}
+
+/* Confirmation */
+.bb-bill-recap {
+    display: grid;
+    gap: 10px;
+    max-width: 720px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bb-bill-recap li {
+    padding: 14px 18px;
+    border-radius: var(--bb-r-md);
+    background: var(--bb-surface-2);
+}
+
+.bb-bill-recap strong,
+.bb-bill-recap span {
+    display: block;
+}
+
+.bb-bill-recap em {
+    font-style: normal;
+    color: var(--bb-ink-muted);
+}
+
+/* Conditions et portée */
 .bb-bill-networks {
     display: flex;
     flex-wrap: wrap;
@@ -1885,17 +2488,43 @@ a.bb-aud-channel:hover {
 }
 
 .bb-bill-figures {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .bb-bill-signature {
     margin-top: 28px;
     font-weight: 800;
+    line-height: 1.5;
 }
 
-@media (max-width: 1023px) {
+/* Écrans plus larges : plus de colonnes, mêmes cartes carrées */
+@media (min-width: 640px) {
+    .bb-sq-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .bb-sq-name {
+        font-size: 17px;
+    }
+
+    .bb-sq-price {
+        font-size: 26px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .bb-sq-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
     .bb-bill-figures {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .bb-wz-nav .bb-wz-next {
+        flex: 0 0 320px;
+        margin-left: auto;
     }
 }
 

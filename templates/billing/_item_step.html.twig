@@ -1,0 +1,83 @@
+{# Un écran par prestation cochée : le tarif pratiqué, puis « ce tarif vous
+   convient-il ? » en deux grosses tuiles carrées (oui, ou je propose mon prix).
+   Attend : item (App\Billing\TariffCatalog), choice ({mode, offer} ou null),
+   error (message ou null). Aucune tuile n'est préchoisie : la réponse du client
+   est un vrai choix. Un tarif sur devis n'a pas de tuiles : seulement un budget
+   facultatif. Écran affiché ou masqué par assets/controllers/billing_controller.js
+   selon la sélection ; sans JavaScript, tous s'affichent à la suite et le
+   formulaire reste utilisable. #}
+{% set key = item.key %}
+{% set onQuote = item.price is null %}
+{% set mode = choice.mode|default('') %}
+<section class="bb-wz-step" data-billing-target="step" data-kind="item" data-key="{{ key }}"
+         data-title="{{ item.title }}" data-price="{{ item.price is null ? '' : item.price }}"
+         data-price-ttc="{{ item.priceTtc is null ? '' : item.priceTtc }}" data-basis="{{ item.basis }}"
+         data-error="{{ error ? '1' : '0' }}">
+    <p class="bb-wz-kicker" data-billing-target="kicker">Prestation</p>
+    <h2 class="bb-wz-q">{{ item.title }}</h2>
+    {% if item.details is defined and item.details %}<p class="bb-wz-hint">{{ item.details }}</p>{% endif %}
+
+    <div class="bb-wz-price">
+        {% if onQuote %}
+            <p class="bb-wz-price-value bb-wz-price-value--quote">Sur devis</p>
+            <p class="bb-wz-price-alt">Tarif apprécié à la demande</p>
+        {% else %}
+            {% if item.from %}<p class="bb-wz-price-from">Tarif pratiqué, à partir de</p>{% else %}<p class="bb-wz-price-from">Tarif pratiqué</p>{% endif %}
+            <p class="bb-wz-price-value">{{ item.price|format_number }} <span>FCFA {{ item.basis }}</span></p>
+            <p class="bb-wz-price-alt">soit {{ item.otherPrice|format_number }} FCFA {{ item.otherBasis }}</p>
+        {% endif %}
+        {% if item.extra is defined and item.extra %}
+            <p class="bb-wz-price-extra">
+                {{ item.extra.label }}, {% if item.extra.from %}à partir de {% endif %}<strong>{{ item.extra.price|format_number }} FCFA {{ item.extra.basis }}</strong>
+                (soit {{ item.extra.otherPrice|format_number }} FCFA {{ item.extra.otherBasis }})
+            </p>
+        {% endif %}
+    </div>
+
+    {% if onQuote %}
+        <p class="bb-wz-sub">Avez-vous un budget en tête ? <span>(facultatif)</span></p>
+        <div class="bb-wz-offer bb-wz-offer--open">
+            <div class="bb-wz-offer-row">
+                <input type="text" id="offer-{{ key }}" name="offer[{{ key }}]" class="bb-wz-amount" inputmode="numeric" autocomplete="off" placeholder="Votre budget" maxlength="14" value="{{ choice.offer|default('') }}" data-action="input->billing#update" data-billing-target="offer" aria-label="Votre budget en FCFA TTC"{% if error %} aria-invalid="true"{% endif %}>
+                <span>FCFA TTC</span>
+            </div>
+        </div>
+    {% else %}
+        <p class="bb-wz-sub">Ce tarif vous convient-il ?</p>
+        <div class="bb-wz-choices">
+            <label class="bb-wz-choice">
+                <input type="radio" name="mode[{{ key }}]" value="list"{{ mode == 'list' ? ' checked' }} data-action="change->billing#update">
+                <span class="bb-wz-choice-face">
+                    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                    <strong>Oui</strong>
+                    <span>Ce tarif me convient</span>
+                </span>
+            </label>
+            <label class="bb-wz-choice">
+                <input type="radio" name="mode[{{ key }}]" value="offer"{{ mode == 'offer' ? ' checked' }} data-action="change->billing#update">
+                <span class="bb-wz-choice-face">
+                    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <strong>Non</strong>
+                    <span>Je propose mon prix</span>
+                </span>
+            </label>
+        </div>
+        <div class="bb-wz-offer">
+            <label for="offer-{{ key }}" class="bb-wz-sub">Votre prix pour cette prestation</label>
+            <div class="bb-wz-offer-row">
+                <input type="text" id="offer-{{ key }}" name="offer[{{ key }}]" class="bb-wz-amount" inputmode="numeric" autocomplete="off" placeholder="Votre montant" maxlength="14" value="{{ choice.offer|default('') }}" data-action="input->billing#update" data-billing-target="offer"{% if error %} aria-invalid="true"{% endif %}>
+                <span>FCFA {{ item.basis }}</span>
+            </div>
+        </div>
+    {% endif %}
+    {% if error %}<p class="bb-field-error">{{ error }}</p>{% endif %}
+
+    {{ include('billing/_more.html.twig', { paragraphs: onQuote ? [
+        item.more,
+        "Le budget est facultatif. Il ne vous engage à rien : il aide l'équipe à vous proposer, lors de l'appel, une formule qui lui correspond.",
+    ] : [
+        item.more,
+        "« Oui, ce tarif me convient » : l'équipe part de ce tarif pour préparer l'appel.",
+        "« Je propose mon prix » : indiquez le montant que vous envisagez, en FCFA " ~ item.basis ~ " comme le tarif affiché. Une proposition ne vous engage à rien. L'équipe l'étudie et vous répond lors de l'appel, en ajustant si besoin le contenu de la prestation à votre budget.",
+    ] }) }}
+</section>

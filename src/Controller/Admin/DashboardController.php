@@ -12,6 +12,7 @@ use App\Repository\AuthorRepository;
 use App\Repository\CarouselRepository;
 use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
+use App\Repository\BillingRequestRepository;
 use App\Repository\ContactMessageRepository;
 use App\Repository\CouncilMeetingRepository;
 use App\Repository\DossierRepository;
@@ -51,6 +52,7 @@ final class DashboardController extends AbstractController
         private CouncilMeetingRepository $councilMeetingRepository,
         private CommentRepository $commentRepository,
         private ContactMessageRepository $contactMessageRepository,
+        private BillingRequestRepository $billingRequestRepository,
         private NewsletterSubscriberRepository $newsletterSubscriberRepository,
         private AnnouncementRepository $announcementRepository,
         private ActivityLogRepository $activityLogRepository,
@@ -131,6 +133,7 @@ final class DashboardController extends AbstractController
         }
         if ($this->isGranted('contact.manage')) {
             $items[] = ['label' => 'Messages', 'count' => $this->contactMessageRepository->countUnread(), 'route' => 'admin_contact_message_index', 'params' => [], 'hint' => 'non lus'];
+            $items[] = ['label' => 'Demandes de devis', 'count' => $this->billingRequestRepository->countUnread(), 'route' => 'admin_billing_request_index', 'params' => [], 'hint' => 'non lues'];
         }
 
         return $items;

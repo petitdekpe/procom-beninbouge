@@ -1,0 +1,12 @@
+{# Bloc dépliable « En savoir plus » d'un écran du parcours : ce que recouvre
+   la question et ce qu'impliquent les choix. Élément <details> natif : il
+   s'ouvre au toucher, sans JavaScript. Attend : paragraphs (liste de textes). #}
+<details class="bb-wz-more">
+    <summary>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        En savoir plus
+    </summary>
+    <div class="bb-wz-more-body">
+        {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    </div>
+</details>

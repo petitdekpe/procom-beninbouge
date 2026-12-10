@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Contact\SpamDetector;
+use App\Entity\Enum\ContactStatus;
 use App\Entity\Enum\ContactSubject;
 use App\Repository\ContactMessageRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -52,6 +54,18 @@ class ContactMessage
 
     #[ORM\Column]
     private bool $isRead = false;
+
+    /** Qualification du message ; « spam » est posé automatiquement à la réception. */
+    #[ORM\Column(length: 20, enumType: ContactStatus::class, options: ['default' => 'new'])]
+    private ContactStatus $status = ContactStatus::New;
+
+    /** Score de spam de 0 à 100 (App\Contact\SpamDetector), conservé pour expliquer le classement. */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $spamScore = 0;
+
+    /** @var list<string>|null raisons lisibles du score de spam */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $spamReasons = null;
 
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
@@ -134,6 +148,51 @@ class ContactMessage
     public function setIsRead(bool $isRead): static
     {
         $this->isRead = $isRead;
+
+        return $this;
+    }
+
+    public function getStatus(): ContactStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(ContactStatus $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function isSpam(): bool
+    {
+        return ContactStatus::Spam === $this->status;
+    }
+
+    public function getSpamScore(): int
+    {
+        return $this->spamScore;
+    }
+
+    /** @return list<string> */
+    public function getSpamReasons(): array
+    {
+        return $this->spamReasons ?? [];
+    }
+
+    /** Message resté dans la boîte de réception mais au score douteux. */
+    public function isSuspect(): bool
+    {
+        return !$this->isSpam() && $this->spamScore >= SpamDetector::SUSPECT_THRESHOLD;
+    }
+
+    /**
+     * @param list<string> $reasons
+     */
+    public function setSpamAnalysis(int $score, array $reasons): static
+    {
+        $this->spamScore = $score;
+        $this->spamReasons = [] === $reasons ? null : $reasons;
 
         return $this;
     }

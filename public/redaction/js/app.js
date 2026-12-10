@@ -8,6 +8,8 @@ import { announcementDetailView, announcementFormView } from './views/announceme
 import { articleView } from './views/article.js';
 import { articlesView } from './views/articles.js';
 import { bannerFormView } from './views/banners.js';
+import { carouselEditorView } from './views/carousel-editor.js';
+import { carouselView } from './views/carousel.js';
 import { documentsView } from './views/documents.js';
 import { editorView } from './views/editor.js';
 import { inboxView } from './views/inbox.js';
@@ -25,6 +27,8 @@ route('/article/:id', ({ id }) => articleView({ id }));
 route('/edit/:draftId', ({ draftId }) => editorView({ draftId }));
 route('/recap/:id', ({ id }) => recapsView({ startId: Number(id) }));
 route('/recap-new', () => recapEditorView());
+route('/carousel/:id', ({ id }) => carouselView({ id }));
+route('/carousel-new', () => carouselEditorView());
 route('/documents/pick', () => documentsView({ picking: true }));
 route('/regie', () => regieView());
 route('/banner/:id', ({ id }) => bannerFormView({ id }));

@@ -57,30 +57,33 @@ class ApiClient {
   /**
    * [file] : { field, blob, filename } pour un envoi multipart (les champs
    * texte partent en JSON dans « data », comme le fait l'application Android).
+   * [files] : la même chose pour plusieurs fichiers (champ « images[] » d'un carrousel).
    */
-  async send(method, path, { body, file, onProgress } = {}) {
+  async send(method, path, { body, file, files, onProgress } = {}) {
+    const uploads = files ?? (file ? [file] : []);
     const headers = { Accept: 'application/json' };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
 
     let payload;
-    if (file) {
+    if (uploads.length > 0) {
       payload = new FormData();
       if (body) payload.append('data', JSON.stringify(body));
-      payload.append(file.field, file.blob, file.filename ?? 'fichier');
+      for (const upload of uploads) payload.append(upload.field, upload.blob, upload.filename ?? 'fichier');
     } else if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
       payload = JSON.stringify(body);
     }
 
     // Les envois de fichiers ont besoin de temps sur un réseau lent.
-    const limit = file ? (file.blob.size > 6 * 1024 * 1024 ? 900_000 : 120_000) : 40_000;
+    const bytes = uploads.reduce((total, upload) => total + upload.blob.size, 0);
+    const limit = uploads.length > 0 ? (bytes > 6 * 1024 * 1024 ? 900_000 : 120_000) : 40_000;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), limit);
 
     let response;
     let text;
     try {
-      if (file && onProgress) {
+      if (uploads.length > 0 && onProgress) {
         // fetch ne dit pas où en est un envoi : XMLHttpRequest, pour les vidéos.
         ({ response, text } = await uploadWithProgress(method, API_URL + path, headers, payload, controller.signal, onProgress));
       } else {

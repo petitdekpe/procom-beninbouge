@@ -22,6 +22,28 @@ export function pickFile(accept) {
   });
 }
 
+/**
+ * Comme pickFile, pour plusieurs fichiers à la fois (les images d'un carrousel,
+ * dans l'ordre où la personne les a choisies). Liste vide si elle renonce.
+ */
+export function pickFiles(accept) {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = true;
+    input.style.display = 'none';
+    const done = (files) => {
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener('change', () => done([...(input.files ?? [])]));
+    input.addEventListener('cancel', () => done([]));
+    document.body.append(input);
+    input.click();
+  });
+}
+
 function loadImage(blob) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob);

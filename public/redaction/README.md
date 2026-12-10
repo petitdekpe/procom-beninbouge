@@ -1,7 +1,7 @@
 # Bénin Bouge (PWA iPhone)
 
 Application web installable qui reprend les écrans de l'application Android
-« Bénin Bouge » (articles et circuit de relecture, récaps, documents, régie,
+« Bénin Bouge » (articles et circuit de relecture, récaps, carrousels, documents, régie,
 profil, à traiter) au-dessus de l'API `/api/mobile/v1`.
 
 - Adresse : `https://<site>/redaction/index.html`

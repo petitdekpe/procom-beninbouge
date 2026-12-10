@@ -11,7 +11,7 @@ import { localDraftsBlock } from './articles.js';
 
 /** Tant que le site n'a pas l'accueil complet : les articles seuls. */
 async function articlesOnly(filter) {
-  if (filter === 'recaps' || !session.canBrowseArticles) return [];
+  if (filter === 'recaps' || filter === 'carousels' || !session.canBrowseArticles) return [];
   const data = await api.get(`/articles?scope=${filter === 'drafts' ? 'mine' : 'all'}`);
 
   return data.items
@@ -21,7 +21,8 @@ async function articlesOnly(filter) {
 
 function post(item) {
   const recap = item.type === 'recap';
-  const open = () => push(recap ? `/recap/${item.id}` : `/article/${item.id}`);
+  const carousel = item.type === 'carousel';
+  const open = () => push(recap ? `/recap/${item.id}` : carousel ? `/carousel/${item.id}` : `/article/${item.id}`);
   const author = (item.author ?? '').split(' ')[0];
   const share = () => shareSheet({ heading: 'Partager avec le lien Bénin Bouge', title: item.title, url: absolute(item.path) });
 
@@ -37,6 +38,7 @@ function post(item) {
       })),
     h('button', { class: 'post-cover', type: 'button', 'aria-label': `Ouvrir : ${item.title}`, onClick: open },
       item.coverImage ? siteImage(item.coverImage) : placeholderBox(recap ? 'video' : 'image'),
+      carousel && item.imageCount > 1 ? h('span', { class: 'post-count' }, icon('image', 16), String(item.imageCount)) : null,
       item.category ? h('span', { class: 'post-category' }, categoryPill(item.category)) : null,
       recap && item.coverImage ? h('span', { class: 'post-play' }, icon('play', 56)) : null),
     h('div', { class: 'post-body' },
@@ -98,7 +100,7 @@ export function feedView({ waiting, onInbox, onCreate, onRecaps }) {
 
   const paintPills = () => {
     clear(pillsSlot);
-    pillsSlot.append(filterPills({ all: 'Tous', articles: 'Articles', recaps: 'Recaps', ...(session.canWrite ? { drafts: 'Brouillons' } : {}) }, filter, setFilter));
+    pillsSlot.append(filterPills({ all: 'Tous', articles: 'Articles', recaps: 'Recaps', carousels: 'Carrousels', ...(session.canWrite ? { drafts: 'Brouillons' } : {}) }, filter, setFilter));
   };
 
   const paintList = () => {
@@ -113,7 +115,7 @@ export function feedView({ waiting, onInbox, onCreate, onRecaps }) {
     } else if (loading && items.length === 0) {
       footerSlot.append(h('div', { class: 'center-pad' }, spinner()));
     } else if (!loading && items.length === 0) {
-      footerSlot.append(emptyState(!stats && filter === 'recaps' ? MISSING_ON_SITE : 'Rien à afficher ici.', 'article'));
+      footerSlot.append(emptyState(!stats && (filter === 'recaps' || filter === 'carousels') ? MISSING_ON_SITE : 'Rien à afficher ici.', 'article'));
     } else if (filter === 'articles' && session.canBrowseArticles && items.length > 0) {
       footerSlot.append(h('div', { class: 'center' }, button('Tous les articles', { variant: 'text', onClick: () => push('/articles') })));
     }

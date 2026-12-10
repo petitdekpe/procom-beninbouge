@@ -3,9 +3,12 @@
 namespace App\Controller;
 
 use App\Contact\CountryCallingCodes;
+use App\Contact\SpamDetector;
 use App\Entity\ContactMessage;
+use App\Entity\Enum\ContactStatus;
 use App\Entity\Enum\ContactSubject;
 use App\Entity\NewsletterSubscriber;
+use App\Repository\ContactMessageRepository;
 use App\Repository\NewsletterSubscriberRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +35,8 @@ final class ContactController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ValidatorInterface $validator,
         private NewsletterSubscriberRepository $newsletterSubscriberRepository,
+        private ContactMessageRepository $contactMessageRepository,
+        private SpamDetector $spamDetector,
     ) {
     }
 
@@ -89,6 +94,20 @@ final class ContactController extends AbstractController
             ]);
 
             return $redirect;
+        }
+
+        // Un message jugé spam est enregistré quand même (onglet « Spam » de
+        // l'admin, pour rattraper une erreur) et le visiteur ne voit aucune différence.
+        $analysis = $this->spamDetector->analyse(
+            (string) $message->getFullName(),
+            (string) $message->getPhone(),
+            $message->getEmail(),
+            (string) $message->getMessage(),
+            $this->contactMessageRepository->hasRecentDuplicate((string) $message->getMessage()),
+        );
+        $message->setSpamAnalysis($analysis['score'], $analysis['reasons']);
+        if ($this->spamDetector->isSpam($analysis['score'])) {
+            $message->setStatus(ContactStatus::Spam);
         }
 
         $this->entityManager->persist($message);

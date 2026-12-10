@@ -7,7 +7,7 @@
  * À chaque modification d'un fichier de ce dossier, augmentez VERSION : le
  * téléphone récupère alors tout le squelette d'un bloc.
  */
-const VERSION = 'bb-redaction-4';
+const VERSION = 'bb-redaction-5';
 
 const SHELL = [
   'index.html',
@@ -43,6 +43,8 @@ const SHELL = [
   'js/views/article.js',
   'js/views/articles.js',
   'js/views/banners.js',
+  'js/views/carousel-editor.js',
+  'js/views/carousel.js',
   'js/views/documents.js',
   'js/views/editor.js',
   'js/views/feed.js',

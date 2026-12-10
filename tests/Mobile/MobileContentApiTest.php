@@ -4,6 +4,7 @@ namespace App\Tests\Mobile;
 
 use App\Entity\Article;
 use App\Entity\ArticleView;
+use App\Entity\Carousel;
 use App\Entity\Category;
 use App\Entity\Document;
 use App\Entity\Enum\ArticleStatus;
@@ -37,7 +38,7 @@ final class MobileContentApiTest extends WebTestCase
         self::assertMatchesRegularExpression('/_test(_[A-Za-z0-9]+)?$/', (string) $connection->getDatabase(), 'Les tests ne vident qu’une base de test.');
 
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['mobile_token', 'mobile_request_key', 'article_revision', 'article_tag', 'article_document', 'article_view', 'article_share', 'comment', 'document', 'recap', 'media', 'article', 'author', 'user', 'category', 'activity_log'] as $table) {
+        foreach (['mobile_token', 'mobile_request_key', 'article_revision', 'article_tag', 'article_document', 'article_view', 'article_share', 'comment', 'document', 'carousel_slide', 'carousel', 'recap', 'media', 'article', 'author', 'user', 'category', 'activity_log'] as $table) {
             $connection->executeStatement('DELETE FROM `'.$table.'`');
         }
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS=1');
@@ -149,6 +150,52 @@ final class MobileContentApiTest extends WebTestCase
         self::assertSame('recap', $this->call('GET', '/home?filter=recaps', $journalist)['items'][0]['type']);
     }
 
+    public function testCarouselUploadAndPublication(): void
+    {
+        $journalist = $this->login('journaliste');
+        $admin = $this->login('admin');
+        $data = ['clientId' => 'carrousel-0001', 'title' => 'Les chiffres', 'text' => "Première ligne <b>\nSeconde", 'format' => 'square', 'publish' => false];
+
+        $this->send('/carousels', $journalist, $data, ['images' => [$this->png(), $this->png()]]);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->send('/carousels', $admin, $data, ['images' => [$this->png()]]);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->send('/carousels', $admin, $data, ['images' => array_map(fn () => $this->png(), range(1, 21))]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->em()->getRepository(Carousel::class)->count([]));
+
+        $carousel = $this->send('/carousels', $admin, $data, ['images' => [$this->png(), $this->png(), $this->png()]])['carousel'];
+        self::assertResponseStatusCodeSame(201);
+        array_push($this->files, ...$carousel['images']);
+        self::assertSame('draft', $carousel['status']);
+        self::assertNull($carousel['path']);
+        self::assertSame('square', $carousel['format']);
+        self::assertCount(3, $carousel['images']);
+        self::assertSame($carousel['images'][0], $carousel['coverImage']);
+        self::assertSame("Première ligne <b>\nSeconde", $carousel['text'], 'La légende reste du texte, jamais du HTML.');
+
+        $again = $this->send('/carousels', $admin, $data, ['images' => [$this->png(), $this->png()]])['carousel'];
+        self::assertSame($carousel['id'], $again['id'], 'Renvoyer la demande ne crée pas de doublon.');
+        self::assertSame(1, $this->em()->getRepository(Carousel::class)->count([]));
+
+        self::assertSame([], $this->call('GET', '/carousels', $journalist)['items'], 'Un brouillon ne se montre pas sans recaps.manage.');
+        $this->call('GET', '/carousels/'.$carousel['id'], $journalist);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('draft', $this->call('GET', '/home?filter=carousels', $admin)['items'][0]['status'], 'Un éditeur retrouve ses brouillons dans le fil.');
+
+        $published = $this->call('POST', '/carousels/'.$carousel['id'].'/published', $admin, ['published' => true])['carousel'];
+        self::assertStringStartsWith('/carrousel/', $published['path']);
+        self::assertCount(1, $this->call('GET', '/carousels', $journalist)['items']);
+        self::assertSame($carousel['id'], $this->call('GET', '/carousels/'.$carousel['id'], $journalist)['carousel']['id']);
+
+        $item = $this->call('GET', '/home?filter=carousels', $journalist)['items'][0];
+        self::assertSame('carousel', $item['type']);
+        self::assertSame(3, $item['imageCount']);
+        self::assertSame(1, $this->call('GET', '/home', $journalist)['stats']['carousels']);
+    }
+
     public function testDocumentImportListAndAttachment(): void
     {
         $journalist = $this->login('journaliste');
@@ -222,6 +269,14 @@ final class MobileContentApiTest extends WebTestCase
         file_put_contents($path, $content);
 
         return new UploadedFile($path, $name, null, null, true);
+    }
+
+    private function png(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bb');
+        imagepng(imagecreatetruecolor(30, 40), $path);
+
+        return new UploadedFile($path, 'image.png', null, null, true);
     }
 
     /** En-tête MP4 minimal : suffisant pour que le type soit reconnu. */

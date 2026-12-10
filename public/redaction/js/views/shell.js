@@ -95,6 +95,10 @@ export function createShell() {
           closeCreate();
           push('/recap-new');
         }) : null,
+        session.can('recaps.manage') ? row('image', 'var(--tomato)', 'var(--paper)', 'Carrousel', 'Plusieurs images à faire défiler, façon Instagram', () => {
+          closeCreate();
+          push('/carousel-new');
+        }) : null,
         documentsAllowed() ? row('upload', 'var(--black)', 'var(--paper)', 'Document', 'PDF, Word, Excel… avec lien de partage Bénin Bouge', () => {
           closeCreate();
           importDocument();

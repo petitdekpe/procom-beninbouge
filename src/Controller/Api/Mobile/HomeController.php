@@ -3,9 +3,11 @@
 namespace App\Controller\Api\Mobile;
 
 use App\Entity\Article;
+use App\Entity\Carousel;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Recap;
 use App\Repository\ArticleRepository;
+use App\Repository\CarouselRepository;
 use App\Repository\RecapRepository;
 use App\Security\Mobile\ArticleAccess;
 use App\Service\Mobile\ArticleStats;
@@ -25,11 +27,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeController extends AbstractMobileController
 {
     private const LIMIT = 20;
-    private const FILTERS = ['all', 'articles', 'recaps', 'drafts'];
+    private const FILTERS = ['all', 'articles', 'recaps', 'carousels', 'drafts'];
 
     public function __construct(
         private ArticleRepository $articles,
         private RecapRepository $recaps,
+        private CarouselRepository $carousels,
         private ArticleAccess $access,
         private ArticleStats $stats,
         private SeoMetadataGenerator $seo,
@@ -51,6 +54,13 @@ final class HomeController extends AbstractMobileController
                 $items[] = $row;
             }
         }
+        if (\in_array($filter, ['all', 'carousels'], true)) {
+            // Qui gère les récaps voit aussi les brouillons de carrousels : sans onglet dédié, c'est ici qu'on les publie.
+            $criteria = $this->isGranted('recaps.manage') ? [] : ['status' => ArticleStatus::Published];
+            foreach ($this->carousels->findBy($criteria, ['id' => 'DESC'], self::LIMIT) as $carousel) {
+                $items[] = $this->carouselItem($carousel);
+            }
+        }
         if (\in_array($filter, ['all', 'recaps'], true)) {
             foreach ($this->recaps->findBy(['status' => ArticleStatus::Published], ['publishedAt' => 'DESC', 'id' => 'DESC'], self::LIMIT) as $recap) {
                 $items[] = $this->recapItem($recap);
@@ -69,6 +79,7 @@ final class HomeController extends AbstractMobileController
                 'ownViewsOnly' => !$allStats,
                 'articles' => $this->articles->count(['status' => ArticleStatus::Published]),
                 'recaps' => $this->recaps->count(['status' => ArticleStatus::Published]),
+                'carousels' => $this->carousels->count(['status' => ArticleStatus::Published]),
                 'drafts' => null === $author ? 0 : $this->articles->count(['status' => ArticleStatus::Draft, 'author' => $author]),
             ],
             'items' => $items,
@@ -128,6 +139,30 @@ final class HomeController extends AbstractMobileController
                 'sort' => $date?->getTimestamp() ?? 0,
             ];
         }, $articles);
+    }
+
+    /** @return array<string, mixed> */
+    private function carouselItem(Carousel $carousel): array
+    {
+        $date = $carousel->getPublishedAt() ?? $carousel->getUpdatedAt();
+        $author = $carousel->getAuthor();
+
+        return [
+            'type' => 'carousel',
+            'id' => $carousel->getId(),
+            'title' => $carousel->getTitle(),
+            'excerpt' => $this->seo->metaDescription(html_entity_decode((string) $carousel->getContent(), \ENT_QUOTES | \ENT_HTML5), 180),
+            'status' => $carousel->getStatus()->value,
+            'category' => $carousel->getCategory()?->getName(),
+            'author' => $author ? trim($author->getFirstName().' '.$author->getLastName()) : null,
+            'coverImage' => $carousel->getThumbnail(),
+            'imageCount' => $carousel->getSlides()->count(),
+            'date' => $this->date($date),
+            'views' => null,
+            'comments' => null,
+            'path' => $carousel->isPublished() ? '/carrousel/'.$carousel->getSlug() : null,
+            'sort' => $date?->getTimestamp() ?? 0,
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -9,20 +9,25 @@
 
     <div class="bo-toolbar">
         <div class="bo-filters">
-            <a href="{{ path('admin_contact_message_index') }}" class="bo-pill {{ unreadOnly ? 'active' : '' }}">Non lus{% if unreadCount > 0 %} ({{ unreadCount }}){% endif %}</a>
-            <a href="{{ path('admin_contact_message_index', { filter: 'all' }) }}" class="bo-pill {{ not unreadOnly ? 'active' : '' }}">Tous</a>
+            <a href="{{ path('admin_contact_message_index') }}" class="bo-pill {{ view == 'unread' ? 'active' : '' }}">Non lus{% if unreadCount > 0 %} ({{ unreadCount }}){% endif %}</a>
+            <a href="{{ path('admin_contact_message_index', { filter: 'all' }) }}" class="bo-pill {{ view == 'all' ? 'active' : '' }}">Tous</a>
+            <a href="{{ path('admin_contact_message_index', { filter: 'spam' }) }}" class="bo-pill {{ view == 'spam' ? 'active' : '' }}">Spam{% if spamCount > 0 %} ({{ spamCount }}){% endif %}</a>
         </div>
     </div>
+
+    {% if view == 'spam' %}
+        <p class="bo-muted" style="margin:0 0 12px;font-size:13px">Messages repérés automatiquement comme indésirables, jamais supprimés sans votre action. Si l’un d’eux est légitime, qualifiez-le « Nouveau » pour le remettre dans la boîte de réception.</p>
+    {% endif %}
 
     <div class="bo-card">
         {% if messages|length > 0 %}
             <table class="bo-table">
                 <thead>
-                    <tr><th>Expéditeur</th><th>Objet</th><th>Message</th><th>Date</th><th style="text-align:right">Actions</th></tr>
+                    <tr><th>Expéditeur</th><th>Objet</th><th>Message</th><th>Qualification</th><th>Date</th><th style="text-align:right">Actions</th></tr>
                 </thead>
                 <tbody>
                     {% for message in messages %}
-                        <tr{% if not message.read %} style="background:#fffbea"{% endif %}>
+                        <tr{% if not message.read and not message.spam %} style="background:#fffbea"{% endif %}>
                             <td style="font-weight:700;white-space:nowrap">
                                 {{ message.fullName }}
                                 <div class="bo-muted" style="font-weight:400;font-size:11.5px"><a href="tel:{{ message.phone }}">{{ message.phone }}</a></div>
@@ -30,13 +35,34 @@
                             </td>
                             <td class="bo-muted" style="white-space:nowrap">{{ message.subject.label }}</td>
                             <td style="max-width:420px;white-space:pre-line">{{ message.message }}</td>
+                            <td style="white-space:nowrap">
+                                <form method="post" action="{{ path('admin_contact_message_status', { id: message.id, filter: filter }) }}">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Qualification du message de {{ message.fullName }}">
+                                        {% for status in statuses %}
+                                            <option value="{{ status.value }}"{{ status == message.status ? ' selected' }}>{{ status.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <noscript><button type="submit" class="bo-btn bo-btn-muted">OK</button></noscript>
+                                </form>
+                                {% if message.spam or message.suspect %}
+                                    <div style="margin-top:6px;font-size:11.5px;font-weight:700;color:{{ message.spam ? '#b42318' : '#b54708' }}">
+                                        {{ message.spam ? 'Spam probable' : 'Message suspect' }} · score {{ message.spamScore }}/100
+                                    </div>
+                                    <ul class="bo-muted" style="margin:2px 0 0;padding-left:16px;font-size:11.5px;white-space:normal;max-width:240px">
+                                        {% for reason in message.spamReasons %}<li>{{ reason }}</li>{% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
                             <td class="bo-muted" style="white-space:nowrap">{{ message.createdAt|date('d/m/Y H:i') }}</td>
                             <td style="text-align:right;white-space:nowrap">
-                                <form method="post" action="{{ path('admin_contact_message_toggle_read', { id: message.id, filter: unreadOnly ? null : 'all' }) }}" style="display:inline">
-                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
-                                    <button type="submit" class="bo-btn {{ message.read ? 'bo-btn-muted' : 'bo-btn-accent' }}">{{ message.read ? 'Marquer non lu' : 'Marquer lu' }}</button>
-                                </form>
-                                <form method="post" action="{{ path('admin_contact_message_delete', { id: message.id, filter: unreadOnly ? null : 'all' }) }}" style="display:inline" onsubmit="return confirm('Supprimer définitivement ce message ?');">
+                                {% if not message.spam %}
+                                    <form method="post" action="{{ path('admin_contact_message_toggle_read', { id: message.id, filter: filter }) }}" style="display:inline">
+                                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                        <button type="submit" class="bo-btn {{ message.read ? 'bo-btn-muted' : 'bo-btn-accent' }}">{{ message.read ? 'Marquer non lu' : 'Marquer lu' }}</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" action="{{ path('admin_contact_message_delete', { id: message.id, filter: filter }) }}" style="display:inline" onsubmit="return confirm('Supprimer définitivement ce message ?');">
                                     <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
                                     <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
                                 </form>
@@ -46,7 +72,11 @@
                 </tbody>
             </table>
         {% else %}
-            <p class="bo-empty">{{ unreadOnly ? 'Aucun message non lu.' : 'Aucun message reçu pour le moment.' }}</p>
+            <p class="bo-empty">
+                {% if view == 'spam' %}Aucun spam détecté.
+                {% elseif view == 'unread' %}Aucun message non lu.
+                {% else %}Aucun message reçu pour le moment.{% endif %}
+            </p>
         {% endif %}
     </div>
 {% endblock %}

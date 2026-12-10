@@ -247,6 +247,7 @@ input[type='search'] { padding-left: 46px; }
 .post-cover { position: relative; display: block; width: 100%; height: 230px; padding: 0; border: 0; background: var(--placeholder); overflow: hidden; }
 .post-cover img, .post-cover .image-missing { width: 100%; height: 100%; object-fit: cover; }
 .post-category { position: absolute; top: 12px; left: 12px; max-width: 70%; }
+.post-count { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .65); color: #fff; font-weight: 800; font-size: 13px; pointer-events: none; }
 .post-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .4)); pointer-events: none; }
 .post-body { padding: 10px 16px 0; }
 .post-figures { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
@@ -404,6 +405,32 @@ input[type='search'] { padding-left: 46px; }
 .upload-progress { position: relative; height: 40px; margin-top: 12px; border-radius: 20px; background: var(--surface); overflow: hidden; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .upload-progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--yellow); opacity: .45; transition: width .2s; }
 .upload-progress span { position: relative; }
+
+/* ---- Carrousels : éditeur (grille d'images) et lecteur plein écran ---------------------------------------------------- */
+
+.slide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.slide-tile { position: relative; aspect-ratio: var(--slide-ratio, 4 / 5); overflow: hidden; border-radius: 16px; background: var(--surface); }
+.slide-tile img { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.slide-rank { position: absolute; top: 8px; left: 8px; min-width: 24px; padding: 3px 8px; border-radius: 999px; background: rgba(0, 0, 0, .65); color: #fff; font-weight: 800; font-size: 13px; text-align: center; }
+.slide-tools { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }
+.slide-tools .round-button { color: #fff; }
+.carousel-drop { min-height: 120px; }
+.cview { position: relative; background: #000; color: #fff; }
+.cview-body { display: flex; flex-direction: column; height: 100%; min-height: 0; padding-top: calc(var(--sat) + 56px); }
+.cview-close { position: absolute; z-index: 6; top: calc(var(--sat) + 8px); right: 12px; }
+.cview-stage { position: relative; flex: 1; min-height: 0; display: grid; align-items: center; }
+.cview-track { display: flex; width: 100%; max-height: 100%; aspect-ratio: var(--slide-ratio, 4 / 5); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.cview-track::-webkit-scrollbar { display: none; }
+.cview-slide { flex: 0 0 100%; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.cview-slide img, .cview-slide .image-missing { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cview-counter { position: absolute; top: 10px; right: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .65); font-weight: 800; font-size: 12.5px; pointer-events: none; }
+.cview-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 7px; pointer-events: none; }
+.cview-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .5); pointer-events: auto; }
+.cview-dot.is-active { background: var(--yellow); transform: scale(1.25); }
+.cview-card { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px calc(var(--sab) + 16px); }
+.cview-card .display { color: #fff; }
+.cview-meta { display: flex; align-items: center; gap: 10px; }
+.cview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---- Profil, régie ------------------------------------------------------------------------------------------------ */
 

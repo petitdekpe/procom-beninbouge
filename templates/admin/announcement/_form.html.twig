@@ -1,5 +1,8 @@
 {# Formulaire d'annonce de la rédaction (création et modification).
-   Attend : form, heading, submitLabel, intro (texte d'aide), currentImage et currentDocument (URL ou null). #}
+   Attend : form, heading, submitLabel, intro (texte d'aide), currentImage et currentDocument (URL ou null).
+   « Fermer » et « Annuler » ramènent à la liste de l'annonce : Focus emploi pour une offre d'emploi. #}
+{% set formCategory = form.vars.value.category ?? null %}
+{% set listRoute = formCategory and formCategory.focusEmploi ? 'admin_focus_emploi_index' : 'admin_announcement_index' %}
 {{ form_start(form, { attr: { class: 'bo-wizard', enctype: 'multipart/form-data' } }) }}
     <div class="bo-wizard-head">
         <div>
@@ -12,7 +15,7 @@
                 <button type="button" class="bo-stepper-tab">Vérifier</button>
             </div>
         </div>
-        <a href="{{ path('admin_announcement_index') }}" class="bo-wizard-close" title="Fermer">✕</a>
+        <a href="{{ path(listRoute) }}" class="bo-wizard-close" title="Fermer">✕</a>
     </div>
 
     <div class="bo-step">
@@ -66,7 +69,7 @@
     <div class="bo-wizard-footer">
         <button type="button" class="bo-btn bo-btn-muted" data-step-prev>← Précédent</button>
         <div style="display:flex;gap:10px">
-            <a href="{{ path('admin_announcement_index') }}" class="bo-btn bo-btn-muted">Annuler</a>
+            <a href="{{ path(listRoute) }}" class="bo-btn bo-btn-muted">Annuler</a>
             <button type="button" class="bo-btn bo-btn-black" data-step-next>Suivant</button>
             <button type="submit" class="bo-btn bo-btn-accent" data-step-submit>{{ submitLabel }}</button>
         </div>

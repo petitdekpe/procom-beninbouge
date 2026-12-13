@@ -1,13 +1,18 @@
 {% extends 'base.html.twig' %}
 
+{# Page « Vidéos », en deux parties : « Récap » (formats courts verticaux,
+   page 1 seulement, lien vers /recaps pour la suite) puis « Reportages »
+   (vidéos YouTube de la médiathèque, paginées).
+   Données : App\Controller\VideoController::index. #}
+
 {% set videoIndexUrl = page > 1 ? url('app_videos', { page: page }) : url('app_videos') %}
 
-{% block title %}Vidéos{% if page > 1 %} (page {{ page }}){% endif %} | {{ site_settings().siteName }}{% endblock %}
+{% block title %}Vidéos{% if page > 1 %} : reportages (page {{ page }}){% endif %} | {{ site_settings().siteName }}{% endblock %}
 
 {% block stylesheets %}
     {{ include('partials/_seo_meta.html.twig', {
         ogTitle: 'Vidéos | ' ~ site_settings().siteName,
-        metaDescription: 'Retrouvez tous les reportages, interviews et formats courts filmés sur le terrain par ' ~ site_settings().siteName ~ '.',
+        metaDescription: "Les récaps de l'actualité en format court, puis les reportages et interviews filmés sur le terrain par " ~ site_settings().siteName ~ '.',
         canonicalUrl: videoIndexUrl,
     }) }}
 {% endblock %}
@@ -22,11 +27,37 @@
             kicker: 'Vidéos',
             title: 'Le Bénin',
             accent: 'en images',
-            lead: 'Reportages, interviews et formats courts filmés sur le terrain par ' ~ site_settings().siteName ~ '.',
+            lead: "Les récaps de l'actualité en quelques secondes, puis nos reportages et interviews filmés sur le terrain.",
             color: '#0E3F51',
         }) }}
 
-        <section class="bb-container bb-section--tight" aria-label="Liste des vidéos">
+        {% if recaps|length > 0 %}
+            {% set newSince = date('-3 days') %}
+            <section class="bb-container bb-section--tight bb-videos-part" aria-labelledby="videos-recap-title">
+                <div class="bb-sec-head">
+                    <div>
+                        <span class="bb-kicker">L'essentiel en vidéo</span>
+                        <h2 id="videos-recap-title" class="bb-display bb-h2">Récap</h2>
+                    </div>
+                    {% if recapCount > recaps|length %}
+                        <a href="{{ path('app_recap_index') }}" class="bb-btn bb-btn--ghost">Tous les récaps <span aria-hidden="true">→</span></a>
+                    {% endif %}
+                </div>
+                <ul class="bb-recap-grid">
+                    {% for recap in recaps %}
+                        <li>{{ include('partials/_recap_card.html.twig', { recap: recap, isNew: recap.publishedAt and recap.publishedAt > newSince }) }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section id="reportages" class="bb-container bb-section--tight bb-videos-part" aria-labelledby="videos-reportages-title">
+            <div class="bb-sec-head">
+                <div>
+                    <span class="bb-kicker">Sur le terrain</span>
+                    <h2 id="videos-reportages-title" class="bb-display bb-h2">Reportages</h2>
+                </div>
+            </div>
             {% if videos|length > 0 %}
                 <ul class="bb-grid-3 bb-video-grid">
                     {% for media in videos %}
@@ -35,7 +66,7 @@
                 </ul>
                 {{ include('partials/_pagination.html.twig', { page: page, pageCount: pageCount, route: 'app_videos' }) }}
             {% else %}
-                <p class="bb-empty">Aucune vidéo publiée pour le moment.</p>
+                <p class="bb-empty">Aucun reportage publié pour le moment.</p>
             {% endif %}
         </section>
     </main>

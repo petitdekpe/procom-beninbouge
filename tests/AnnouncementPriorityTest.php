@@ -157,7 +157,8 @@ final class AnnouncementPriorityTest extends WebTestCase
         $form['announcement_submission[priorityPopup]']->tick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/annonces?tab=online');
+        // Offre d'emploi : retour à la liste « Focus emploi ».
+        self::assertResponseRedirects('/admin/annonces/focus-emploi?tab=online');
         $announcement = $this->repository()->findOneBy(['title' => 'Recrutement prioritaire']);
         self::assertTrue($announcement->isPriorityCard());
         self::assertTrue($announcement->isPriorityPopup());
@@ -186,18 +187,19 @@ final class AnnouncementPriorityTest extends WebTestCase
         $announcement = $this->online('À promouvoir', '-1 hour', card: true);
         $this->asAdmin();
 
-        $crawler = $this->client->request('GET', '/admin/annonces?tab=online');
+        // Les offres d'emploi (catégorie des annonces de ce test) sont dans la liste « Focus emploi ».
+        $crawler = $this->client->request('GET', '/admin/annonces/focus-emploi?tab=online');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('form[action$="/priorite/card"]'), 'bouton pour la carte');
         self::assertCount(0, $crawler->filter('form[action$="/priorite/popup"]'), 'pas de bouton pop-up : l\'annonce n\'y est pas affichée');
 
         $this->client->submit($crawler->filter('form[action$="/priorite/card"]')->form());
-        self::assertResponseRedirects('/admin/annonces?tab=online');
+        self::assertResponseRedirects('/admin/annonces/focus-emploi?tab=online');
         $this->em()->clear();
         self::assertTrue($this->em()->find(Announcement::class, $announcement->getId())->isPriorityCard());
 
         // Un second clic retire la priorité.
-        $crawler = $this->client->request('GET', '/admin/annonces?tab=online');
+        $crawler = $this->client->request('GET', '/admin/annonces/focus-emploi?tab=online');
         $this->client->submit($crawler->filter('form[action$="/priorite/card"]')->form());
         $this->em()->clear();
         self::assertFalse($this->em()->find(Announcement::class, $announcement->getId())->isPriorityCard());

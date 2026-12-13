@@ -80,6 +80,10 @@ body.bb-site {
     --bb-petrol: #0E3F51;
     --bb-black: #111B14;
     --bb-white: #FFFFFF;
+
+    /* Rubrique « Focus emploi » : couleurs de son logo (assets/images/logo-focus-emploi-*.png) */
+    --bb-fe-navy: #004D6B;
+    --bb-fe-green: #00AD5A;
     --bb-cream: #F3F2EE;
 
     /* Thème clair */

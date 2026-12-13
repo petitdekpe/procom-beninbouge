@@ -93,7 +93,8 @@ final class DashboardController extends AbstractController
                 'total' => $this->newsletterSubscriberRepository->count([]),
                 'week' => $this->newsletterSubscriberRepository->countSince($weekAgo),
             ] : null,
-            'announcementsOnline' => $this->isGranted('announcements.manage') ? $this->announcementRepository->countOnline() : null,
+            'announcementsOnline' => $this->isGranted('announcements.manage') ? $this->announcementRepository->countOnline(null, false) : null,
+            'focusEmploiOnline' => $this->isGranted('announcements.manage') ? $this->announcementRepository->countOnline(null, true) : null,
             'activity' => $activity,
             'activityArticles' => $this->articleRepository->findTitlesByIds($activityArticleIds),
             'inventory' => $this->inventory(),
@@ -129,7 +130,8 @@ final class DashboardController extends AbstractController
             ];
         }
         if ($this->isGranted('announcements.manage')) {
-            $items[] = ['label' => 'Annonces', 'count' => $this->announcementRepository->countPendingReview(), 'route' => 'admin_announcement_index', 'params' => ['tab' => 'review'], 'hint' => 'payées, à valider sous 48 h'];
+            $items[] = ['label' => 'Annonces', 'count' => $this->announcementRepository->countPendingReview(false), 'route' => 'admin_announcement_index', 'params' => ['tab' => 'review'], 'hint' => 'payées, à valider sous 48 h'];
+            $items[] = ['label' => 'Focus emploi', 'count' => $this->announcementRepository->countPendingReview(true), 'route' => 'admin_focus_emploi_index', 'params' => ['tab' => 'review'], 'hint' => 'offres d\'emploi payées, à valider sous 48 h'];
         }
         if ($this->isGranted('contact.manage')) {
             $items[] = ['label' => 'Messages', 'count' => $this->contactMessageRepository->countUnread(), 'route' => 'admin_contact_message_index', 'params' => [], 'hint' => 'non lus'];

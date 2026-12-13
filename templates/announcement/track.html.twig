@@ -80,7 +80,7 @@
                 <div><dt>Catégorie</dt><dd>{{ announcement.category.label }}</dd></div>
                 <div><dt>Annonceur</dt><dd>{{ announcement.organization }}</dd></div>
                 <div><dt>Durée</dt><dd>{{ announcement.durationDays }} jours</dd></div>
-                <div><dt>Options</dt><dd>Page Annonces{{ announcement.withHomeCard ? ' · carte sur l\'accueil' }}{{ announcement.withPopup ? ' · pop-up sur l\'accueil' }}</dd></div>
+                <div><dt>Options</dt><dd>{{ announcement.category.focusEmploi ? 'Rubrique Focus emploi' : 'Page Annonces' }}{{ announcement.withHomeCard ? ' · carte sur l\'accueil' }}{{ announcement.withPopup ? ' · pop-up sur l\'accueil' }}</dd></div>
                 <div><dt>Montant</dt><dd>{{ announcement.amount|format_number }} FCFA</dd></div>
                 <div><dt>Déposée le</dt><dd>{{ announcement.createdAt|french_date_short }}</dd></div>
             </dl>

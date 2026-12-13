@@ -1,8 +1,9 @@
-{# Carte d'annonce (page Annonces & Opportunités et section d'accueil).
+{# Carte d'annonce (pages Annonces & Opportunités et Focus emploi). Une offre
+   d'emploi porte les couleurs et le badge « Focus emploi ».
    Attend : announcement (App\Entity\Announcement, en ligne).
    Styles : .bb-ann-card* dans assets/styles/pages.css. #}
 {% set categoryTone = {
-    'emploi': 'var(--bb-green)',
+    'emploi': 'var(--bb-fe-navy)',
     'appel-offres': 'var(--bb-navy)',
     'bourse-formation': '#b8860b',
     'evenement': 'var(--bb-red)',
@@ -16,7 +17,12 @@
         {% else %}
             <span class="bb-ann-card-placeholder" aria-hidden="true">{{ announcement.organization|slice(0, 1)|upper }}</span>
         {% endif %}
-        <span class="bb-ann-card-badge">{{ announcement.category.label }}</span>    </div>
+        {% if announcement.category.focusEmploi %}
+            <span class="bb-ann-card-badge bb-ann-card-badge--fe">Focus emploi</span>
+        {% else %}
+            <span class="bb-ann-card-badge">{{ announcement.category.label }}</span>
+        {% endif %}
+    </div>
     <div class="bb-ann-card-body">
         <p class="bb-ann-card-org">{{ announcement.organization }}</p>
         <h3 class="bb-ann-card-title">{{ announcement.title }}</h3>

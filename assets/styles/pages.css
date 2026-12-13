@@ -937,6 +937,156 @@
     color: var(--bb-gold);
 }
 
+/* ---------- Focus emploi (templates/focus_emploi/, encarts et badges) ---------- */
+.bb-ann-card-badge--fe {
+    background: var(--bb-fe-green);
+}
+
+/* Logo de la rubrique : couleur en thème clair, blanc en sombre
+   (bascule .bb-logo-img--light / --dark de assets/styles/layout.css). */
+.bb-fe-logo {
+    display: block;
+    margin: 0 0 20px;
+    line-height: 0;
+}
+
+.bb-fe-logo .bb-logo-img {
+    width: clamp(200px, 30vw, 340px);
+    height: auto;
+}
+
+.bb-fe-logo--small {
+    display: inline-block;
+    margin-bottom: 14px;
+}
+
+.bb-fe-logo--small .bb-logo-img {
+    width: 120px;
+}
+
+.bb-fe-hero-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+}
+
+.bb-fe-hero-grid .bb-section-head {
+    margin-bottom: 0;
+}
+
+.bb-fe-count {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--bb-ink-muted);
+}
+
+.bb-fe-count strong {
+    display: block;
+    font-family: var(--bb-font-display);
+    font-size: clamp(56px, 8vw, 104px);
+    font-weight: 400;
+    line-height: .9;
+    color: var(--bb-fe-green);
+}
+
+.bb-btn-primary.bb-fe-cta {
+    background: var(--bb-fe-navy);
+    color: var(--bb-white);
+}
+
+.bb-btn-primary.bb-fe-cta:hover {
+    background: var(--bb-fe-green);
+}
+
+.bb-fe-empty {
+    background: var(--bb-fe-navy);
+    color: var(--bb-white);
+}
+
+.bb-fe-empty .bb-btn-primary {
+    background: var(--bb-fe-green);
+    color: var(--bb-white);
+}
+
+.bb-fe-more {
+    margin-top: clamp(32px, 4vw, 48px);
+    font-weight: 600;
+    color: var(--bb-ink-muted);
+}
+
+.bb-fe-more a {
+    color: var(--bb-ink);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Encart de la page Annonces qui renvoie vers Focus emploi. */
+.bb-fe-promo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 32px;
+    padding: 16px 24px;
+    border: 1px solid var(--bb-line);
+    border-left: 6px solid var(--bb-fe-green);
+    border-radius: var(--bb-r-lg);
+    background: var(--bb-surface-2);
+    transition: border-color .15s ease;
+}
+
+.bb-fe-promo:hover {
+    border-color: var(--bb-fe-green);
+}
+
+.bb-fe-promo-logo {
+    flex: none;
+    line-height: 0;
+}
+
+.bb-fe-promo-logo .bb-logo-img {
+    width: 96px;
+    height: auto;
+}
+
+.bb-fe-promo-text {
+    flex: 1;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--bb-ink-muted);
+}
+
+.bb-fe-promo-text strong {
+    display: block;
+    color: var(--bb-ink);
+    font-size: 17px;
+}
+
+.bb-fe-promo-arrow {
+    flex: none;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--bb-fe-green);
+}
+
+@media (max-width: 560px) {
+    .bb-fe-promo {
+        gap: 14px;
+        padding: 14px 16px;
+    }
+
+    .bb-fe-promo-logo .bb-logo-img {
+        width: 72px;
+    }
+
+    .bb-fe-promo-arrow {
+        display: none;
+    }
+}
+
 /* Page d'une annonce */
 .bb-ann-detail {
     max-width: calc(860px + 2 * var(--bb-gutter));

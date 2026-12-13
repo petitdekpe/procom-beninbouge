@@ -7,7 +7,7 @@
     <div class="bo-page-head">
         <h1 class="bo-page-title">{{ announcement.title }}</h1>
         <div style="display:flex;gap:10px">
-            <a href="{{ path('admin_announcement_index') }}" class="bo-btn bo-btn-muted">← Retour à la liste</a>
+            <a href="{{ path(announcement.category.focusEmploi ? 'admin_focus_emploi_index' : 'admin_announcement_index') }}" class="bo-btn bo-btn-muted">← {{ announcement.category.focusEmploi ? 'Focus emploi' : 'Retour à la liste' }}</a>
             <a href="{{ path('admin_announcement_edit', { id: announcement.id }) }}" class="bo-btn bo-btn-accent">Modifier</a>
         </div>
     </div>

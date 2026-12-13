@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Announcement;
 use App\Entity\Enum\ActivityAction;
+use App\Entity\Enum\AnnouncementCategory;
 use App\Entity\Enum\AnnouncementStatus;
 use App\Entity\User;
 use App\Form\AnnouncementPricingType;
@@ -32,6 +33,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Review queue for paid announcements. Every paid announcement must be
  * approved or rejected within Announcement::REVIEW_DELAY_HOURS (48 h):
  * the « À valider » tab lists the oldest first and flags overdue ones.
+ * Job offers have their own list, « Focus emploi » (same tabs, same
+ * actions); « Annonces » lists every other category.
  */
 #[IsGranted('announcements.manage')]
 #[Route('/admin/annonces')]
@@ -62,14 +65,36 @@ final class AnnouncementController extends AbstractController
     #[Route('', name: 'admin_announcement_index', methods: ['GET'])]
     public function index(Request $request): Response
     {
+        return $this->list($request, false);
+    }
+
+    /** Les offres d'emploi (rubrique publique « Focus emploi »), à part des autres annonces. */
+    #[Route('/focus-emploi', name: 'admin_focus_emploi_index', methods: ['GET'])]
+    public function focusEmploi(Request $request): Response
+    {
+        return $this->list($request, true);
+    }
+
+    private function list(Request $request, bool $focusEmploi): Response
+    {
         $tab = \array_key_exists((string) $request->query->get('tab'), self::TABS) ? (string) $request->query->get('tab') : 'review';
 
         return $this->render('admin/announcement/index.html.twig', [
-            'announcements' => $this->announcementRepository->findForAdmin($tab),
+            'announcements' => $this->announcementRepository->findForAdmin($tab, $focusEmploi),
             'tabs' => self::TABS,
             'currentTab' => $tab,
-            'pendingCount' => $this->announcementRepository->countPendingReview(),
+            'pendingCount' => $this->announcementRepository->countPendingReview($focusEmploi),
+            'focusEmploi' => $focusEmploi,
+            'indexRoute' => $focusEmploi ? 'admin_focus_emploi_index' : 'admin_announcement_index',
+            // Pastille de l'autre liste : ce qui attend une validation de l'autre côté.
+            'otherPendingCount' => $this->announcementRepository->countPendingReview(!$focusEmploi),
         ]);
+    }
+
+    /** La liste d'admin d'une annonce : « Focus emploi » pour une offre d'emploi, « Annonces » sinon. */
+    private function indexRoute(Announcement $announcement): string
+    {
+        return $announcement->getCategory()?->isFocusEmploi() ? 'admin_focus_emploi_index' : 'admin_announcement_index';
     }
 
     /**
@@ -107,7 +132,9 @@ final class AnnouncementController extends AbstractController
         $user = $this->reviewer();
         $announcement = (new Announcement())
             ->setDurationDays(max($pricing->minDays(), 30))
-            ->setShowContact(false);
+            ->setShowContact(false)
+            // Présélection depuis « Focus emploi » (?categorie=emploi).
+            ->setCategory(AnnouncementCategory::tryFrom((string) $request->query->get('categorie')));
 
         $form = $this->createForm(AnnouncementSubmissionType::class, $announcement, [
             'min_days' => 1,
@@ -127,7 +154,7 @@ final class AnnouncementController extends AbstractController
 
                 $this->addFlash('success', sprintf('Annonce %s publiée : en ligne jusqu\'au %s.', $announcement->getReference(), $announcement->getEndsAt()?->format('d/m/Y à H:i')));
 
-                return $this->redirectToRoute('admin_announcement_index', ['tab' => 'online']);
+                return $this->redirectToRoute($this->indexRoute($announcement), ['tab' => 'online']);
             }
         }
 
@@ -222,7 +249,7 @@ final class AnnouncementController extends AbstractController
             $this->addFlash('success', sprintf('Annonce %s : priorité en %s %s.', $announcement->getReference(), $card ? 'carte' : 'pop-up', $enabled ? 'activée' : 'retirée'));
         }
 
-        return $this->redirectToRoute('admin_announcement_index', ['tab' => 'online']);
+        return $this->redirectToRoute($this->indexRoute($announcement), ['tab' => 'online']);
     }
 
     #[Route('/{id}/approve', name: 'admin_announcement_approve', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -238,7 +265,7 @@ final class AnnouncementController extends AbstractController
             $this->addFlash('success', sprintf('Annonce %s validée : en ligne jusqu\'au %s.', $announcement->getReference(), $announcement->getEndsAt()?->format('d/m/Y à H:i')));
         }
 
-        return $this->redirectToRoute('admin_announcement_index');
+        return $this->redirectToRoute($this->indexRoute($announcement));
     }
 
     #[Route('/{id}/reject', name: 'admin_announcement_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -270,7 +297,7 @@ final class AnnouncementController extends AbstractController
             $this->addFlash('success', sprintf('Rappel : %s FCFA ont été payés pour cette annonce. Le remboursement éventuel se règle hors du site (FedaPay), avec l\'annonceur.', number_format($announcement->getAmount(), 0, ',', ' ')));
         }
 
-        return $this->redirectToRoute('admin_announcement_index');
+        return $this->redirectToRoute($this->indexRoute($announcement));
     }
 
     /**

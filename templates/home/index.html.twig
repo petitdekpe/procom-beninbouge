@@ -58,7 +58,7 @@
 
         {% for section in homeSections %}
             {% if section.type.value == 'hero_slider' %}
-                {{ include('partials/home_sections/_hero_slider.html.twig', { une: une, mostRead: mostRead, jobsCount: onlineAnnouncementsCount, jobsAnnouncement: jobsAnnouncement }) }}
+                {{ include('partials/home_sections/_hero_slider.html.twig', { une: une, mostRead: mostRead, jobsCount: focusEmploiCount, jobsAnnouncement: jobsAnnouncement }) }}
             {% elseif section.type.value == 'banner' %}
                 {{ include('partials/home_sections/_banner.html.twig', { banners: banners }) }}
             {% elseif section.type.value == 'latest_news' %}
@@ -80,7 +80,7 @@
             {% elseif section.type.value == 'podcasts' %}
                 {{ include('partials/home_sections/_podcasts.html.twig', { podcasts: podcasts }) }}
             {% elseif section.type.value == 'announcements' %}
-                {{ include('partials/home_sections/_announcements.html.twig', { announcements: homeAnnouncements, jobsCount: onlineAnnouncementsCount }) }}
+                {{ include('partials/home_sections/_announcements.html.twig', { announcements: homeAnnouncements, jobsCount: onlineAnnouncementsCount, focusEmploiCount: focusEmploiCount }) }}
             {% elseif section.type.value == 'contact' %}
                 {{ include('partials/home_sections/_contact.html.twig') }}
             {% elseif section.type.value == 'category_highlight' and section.category %}

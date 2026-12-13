@@ -171,6 +171,12 @@ body.bb-site {
     color: var(--bb-black);
 }
 
+/* Offre d'emploi : badge de la rubrique « Focus emploi ». */
+.bb-chip--fe {
+    background: var(--bb-fe-green);
+    color: var(--bb-white);
+}
+
 /* Puce de couleur de la rubrique devant le nom. */
 .bb-dot {
     flex: none;

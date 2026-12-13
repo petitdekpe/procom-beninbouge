@@ -1,7 +1,7 @@
 {# ===== EN-TÊTE (charte 2026, V2) =====
    Logo officiel (version noire en thème clair, blanche en sombre), menu en
-   pilule fixe « Accueil, Bénin, Récap, Dossiers, Vidéos, Annonces,
-   Documenthèque » (Bénin =
+   pilule fixe « Accueil, Bénin, Récap, Dossiers, Vidéos, Focus emploi,
+   Annonces, Documenthèque » (Bénin =
    la rubrique de slug « benin » gérée dans l'admin ; toutes les rubriques
    restent dans le tiroir via nav_categories()), bouton de thème
    clair/sombre et bouton « Nous joindre » vers la page Contact. Sous 1180 px
@@ -21,7 +21,8 @@
     { label: 'Récap', href: path('app_recap_index'), active: currentRoute starts with 'app_recap' },
     { label: 'Dossiers', href: path('app_dossier_index'), active: currentRoute starts with 'app_dossier' },
     { label: 'Vidéos', href: path('app_videos'), active: currentRoute == 'app_videos' },
-    { label: 'Annonces', href: path('app_announcement_index'), active: currentRoute starts with 'app_announcement' },
+    { label: 'Focus emploi', href: path('app_focus_emploi'), active: currentRoute == 'app_focus_emploi' or (currentRoute == 'app_announcement_show' and announcement is defined and announcement.category.focusEmploi) },
+    { label: 'Annonces', href: path('app_announcement_index'), active: currentRoute starts with 'app_announcement' and not (currentRoute == 'app_announcement_show' and announcement is defined and announcement.category.focusEmploi) },
     { label: 'Documenthèque', href: path('app_document_library'), active: currentRoute == 'app_document_library' },
 ] %}
 <header class="bb-header" data-controller="nav-toggle" data-action="keydown.esc@window->nav-toggle#close">

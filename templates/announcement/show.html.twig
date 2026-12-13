@@ -1,11 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{# Page d'une annonce en ligne. Données : App\Controller\AnnouncementController::show. #}
+{# Page d'une annonce en ligne. Une offre d'emploi est rattachée à la rubrique
+   « Focus emploi » (fil d'Ariane, badge, logo). Données : App\Controller\AnnouncementController::show. #}
 
 {% set settings = site_settings() %}
+{% set focusEmploi = announcement.category.focusEmploi %}
 {% set pageUrl = url('app_announcement_show', { key: announcement.publicKey }) %}
 
-{% block title %}{{ announcement.title }} | Annonces & Opportunités | {{ settings.siteName }}{% endblock %}
+{% block title %}{{ announcement.title }} | {{ focusEmploi ? 'Focus emploi' : 'Annonces & Opportunités' }} | {{ settings.siteName }}{% endblock %}
 
 {% block stylesheets %}
     {{ include('partials/_seo_meta.html.twig', {
@@ -27,12 +29,22 @@
         <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
             <a href="{{ path('app_home') }}">Accueil</a>
             <span aria-hidden="true">/</span>
-            <a href="{{ path('app_announcement_index') }}">Annonces & Opportunités</a>
-            <span aria-hidden="true">/</span>
-            <a href="{{ path('app_announcement_index', { categorie: announcement.category.value }) }}">{{ announcement.category.label }}</a>
+            {% if focusEmploi %}
+                <a href="{{ path('app_focus_emploi') }}">Focus emploi</a>
+            {% else %}
+                <a href="{{ path('app_announcement_index') }}">Annonces & Opportunités</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ path('app_announcement_index', { categorie: announcement.category.value }) }}">{{ announcement.category.label }}</a>
+            {% endif %}
         </nav>
 
         <header class="bb-ann-detail-head">
+            {% if focusEmploi %}
+                <a href="{{ path('app_focus_emploi') }}" class="bb-fe-logo bb-fe-logo--small">
+                    <img class="bb-logo-img bb-logo-img--light" src="{{ asset('images/logo-focus-emploi-couleur.png') }}" alt="Focus emploi" width="800" height="479">
+                    <img class="bb-logo-img bb-logo-img--dark" src="{{ asset('images/logo-focus-emploi-blanc.png') }}" alt="Focus emploi" width="800" height="479">
+                </a>
+            {% endif %}
             <span class="bb-section-badge">{{ announcement.category.label }}</span>
             <h1>{{ announcement.title }}</h1>
             <p class="bb-ann-detail-org">{{ announcement.organization }}</p>
@@ -80,8 +92,13 @@
         <p class="bb-ann-detail-disclaimer">Annonce publiée par {{ announcement.organization }} et relue par la rédaction de {{ settings.siteName }} avant sa mise en ligne. Son contenu relève de la responsabilité de l'annonceur.</p>
 
         <div class="bb-ann-detail-actions">
-            <a href="{{ path('app_announcement_index') }}" class="bb-btn-secondary">← Toutes les annonces</a>
-            <a href="{{ path('app_announcement_submit') }}" class="bb-btn-primary">Publier une annonce</a>
+            {% if focusEmploi %}
+                <a href="{{ path('app_focus_emploi') }}" class="bb-btn-secondary">← Toutes les offres d'emploi</a>
+                <a href="{{ path('app_announcement_submit', { categorie: announcement.category.value }) }}" class="bb-btn-primary">Publier une offre d'emploi</a>
+            {% else %}
+                <a href="{{ path('app_announcement_index') }}" class="bb-btn-secondary">← Toutes les annonces</a>
+                <a href="{{ path('app_announcement_submit') }}" class="bb-btn-primary">Publier une annonce</a>
+            {% endif %}
         </div>
     </article>
 

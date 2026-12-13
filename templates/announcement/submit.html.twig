@@ -90,12 +90,13 @@
                             <div class="bb-ann-option is-included">
                                 <strong>Page Annonces & Opportunités</strong>
                                 <span>Toujours inclus · {{ rates.page|format_number }} FCFA / jour</span>
+                                <span>Les offres d'emploi et de stage paraissent dans la rubrique Focus emploi.</span>
                             </div>
                             <label class="bb-ann-option">
                                 {{ form_widget(form.withHomeCard, { attr: { 'data-announcement-price-target': 'homeCard', 'data-action': 'change->announcement-price#update', disabled: full.homeCard } }) }}
                                 <span>
                                     <strong>Carte sur la page d'accueil{% if full.homeCard %} · complet{% endif %}</strong>
-                                    <span>{% if full.homeCard %}Toutes les places sont prises pour le moment. Vous pouvez publier sur la page Annonces sans cette option.{% else %}Votre annonce dans la section « Annonces & Opportunités » de l'accueil · + {{ rates.homeCard|format_number }} FCFA / jour{% endif %}</span>
+                                    <span>{% if full.homeCard %}Toutes les places sont prises pour le moment. Vous pouvez publier sur la page Annonces sans cette option.{% else %}Votre annonce en carte dans la section jaune de l'accueil · + {{ rates.homeCard|format_number }} FCFA / jour{% endif %}</span>
                                 </span>
                             </label>
                             <label class="bb-ann-option">

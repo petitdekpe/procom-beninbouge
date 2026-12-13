@@ -24,7 +24,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * Public side of « Annonces & Opportunités »: the listing, an announcement's
  * page, the paid submission form and the advertiser's tracking page. See
- * App\Entity\Announcement for the whole lifecycle.
+ * App\Entity\Announcement for the whole lifecycle. Job offers are listed
+ * apart, in « Focus emploi » (App\Controller\FocusEmploiController); they
+ * keep the same submission, payment and announcement page.
  */
 #[Route('/annonces')]
 final class AnnouncementController extends AbstractController
@@ -47,7 +49,13 @@ final class AnnouncementController extends AbstractController
     public function index(Request $request): Response
     {
         $category = AnnouncementCategory::tryFrom((string) $request->query->get('categorie'));
-        $total = $this->announcementRepository->countOnline($category);
+
+        // Les offres d'emploi ont leur rubrique : l'ancien filtre y renvoie (liens déjà partagés, SEO).
+        if ($category?->isFocusEmploi()) {
+            return $this->redirectToRoute('app_focus_emploi', [], Response::HTTP_MOVED_PERMANENTLY);
+        }
+
+        $total = $this->announcementRepository->countOnline($category, false);
         $pageCount = max(1, (int) ceil($total / self::PER_PAGE));
         $page = (int) filter_var($request->query->get('page', 1), \FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $routeParams = $category ? ['categorie' => $category->value] : [];
@@ -57,10 +65,11 @@ final class AnnouncementController extends AbstractController
         }
 
         return $this->render('announcement/index.html.twig', [
-            'announcements' => $this->announcementRepository->findOnlinePage($category, $page, self::PER_PAGE),
+            'announcements' => $this->announcementRepository->findOnlinePage($category, $page, self::PER_PAGE, false),
             'currentCategory' => $category,
             'categoryCounts' => $this->announcementRepository->countOnlineByCategory(),
-            'totalOnline' => $this->announcementRepository->countOnline(),
+            'totalOnline' => $this->announcementRepository->countOnline(null, false),
+            'focusEmploiCount' => $this->announcementRepository->countOnline(null, true),
             'page' => $page,
             'pageCount' => $pageCount,
             'routeParams' => $routeParams,
@@ -74,6 +83,8 @@ final class AnnouncementController extends AbstractController
     {
         $announcement = new Announcement();
         $announcement->setDurationDays($this->pricing->minDays());
+        // Catégorie présélectionnée depuis un lien (?categorie=emploi depuis « Focus emploi »).
+        $announcement->setCategory(AnnouncementCategory::tryFrom((string) $request->query->get('categorie')));
 
         $form = $this->createForm(AnnouncementSubmissionType::class, $announcement, [
             'min_days' => $this->pricing->minDays(),

@@ -20,11 +20,15 @@ class AnnouncementRepository extends ServiceEntityRepository
     }
 
     /**
+     * $focusEmploi, ici et plus bas : null = toutes les annonces, true = la
+     * rubrique « Focus emploi » seule (offres d'emploi et de stage), false =
+     * tout sauf elle (page « Annonces & Opportunités »).
+     *
      * @return list<Announcement> one page of online announcements, newest first
      */
-    public function findOnlinePage(?AnnouncementCategory $category, int $page, int $perPage): array
+    public function findOnlinePage(?AnnouncementCategory $category, int $page, int $perPage, ?bool $focusEmploi = null): array
     {
-        return $this->online($category)
+        return $this->online($category, $focusEmploi)
             ->orderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
             ->setFirstResult(($page - 1) * $perPage)
@@ -33,9 +37,9 @@ class AnnouncementRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function countOnline(?AnnouncementCategory $category = null): int
+    public function countOnline(?AnnouncementCategory $category = null, ?bool $focusEmploi = null): int
     {
-        return (int) $this->online($category)
+        return (int) $this->online($category, $focusEmploi)
             ->select('COUNT(a.id)')
             ->getQuery()
             ->getSingleScalarResult();
@@ -61,13 +65,10 @@ class AnnouncementRepository extends ServiceEntityRepository
         return $counts;
     }
 
-    /**
-     * @return list<Announcement> online announcements that bought the homepage card, newest first
-     */
     /** Dernière annonce en ligne avec un visuel : illustre la tuile « Focus emploi » de la une. */
-    public function findLatestOnlineWithImage(): ?Announcement
+    public function findLatestOnlineWithImage(?bool $focusEmploi = null): ?Announcement
     {
-        return $this->online(null)
+        return $this->online(null, $focusEmploi)
             ->andWhere('a.image IS NOT NULL')
             ->orderBy('a.startsAt', 'DESC')
             ->addOrderBy('a.id', 'DESC')
@@ -239,13 +240,15 @@ class AnnouncementRepository extends ServiceEntityRepository
 
     /**
      * Admin tabs. "online" and "expired" are both Approved, split on endsAt.
+     * $focusEmploi : voir findOnlinePage().
      *
      * @return list<Announcement>
      */
-    public function findForAdmin(string $tab): array
+    public function findForAdmin(string $tab, ?bool $focusEmploi = null): array
     {
         $now = new \DateTimeImmutable();
         $qb = $this->createQueryBuilder('a');
+        $this->filterFocusEmploi($qb, $focusEmploi);
 
         match ($tab) {
             'online' => $qb->andWhere('a.status = :approved AND a.endsAt > :now')
@@ -267,9 +270,15 @@ class AnnouncementRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function countPendingReview(): int
+    public function countPendingReview(?bool $focusEmploi = null): int
     {
-        return $this->count(['status' => AnnouncementStatus::PendingReview]);
+        $qb = $this->createQueryBuilder('a')
+            ->select('COUNT(a.id)')
+            ->andWhere('a.status = :status')
+            ->setParameter('status', AnnouncementStatus::PendingReview);
+        $this->filterFocusEmploi($qb, $focusEmploi);
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
     }
 
     /**
@@ -286,7 +295,7 @@ class AnnouncementRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    private function online(?AnnouncementCategory $category): QueryBuilder
+    private function online(?AnnouncementCategory $category, ?bool $focusEmploi = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('a')
             ->andWhere('a.status = :approved')
@@ -297,7 +306,18 @@ class AnnouncementRepository extends ServiceEntityRepository
         if (null !== $category) {
             $qb->andWhere('a.category = :category')->setParameter('category', $category);
         }
+        $this->filterFocusEmploi($qb, $focusEmploi);
 
         return $qb;
+    }
+
+    private function filterFocusEmploi(QueryBuilder $qb, ?bool $focusEmploi): void
+    {
+        if (null === $focusEmploi) {
+            return;
+        }
+
+        $qb->andWhere($focusEmploi ? 'a.category = :focusEmploi' : 'a.category <> :focusEmploi')
+            ->setParameter('focusEmploi', AnnouncementCategory::Job);
     }
 }

@@ -354,6 +354,7 @@
                     {% endfor %}
                     {% if announcementsOnline is not null %}
                         <a href="{{ path('admin_announcement_index', { tab: 'online' }) }}" class="db-inv"><span>Annonces en ligne</span><strong>{{ announcementsOnline|format_number }}</strong></a>
+                        <a href="{{ path('admin_focus_emploi_index', { tab: 'online' }) }}" class="db-inv"><span>Offres d'emploi en ligne</span><strong>{{ focusEmploiOnline|format_number }}</strong></a>
                     {% endif %}
                 </div>
             </div>

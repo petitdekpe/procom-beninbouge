@@ -2,17 +2,21 @@
    d'un carrousel plein écran : un grand article, deux moyens, les plus lus
    et la tuile « Focus emploi », soit 5 à 7 contenus visibles sans défiler.
    Attend : une (list<Article>, 3 au plus), mostRead (list<Article>),
-   jobsCount (int, annonces en ligne), jobsAnnouncement (Announcement|null :
-   la dernière en ligne avec un visuel, montré dans la tuile « Focus emploi »).
-   Rien n'est affiché sans article.
+   jobsCount (int, offres d'emploi en ligne), jobsAnnouncement (Announcement|null :
+   la dernière offre d'emploi en ligne avec un visuel, montrée dans la tuile
+   « Focus emploi », qui mène à la rubrique /focus-emploi).
+   Les titres d'articles sont dans la police du texte (pas en capitales) ;
+   le bloc « Les plus lus » n'apparaît qu'à partir de 3 articles, sinon les
+   tuiles s'étirent. Rien n'est affiché sans article.
    Styles : .bb-une* dans assets/styles/home.css. #}
 {% if une|length > 0 %}
     {% set main = une|first %}
     {% set second = une[1] ?? null %}
     {% set third = une[2] ?? null %}
+    {% set showMostRead = mostRead|length >= 3 %}
     <section class="bb-container bb-une" aria-labelledby="une-title">
         <h2 id="une-title" class="bb-sr-only">À la une</h2>
-        <div class="bb-une-grid is-count-{{ une|length }}{{ mostRead|length > 0 ? ' has-mostread' }}" data-controller="impression-tracker" data-impression-tracker-context-value="home_une">
+        <div class="bb-une-grid is-count-{{ une|length }}{{ showMostRead ? ' has-mostread' }}" data-controller="impression-tracker" data-impression-tracker-context-value="home_une">
 
             <a href="{{ path('app_article_show', { slug: main.slug }) }}" class="bb-une-main" data-impression-tracker-target="card" data-article-id="{{ main.id }}">
                 <div class="bb-une-main-media bb-placeholder"{% if main.category %} style="--bb-cat:{{ main.category.color }}"{% endif %}>
@@ -20,7 +24,7 @@
                 </div>
                 <div class="bb-une-main-text">
                     {% if main.category %}<span class="bb-chip bb-chip--tomato">{{ main.category.name }}</span>{% endif %}
-                    <h3 class="bb-display bb-une-main-title" style="--len:{{ main.title|length }}">{{ main.title }}</h3>
+                    <h3 class="bb-une-main-title" style="--len:{{ main.title|length }}">{{ main.title }}</h3>
                     <p class="bb-une-main-lead">{{ main.content|reading_time }} min de lecture</p>
                 </div>
             </a>
@@ -29,12 +33,12 @@
                 <a href="{{ path('app_article_show', { slug: second.slug }) }}" class="bb-une-second" data-impression-tracker-target="card" data-article-id="{{ second.id }}">
                     {% if second.category %}
                         <div class="bb-une-second-top">
-                            <span class="bb-chip bb-chip--black-gold">{{ second.category.name }}</span>
+                            <span class="bb-chip">{{ second.category.name }}</span>
                         </div>
                     {% endif %}
                     <div class="bb-une-second-body">
                         {% if second.displayCoverImage %}<span class="bb-une-second-thumb"><img src="{{ second.displayCoverImage }}" alt="" loading="lazy" data-controller="cover-fit"></span>{% endif %}
-                        <h3 class="bb-display bb-une-second-title" style="--len:{{ second.title|length }}">{{ second.title }}</h3>
+                        <h3 class="bb-une-second-title" style="--len:{{ second.title|length }}">{{ second.title }}</h3>
                         <span class="bb-une-pill">Lire l'article <span aria-hidden="true">→</span></span>
                     </div>
                 </a>
@@ -47,7 +51,7 @@
                 </a>
             {% endif %}
 
-            {% if mostRead|length > 0 %}
+            {% if showMostRead %}
                 {{ include('partials/home_sections/_most_read.html.twig', { items: mostRead, extraClass: 'bb-une-mostread' }) }}
             {% endif %}
 
@@ -56,12 +60,12 @@
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </span>
             {% endset %}
-            <a href="{{ jobsCount > 0 ? path('app_announcement_index') : path('app_announcement_submit') }}" class="bb-une-jobs{{ jobsAnnouncement ? ' has-media' }}">
+            <a href="{{ jobsCount > 0 ? path('app_focus_emploi') : path('app_announcement_submit', { categorie: 'emploi' }) }}" class="bb-une-jobs{{ jobsAnnouncement ? ' has-media' }}">
                 <span class="bb-une-jobs-text">
-                    <span class="bb-kicker bb-une-jobs-kicker">Focus emploi</span>
+                    <img class="bb-une-jobs-logo" src="{{ asset('images/logo-focus-emploi-couleur.png') }}" alt="Focus emploi" width="800" height="479">
                     <span class="bb-display bb-une-jobs-title">
                         {%- if jobsCount > 0 -%}
-                            {{ jobsCount }} annonce{{ jobsCount > 1 ? 's' }} en ligne
+                            {{ jobsCount }} offre{{ jobsCount > 1 ? 's' }} en ligne
                         {%- else -%}
                             Publiez votre offre
                         {%- endif -%}

@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{# Rubrique « Focus emploi » : offres d'emploi et de stage en ligne (catégorie
+   « Emploi & stage » des annonces), paginées. Même fonctionnement que les
+   annonces : dépôt payant, validation sous 48 h, page /annonces/{key}.
+   Données : App\Controller\FocusEmploiController::index.
+   Styles : .bb-fe-* et .bb-ann-* dans assets/styles/pages.css. #}
+
+{% set settings = site_settings() %}
+{% set pageUrl = url('app_focus_emploi', page > 1 ? { page: page } : {}) %}
+{% set pageDescription = "Offres d'emploi et de stage au Bénin, vérifiées par la rédaction de " ~ settings.siteName ~ '. Recrutez : publiez votre offre dans Focus emploi.' %}
+
+{% block title %}Focus emploi : offres d'emploi et de stage{% if page > 1 %} (page {{ page }}){% endif %} | {{ settings.siteName }}{% endblock %}
+
+{% block stylesheets %}
+    {{ include('partials/_seo_meta.html.twig', {
+        ogTitle: 'Focus emploi | ' ~ settings.siteName,
+        metaDescription: pageDescription,
+        canonicalUrl: pageUrl,
+    }) }}
+{% endblock %}
+
+{% block body %}
+<div class="bb-ann-page bb-fe-page">
+
+    {{ include('partials/_header.html.twig') }}
+
+    <section class="bb-ann-hero bb-fe-hero">
+        <div class="bb-about-inner">
+            <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">
+                <a href="{{ path('app_home') }}">Accueil</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Focus emploi</span>
+            </nav>
+            <div class="bb-fe-hero-grid">
+                <div class="bb-section-head">
+                    <h1 class="bb-fe-logo">
+                        <img class="bb-logo-img bb-logo-img--light" src="{{ asset('images/logo-focus-emploi-couleur.png') }}" alt="Focus emploi" width="800" height="479">
+                        <img class="bb-logo-img bb-logo-img--dark" src="{{ asset('images/logo-focus-emploi-blanc.png') }}" alt="Focus emploi" width="800" height="479">
+                    </h1>
+                    <p class="bb-section-lead">Les offres d'emploi et de stage au Bénin, publiées par les recruteurs et vérifiées par notre rédaction.</p>
+                    <div class="bb-ann-hero-cta">
+                        <a href="{{ path('app_announcement_submit', { categorie: jobCategory.value }) }}" class="bb-btn-primary bb-fe-cta">Publier une offre d'emploi</a>
+                        <span class="bb-ann-hero-price">À partir de {{ startingPrice|format_number }} FCFA pour {{ minDays }} jours · validation sous 48 h</span>
+                    </div>
+                </div>
+                {% if total > 0 %}
+                    <p class="bb-fe-count"><strong>{{ total }}</strong> offre{{ total > 1 ? 's' }} en ligne</p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="bb-about-section bb-ann-list">
+        <div class="bb-about-inner">
+            {% if announcements|length > 0 %}
+                <div class="bb-ann-grid">
+                    {% for announcement in announcements %}
+                        {{ include('announcement/_card.html.twig', { announcement: announcement }) }}
+                    {% endfor %}
+                </div>
+                {{ include('partials/_pagination.html.twig', { page: page, pageCount: pageCount, route: 'app_focus_emploi', routeParams: {} }) }}
+            {% else %}
+                <div class="bb-ann-empty bb-fe-empty">
+                    <h2>Aucune offre d'emploi en ligne pour le moment.</h2>
+                    <p>Vous recrutez ? Publiez votre offre d'emploi ou de stage dans Focus emploi.</p>
+                    <a href="{{ path('app_announcement_submit', { categorie: jobCategory.value }) }}" class="bb-btn-primary">Publier une offre d'emploi</a>
+                </div>
+            {% endif %}
+
+            <p class="bb-fe-more">
+                Appels d'offres, bourses, formations, événements :
+                <a href="{{ path('app_announcement_index') }}">voir les annonces & opportunités <span aria-hidden="true">→</span></a>
+            </p>
+        </div>
+    </section>
+
+    {{ include('partials/_footer.html.twig') }}
+
+</div>
+{% endblock %}

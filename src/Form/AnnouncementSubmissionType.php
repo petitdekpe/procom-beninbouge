@@ -62,7 +62,9 @@ final class AnnouncementSubmissionType extends AbstractType
             ->add('category', EnumType::class, [
                 'class' => AnnouncementCategory::class,
                 'label' => 'Catégorie',
-                'choice_label' => static fn (AnnouncementCategory $category) => $category->label(),
+                'choice_label' => static fn (AnnouncementCategory $category) => $category->isFocusEmploi()
+                    ? $category->label().' (rubrique Focus emploi)'
+                    : $category->label(),
                 'placeholder' => 'Choisissez une catégorie',
             ])
             ->add('title', TextType::class, [

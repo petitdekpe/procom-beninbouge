@@ -1,8 +1,11 @@
-{# « Ça recrute au Bénin. » (section « Annonces & Opportunités ») : grand
-   aplat jaune de la charte, appel à publier, et les annonces en ligne ayant
+{# Section « Annonces & Opportunités » de l'accueil : grand aplat jaune de
+   la charte, logo « Focus emploi » en titre (lien vers la rubrique), appel à publier, et les annonces en ligne ayant
    acheté l'option « carte sur l'accueil » (3 au plus) en cartes noires.
    Toujours affichée : c'est l'appel à publier qui compte, même sans carte.
-   Attend : announcements (list<Announcement>), jobsCount (int).
+   Les offres d'emploi y gardent leur carte (même option payante), avec le
+   badge « Focus emploi ».
+   Attend : announcements (list<Announcement>), jobsCount (int, annonces en
+   ligne hors emploi), focusEmploiCount (int, offres d'emploi en ligne).
    Styles : .bb-jobs*, .bb-job-card* dans assets/styles/home.css. #}
 {% set chipByCategory = {
     'emploi': 'bb-chip--light',
@@ -14,15 +17,22 @@
 <section id="annonces" class="bb-jobs" aria-labelledby="jobs-title">
     <div class="bb-container">
         <div class="bb-jobs-head">
-            <h2 id="jobs-title" class="bb-display bb-mega">Ça recrute<br>au Bénin.</h2>
+            <h2 id="jobs-title" class="bb-jobs-logo">
+                <a href="{{ path('app_focus_emploi') }}">
+                    <img src="{{ asset('images/logo-focus-emploi-couleur.png') }}" alt="Focus emploi" width="800" height="479" loading="lazy">
+                </a>
+            </h2>
             <div class="bb-jobs-intro">
-                <p>Emplois, appels d'offres, bourses, formations, événements : publiez votre annonce sur {{ site_settings().siteName }}, validée par la rédaction sous 48 h.</p>
+                <p>Les offres d'emploi et de stage au Bénin, vérifiées par la rédaction. Vous recrutez ? Publiez votre offre sur {{ site_settings().siteName }}, en ligne sous 48 h.</p>
                 <div class="bb-jobs-actions">
-                    <a href="{{ path('app_announcement_submit') }}" class="bb-btn bb-btn--black-gold">Publier une annonce <span aria-hidden="true">→</span></a>
-                    {% if jobsCount > 0 %}
-                        <a href="{{ path('app_announcement_index') }}" class="bb-jobs-all">Voir les {{ jobsCount }} annonce{{ jobsCount > 1 ? 's' }} en ligne <span aria-hidden="true">→</span></a>
+                    <a href="{{ path('app_announcement_submit', { categorie: 'emploi' }) }}" class="bb-btn bb-btn--black-gold">Publier une offre d'emploi <span aria-hidden="true">→</span></a>
+                    {% if focusEmploiCount > 0 %}
+                        <a href="{{ path('app_focus_emploi') }}" class="bb-jobs-all">Voir les {{ focusEmploiCount }} offre{{ focusEmploiCount > 1 ? 's' }} <span aria-hidden="true">→</span></a>
                     {% endif %}
                 </div>
+                {% if jobsCount > 0 %}
+                    <a href="{{ path('app_announcement_index') }}" class="bb-jobs-other">Appels d'offres, bourses, événements : {{ jobsCount }} annonce{{ jobsCount > 1 ? 's' }} en ligne <span aria-hidden="true">→</span></a>
+                {% endif %}
             </div>
         </div>
 
@@ -32,7 +42,11 @@
                     <li>
                         <a href="{{ path('app_announcement_show', { key: announcement.publicKey }) }}" class="bb-job-card"
                            data-controller="ad-tracker" data-ad-tracker-target-value="announcement" data-ad-tracker-id-value="{{ announcement.id }}" data-ad-tracker-placement-value="home_card">
-                            <span class="bb-chip {{ chipByCategory[announcement.category.value] ?? 'bb-chip--white' }}">{{ announcement.category.label }}</span>
+                            {% if announcement.category.focusEmploi %}
+                                <span class="bb-chip bb-chip--fe">Focus emploi</span>
+                            {% else %}
+                                <span class="bb-chip {{ chipByCategory[announcement.category.value] ?? 'bb-chip--white' }}">{{ announcement.category.label }}</span>
+                            {% endif %}
                             <strong class="bb-job-card-title">{{ announcement.title }}</strong>
                             <span class="bb-job-card-org">{{ announcement.organization }}{% if announcement.location %} · {{ announcement.location }}{% endif %}</span>
                             {% if announcement.deadline %}

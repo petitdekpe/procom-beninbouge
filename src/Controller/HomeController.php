@@ -124,8 +124,10 @@ final class HomeController extends AbstractController
             'homeAnnouncements' => $isEnabled(HomeSectionType::Announcements)
                 ? $this->announcementRepository->findOnlineForHomeCard(3)
                 : [],
-            'onlineAnnouncementsCount' => $this->announcementRepository->countOnline(),
-            'jobsAnnouncement' => $une ? $this->announcementRepository->findLatestOnlineWithImage() : null,
+            'onlineAnnouncementsCount' => $this->announcementRepository->countOnline(null, false),
+            // Tuile « Focus emploi » de la une : offres d'emploi seulement.
+            'focusEmploiCount' => $this->announcementRepository->countOnline(null, true),
+            'jobsAnnouncement' => $une ? $this->announcementRepository->findLatestOnlineWithImage(true) : null,
             // Pop-up payant : indépendant des sections, affiché dès qu'une annonce l'a acheté.
             'popupAnnouncements' => $this->announcementRepository->findOnlinePopups(),
         ]);

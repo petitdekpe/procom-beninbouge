@@ -74,9 +74,21 @@
    À surface égale, la taille varie comme 1/√longueur : un titre court
    s'affiche en grand, un long plus petit, toujours en entier. Le premier
    font-size sert de repli aux navigateurs sans sqrt(). */
+/* Titres d'articles de la une : police du texte, en minuscules, plus
+   lisibles que la police d'affichage en capitales (réservée aux noms de
+   sections). Elle est plus large : tailles réduites d'autant. */
+.bb-une-main-title,
+.bb-une-second-title {
+    font-family: var(--bb-font-body);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+}
+
 .bb-une-main-title {
-    font-size: clamp(28px, 2.8vw, 44px);
-    font-size: clamp(28px, calc(min(40vw, 580px) / sqrt(var(--len, 60))), 54px);
+    font-size: clamp(24px, 2.2vw, 36px);
+    font-size: clamp(22px, calc(min(30vw, 430px) / sqrt(var(--len, 60))), 42px);
     overflow-wrap: break-word;
 }
 
@@ -100,9 +112,10 @@
     gap: 16px;
     padding: 26px;
     overflow: hidden;
+    border: 1px solid var(--bb-line);
     border-radius: var(--bb-r-lg);
-    background: var(--bb-forest);
-    color: var(--bb-white);
+    background: var(--bb-surface-2);
+    color: var(--bb-ink);
 }
 
 /* Ligne du haut : rubrique. */
@@ -122,7 +135,6 @@
     min-height: 0;
     overflow: hidden;
     border-radius: 16px;
-    box-shadow: 0 0 0 3px rgba(17, 27, 20, .25);
 }
 
 .bb-une-second-thumb img,
@@ -152,9 +164,13 @@
 }
 
 .bb-une-second-title {
-    font-size: clamp(24px, 2.2vw, 36px);
-    font-size: clamp(20px, calc(min(18.75vw, 270px) / sqrt(var(--len, 50))), 44px);
+    font-size: clamp(19px, 1.7vw, 26px);
+    font-size: clamp(17px, calc(min(13vw, 190px) / sqrt(var(--len, 50))), 30px);
     overflow-wrap: break-word;
+}
+
+.bb-une-second:hover .bb-une-second-title {
+    color: var(--bb-hover);
 }
 
 .bb-une-pill {
@@ -180,15 +196,10 @@
     justify-content: space-between;
     gap: 12px;
     padding: 22px 26px;
-    border: 2px solid var(--bb-outline-border);
+    border: 1px solid var(--bb-line);
     border-radius: var(--bb-r-lg);
-    background: var(--bb-outline-bg);
-    color: var(--bb-outline-ink);
-}
-
-.bb-une-third .bb-chip {
-    background: var(--bb-black);
-    color: var(--bb-white);
+    background: var(--bb-surface-2);
+    color: var(--bb-ink);
 }
 
 .bb-une-third-title {
@@ -207,6 +218,27 @@
 .bb-une-mostread {
     grid-column: 10 / 13;
     grid-row: 1 / 3;
+}
+
+/* Dans la une, les plus lus passent sur le même fond neutre que les autres
+   tuiles : seuls la photo principale et la tuile jaune Focus emploi
+   ressortent. Le bloc seul (« Articles populaires ») garde le fond sombre. */
+.bb-une-mostread.bb-mostread {
+    border: 1px solid var(--bb-line);
+    background: var(--bb-surface-2);
+    color: var(--bb-ink);
+}
+
+.bb-une-mostread .bb-mostread-title {
+    color: var(--bb-ink);
+}
+
+.bb-une-mostread .bb-mostread-item {
+    border-top-color: var(--bb-line);
+}
+
+.bb-une-mostread .bb-mostread-item:hover .bb-mostread-text {
+    color: var(--bb-hover);
 }
 
 .bb-une-jobs {
@@ -228,8 +260,11 @@
     gap: 6px;
 }
 
-.bb-une-jobs-kicker {
-    color: var(--bb-black);
+/* Logo de la rubrique à la place du surtitre : même identité que la section jaune plus bas. */
+.bb-une-jobs-logo {
+    display: block;
+    width: 84px;
+    height: auto;
 }
 
 .bb-une-jobs-title {
@@ -307,6 +342,20 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-end;
+}
+
+/* Tuile haute sans visuel : le logo, en grand, occupe le haut. */
+.bb-une-grid:not(.has-mostread) .bb-une-jobs:not(.has-media) {
+    align-items: stretch;
+}
+
+.bb-une-grid:not(.has-mostread) .bb-une-jobs:not(.has-media) .bb-une-jobs-text {
+    flex: 1;
+    justify-content: space-between;
+}
+
+.bb-une-grid:not(.has-mostread) .bb-une-jobs:not(.has-media) .bb-une-jobs-logo {
+    width: min(100%, 220px);
 }
 
 /* Tuile haute : le visuel occupe le haut, le texte reste en bas. */
@@ -466,7 +515,9 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(0deg, rgba(8, 30, 39, .92) 0%, rgba(8, 30, 39, .2) 55%, rgba(8, 30, 39, 0) 100%);
+    /* Dégradé assez haut et opaque pour que le titre ne se mêle pas aux
+       sous-titres incrustés dans les miniatures YouTube. */
+    background: linear-gradient(0deg, rgba(8, 30, 39, .97) 0%, rgba(8, 30, 39, .9) 30%, rgba(8, 30, 39, .25) 62%, rgba(8, 30, 39, 0) 100%);
 }
 
 .bb-vrail-badge {
@@ -792,6 +843,13 @@
     }
 }
 
+/* Page Vidéos : « Récap » puis « Reportages ». */
+.bb-videos-part + .bb-videos-part {
+    margin-top: clamp(24px, 3vw, 40px);
+    padding-top: clamp(32px, 4vw, 56px);
+    border-top: 1px solid var(--bb-line);
+}
+
 @media (max-width: 640px) {
     .bb-recap-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -991,9 +1049,9 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding: 18px 0;
+    padding: 12px 0;
     border-top: 1px solid var(--bb-line);
-    font-size: clamp(32px, 3.6vw, 56px);
+    font-size: clamp(24px, 2.2vw, 32px);
     line-height: 1;
     transition: padding .2s ease, color .2s ease;
 }
@@ -1011,7 +1069,7 @@
     transform: translateX(-8px);
 }
 
-/* ---------- Ça recrute (aplat jaune) ---------- */
+/* ---------- Focus emploi / annonces (aplat jaune) ---------- */
 .bb-jobs {
     margin-block: calc(var(--bb-section) * .4);
     padding-block: clamp(36px, 5vw, 64px);
@@ -1025,6 +1083,28 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 28px 40px;
+}
+
+/* Titre de la section : logo « Focus emploi » (version couleur, l'aplat
+   jaune restant le même dans les deux thèmes). */
+.bb-jobs-logo {
+    margin: 0;
+    line-height: 0;
+}
+
+.bb-jobs-logo a {
+    display: inline-block;
+    transition: transform .2s cubic-bezier(.2, .7, .2, 1);
+}
+
+.bb-jobs-logo a:hover {
+    transform: scale(1.03);
+}
+
+.bb-jobs-logo img {
+    display: block;
+    width: clamp(154px, 21vw, 280px);
+    height: auto;
 }
 
 .bb-jobs-intro {
@@ -1049,6 +1129,18 @@
 
 .bb-jobs-all {
     font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bb-jobs-other {
+    font-size: 14px;
+    font-weight: 700;
+    opacity: .8;
+}
+
+.bb-jobs-other:hover {
+    opacity: 1;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -1254,11 +1346,11 @@
 
     /* Cartes plus larges (2 colonnes, grand article pleine largeur). */
     .bb-une-main-title {
-        font-size: clamp(28px, calc(min(62vw, 640px) / sqrt(var(--len, 60))), 52px);
+        font-size: clamp(22px, calc(min(46vw, 480px) / sqrt(var(--len, 60))), 40px);
     }
 
     .bb-une-second-title {
-        font-size: clamp(20px, calc(min(30vw, 300px) / sqrt(var(--len, 50))), 40px);
+        font-size: clamp(17px, calc(min(22vw, 220px) / sqrt(var(--len, 50))), 30px);
     }
 
     .bb-une-third-title {
@@ -1269,6 +1361,12 @@
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
+    }
+
+    /* Sans « plus lus », 3 tuiles sous le grand article : la tuile jaune
+       prend toute la largeur plutôt que de laisser une case vide. */
+    .bb-une-grid:not(.has-mostread):has(.bb-une-third) .bb-une-jobs {
+        grid-column: 1 / -1 !important;
     }
 
     /* Lignes de hauteur automatique : une hauteur fixe évite que le visuel
@@ -1348,15 +1446,15 @@
     }
 
     .bb-une-main-title {
-        font-size: 30px;
-        font-size: clamp(24px, calc(min(75vw, 300px) / sqrt(var(--len, 60))), 38px);
+        font-size: 24px;
+        font-size: clamp(20px, calc(min(56vw, 225px) / sqrt(var(--len, 60))), 30px);
     }
 
     .bb-une-third-title {
         font-size: clamp(16px, calc(min(55vw, 220px) / sqrt(var(--len, 60))), 22px);
     }
 
-    /* Mobile : vert et jaune côte à côte, puis les plus lus, puis le 3e article. */
+    /* Mobile : 2e article et tuile jaune côte à côte, puis les plus lus, puis le 3e article. */
     .bb-une-second {
         order: 1;
         min-height: 200px;
@@ -1365,8 +1463,8 @@
     }
 
     .bb-une-second-title {
-        font-size: 20px;
-        font-size: clamp(15px, calc(min(42vw, 170px) / sqrt(var(--len, 50))), 24px);
+        font-size: 16px;
+        font-size: clamp(14px, calc(min(32vw, 130px) / sqrt(var(--len, 50))), 19px);
     }
 
     .bb-une-second .bb-une-pill {
@@ -1400,6 +1498,11 @@
         aspect-ratio: auto;
         margin-bottom: 12px;
         border-radius: 12px;
+    }
+
+    /* Mobile : la tuile jaune reprend sa place à côté du 2e article. */
+    .bb-une-grid:not(.has-mostread):has(.bb-une-third) .bb-une-jobs {
+        grid-column: auto !important;
     }
 
     .bb-une-grid:not(:has(.bb-une-second)) .bb-une-jobs,

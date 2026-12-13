@@ -2,6 +2,12 @@
 
 namespace App\Entity\Enum;
 
+/**
+ * Catégorie d'une annonce. Les offres d'emploi et de stage (Job) ont leur
+ * propre rubrique, « Focus emploi » (/focus-emploi) ; les autres catégories
+ * restent sur la page « Annonces & Opportunités » (/annonces). Le dépôt, le
+ * paiement, la validation et les options d'accueil sont les mêmes pour toutes.
+ */
 enum AnnouncementCategory: string
 {
     case Job = 'emploi';
@@ -19,5 +25,11 @@ enum AnnouncementCategory: string
             self::Event => 'Événement',
             self::Other => 'Annonce',
         };
+    }
+
+    /** L'annonce relève de la rubrique « Focus emploi ». */
+    public function isFocusEmploi(): bool
+    {
+        return self::Job === $this;
     }
 }

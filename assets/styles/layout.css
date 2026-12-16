@@ -44,10 +44,19 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     position: sticky;
     top: 0;
     z-index: 50;
+    border-bottom: 1px solid color-mix(in srgb, var(--bb-line) 60%, transparent);
+}
+
+/* Le flou est sur un pseudo-élément : posé sur .bb-header, il enfermerait le
+   tiroir mobile (position: fixed) dans la hauteur de l'en-tête. */
+.bb-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: color-mix(in srgb, var(--bb-surface) 92%, transparent);
     backdrop-filter: saturate(1.4) blur(12px);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
-    border-bottom: 1px solid color-mix(in srgb, var(--bb-line) 60%, transparent);
 }
 
 .bb-header-inner {
@@ -92,6 +101,72 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     flex: none;
     align-items: center;
     gap: 10px;
+}
+
+/* Logos des one-pages, à côté du menu (deux au plus, /admin/onepages). */
+.bb-header-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+}
+
+.bb-onepage-logo {
+    display: contents;
+}
+
+/* Sinon <source> compte comme un élément flex et décale le logo. */
+.bb-onepage-logo source {
+    display: none;
+}
+
+.bb-onepage-logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bb-header-logo img {
+        transition: transform .2s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    .bb-header-logo--grow:hover img {
+        transform: scale(1.12);
+    }
+
+    .bb-header-logo--bounce:hover img {
+        animation: bb-logo-bounce .6s ease;
+    }
+
+    .bb-header-logo--tilt:hover img {
+        animation: bb-logo-tilt .5s ease;
+    }
+
+    .bb-header-logo--pulse img {
+        animation: bb-logo-pulse 2.4s ease-in-out infinite;
+    }
+}
+
+@keyframes bb-logo-bounce {
+    0%, 100% { transform: translateY(0); }
+    35% { transform: translateY(-7px); }
+    65% { transform: translateY(0); }
+    82% { transform: translateY(-3px); }
+}
+
+@keyframes bb-logo-tilt {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-12deg); }
+    60% { transform: rotate(9deg); }
+}
+
+@keyframes bb-logo-pulse {
+    0%, 60%, 100% { transform: scale(1); }
+    30% { transform: scale(1.1); }
 }
 
 .bb-icon-btn {
@@ -139,6 +214,14 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     display: block;
 }
 
+/* Juste avant le passage au tiroir : la place des deux logos se prend sur
+   les marges intérieures du menu. */
+@media (max-width: 1240px) {
+    .bb-nav-link {
+        padding-inline: 11px;
+    }
+}
+
 @media (max-width: 1180px) {
     .bb-nav {
         display: none;
@@ -163,9 +246,21 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
         display: none;
     }
 
-    .bb-icon-btn {
+    .bb-icon-btn,
+    .bb-header-logo {
         width: 44px;
         height: 44px;
+    }
+
+    .bb-header-actions {
+        gap: 6px;
+    }
+}
+
+/* Très petits écrans : les logos restent dans le menu déroulant. */
+@media (max-width: 359px) {
+    .bb-header-logo {
+        display: none;
     }
 }
 
@@ -241,6 +336,12 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     font-size: 24px;
     line-height: 1.1;
     text-transform: uppercase;
+}
+
+.bb-drawer-link .bb-onepage-logo img {
+    flex: none;
+    width: 32px;
+    height: 32px;
 }
 
 .bb-drawer-link:hover,

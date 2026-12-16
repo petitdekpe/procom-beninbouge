@@ -1,0 +1,15 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Modifier la one-page{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">{{ savedTitle }}</h1>
+        {% if onepage.slug %}
+            <a href="{{ path('app_onepage_show', { slug: onepage.slug }) }}" target="_blank" rel="noopener" class="bo-btn bo-btn-muted">{{ onepage.published ? 'Voir la page' : 'Aperçu du brouillon' }}</a>
+        {% endif %}
+    </div>
+    <div class="bo-card" style="padding:28px">
+        {% include 'admin/onepage/_form.html.twig' with { heading: 'Modifier « ' ~ savedTitle ~ ' »' } %}
+    </div>
+{% endblock %}

@@ -7,6 +7,7 @@ use App\Repository\CarouselRepository;
 use App\Repository\CategoryRepository;
 use App\Repository\CouncilMeetingRepository;
 use App\Repository\DossierRepository;
+use App\Repository\OnePageRepository;
 use App\Repository\PageRepository;
 use App\Repository\RecapRepository;
 use App\Repository\TagRepository;
@@ -22,6 +23,7 @@ final class SitemapController extends AbstractController
         private CategoryRepository $categoryRepository,
         private CouncilMeetingRepository $councilRepository,
         private DossierRepository $dossierRepository,
+        private OnePageRepository $onePageRepository,
         private PageRepository $pageRepository,
         private RecapRepository $recapRepository,
         private TagRepository $tagRepository,
@@ -39,6 +41,7 @@ final class SitemapController extends AbstractController
             'carousels' => $this->carouselRepository->findLatestPublished(1000),
             'councils' => $this->councilRepository->findPublishedPage(1, 1000),
             'pages' => $this->pageRepository->findPublished(),
+            'onepages' => $this->onePageRepository->findPublished(),
             'tags' => $this->tagRepository->findBy([], ['name' => 'ASC']),
         ]);
 

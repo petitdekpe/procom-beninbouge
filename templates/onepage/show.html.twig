@@ -1,0 +1,36 @@
+{# Document d'une one-page dont le champ HTML ne contient que le contenu (voir
+   App\Service\OnePageRenderer). N'étend pas base.html.twig : ni styles, ni
+   scripts, ni en-tête du site. « html » et « css » viennent de l'admin et sont
+   rendus tels quels, scripts compris (App\Controller\OnePageController). #}
+{% set settings = site_settings() %}
+{% set pageUrl = url('app_onepage_show', { slug: page.slug }) %}
+{# Les réseaux sociaux n'affichent pas les SVG. #}
+{% set shareImage = page.logo ends with '.svg' ? null : (page.logoStill ?? page.logo) %}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ page.title }} | {{ settings.siteName }}</title>
+        {% if page.metaDescription %}<meta name="description" content="{{ page.metaDescription }}">{% endif %}
+
+        <link rel="canonical" href="{{ pageUrl }}">
+        <meta property="og:site_name" content="{{ settings.siteName }}">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="{{ page.title }}">
+        <meta property="og:url" content="{{ pageUrl }}">
+        {% if page.metaDescription %}<meta property="og:description" content="{{ page.metaDescription }}">{% endif %}
+
+        {% if shareImage %}<meta property="og:image" content="{{ absolute_url(shareImage) }}">{% endif %}
+
+        {% if settings.faviconUrl %}<link rel="icon" href="{{ settings.faviconUrl }}">{% endif %}
+
+        {{ constant('App\\Service\\OnePageRenderer::FULL_LOAD_META')|raw }}
+        <style>
+{{ css|raw }}
+        </style>
+    </head>
+    <body>
+{{ page.html|raw }}
+    </body>
+</html>

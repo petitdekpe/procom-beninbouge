@@ -105,6 +105,14 @@
         <priority>0.4</priority>
     </url>
     {% endfor %}
+    {% for onepage in onepages %}
+    <url>
+        <loc>{{ url('app_onepage_show', { slug: onepage.slug }) }}</loc>
+        <lastmod>{{ onepage.updatedAt|date('c') }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
+    </url>
+    {% endfor %}
     {% for tag in tags %}
     <url>
         <loc>{{ url('app_tag_show', { slug: tag.slug }) }}</loc>

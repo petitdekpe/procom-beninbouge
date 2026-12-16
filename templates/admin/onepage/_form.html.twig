@@ -1,0 +1,78 @@
+{# Formulaire d'une one-page. Attend : form, onepage, heading.
+   Aperçu et envoi d'images : assets/controllers/onepage_editor_controller.js. #}
+<style>
+    .bo-step.op-step{max-width:none}
+    .op-code{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .op-code label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+    .op-code textarea{width:100%;padding:12px;border:1px solid var(--sp-border,#d9d9d9);border-radius:8px;background:#111B14;color:#F3F2EE;font:13px/1.55 ui-monospace,Consolas,monospace;tab-size:2;resize:vertical}
+    .op-code ul{color:var(--sp-danger-text);font-size:12.5px;font-weight:700}
+    .op-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 10px}
+    .op-preview{border:1px solid var(--sp-border,#d9d9d9);border-radius:8px;background:#e9e9e9;overflow:auto}
+    .op-preview iframe{display:block;width:100%;height:620px;margin:0 auto;border:0;background:#fff}
+    .op-logo{width:72px;height:72px;object-fit:contain;display:block;margin-bottom:10px}
+    @media(max-width:900px){.op-code{grid-template-columns:minmax(0,1fr)}}
+</style>
+{{ form_start(form, { attr: { class: 'bo-wizard', enctype: 'multipart/form-data' } }) }}
+    <div class="bo-wizard-head">
+        <div>
+            <p class="bo-wizard-title">{{ heading }}</p>
+            <div class="bo-stepper">
+                <button type="button" class="bo-stepper-tab">Page</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Code</button>
+                <span class="bo-stepper-sep">›</span>
+                <button type="button" class="bo-stepper-tab">Logo à côté du menu</button>
+            </div>
+        </div>
+        <a href="{{ path('admin_onepage_index') }}" class="bo-wizard-close" title="Fermer">✕</a>
+    </div>
+
+    {{ form_errors(form) }}
+
+    <div class="bo-step">
+        <div class="bo-form-row">{{ form_row(form.title) }}</div>
+        <div class="bo-form-row">{{ form_row(form.slug) }}</div>
+        <div class="bo-form-row">{{ form_row(form.metaDescription) }}</div>
+        <div class="bo-form-row">{{ form_row(form.published) }}</div>
+    </div>
+
+    <div class="bo-step op-step" data-controller="onepage-editor" data-onepage-editor-upload-url-value="{{ path('admin_editor_upload_image') }}">
+        <p class="bo-muted" style="margin:0 0 14px">Écrivez le contenu de la page, ou collez un document HTML complet avec son propre &lt;head&gt;. Pour du JavaScript, ajoutez une balise &lt;script&gt; à la fin du HTML. N'y collez que du code de confiance : il s'exécute sur le site, aussi quand un administrateur connecté ouvre la page.</p>
+        <div class="op-code">
+            <div>{{ form_row(form.html) }}</div>
+            <div>{{ form_row(form.css) }}</div>
+        </div>
+        <div class="op-bar">
+            <label class="bo-btn bo-btn-muted" style="cursor:pointer">
+                Ajouter une image
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="op-file" style="position:absolute;width:1px;height:1px;opacity:0" data-action="onepage-editor#upload">
+            </label>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="onepage-editor#resize" data-onepage-editor-width-param="100%">Ordinateur</button>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="onepage-editor#resize" data-onepage-editor-width-param="390px">Mobile</button>
+            <span class="bo-muted" role="status" data-onepage-editor-target="status"></span>
+        </div>
+        <div class="op-preview">
+            <iframe title="Aperçu de la one-page" sandbox="allow-scripts allow-forms allow-popups" data-onepage-editor-target="preview"></iframe>
+        </div>
+    </div>
+
+    <div class="bo-step">
+        {% if onepage.logo %}
+            <img src="{{ onepage.logo }}" alt="Logo actuel" class="op-logo">
+        {% endif %}
+        <div class="bo-form-row">{{ form_row(form.logoFile, { label: onepage.logo ? 'Remplacer le logo' : 'Logo' }) }}</div>
+        <div class="bo-form-row">{{ form_row(form.logoEffect) }}</div>
+        <div class="bo-form-row">{{ form_row(form.headerSlot) }}</div>
+    </div>
+
+    {{ form_rest(form) }}
+
+    <div class="bo-wizard-footer">
+        <button type="button" class="bo-btn bo-btn-muted" data-step-prev>← Précédent</button>
+        <div style="display:flex;gap:10px">
+            <a href="{{ path('admin_onepage_index') }}" class="bo-btn bo-btn-muted">Annuler</a>
+            <button type="button" class="bo-btn bo-btn-black" data-step-next>Suivant</button>
+            <button type="submit" class="bo-btn bo-btn-accent" data-step-submit>Enregistrer</button>
+        </div>
+    </div>
+{{ form_end(form) }}

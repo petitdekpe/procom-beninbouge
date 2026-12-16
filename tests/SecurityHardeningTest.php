@@ -11,6 +11,7 @@ use App\Entity\Enum\AnnouncementStatus;
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\User;
 use App\Service\ImageUploader;
+use App\Service\SvgSanitizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -222,7 +223,7 @@ final class SecurityHardeningTest extends WebTestCase
         $file = new UploadedFile($path, 'affiche.png', 'image/png', null, true);
 
         try {
-            (new ImageUploader(sys_get_temp_dir().'/bb-bomb-out', new Filesystem()))->upload($file);
+            (new ImageUploader(sys_get_temp_dir().'/bb-bomb-out', new Filesystem(), new SvgSanitizer()))->upload($file);
             self::fail('Une image de 40 000 × 40 000 px aurait dû être refusée.');
         } catch (FileException $e) {
             self::assertStringContainsString('trop grande', $e->getMessage());

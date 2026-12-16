@@ -1,0 +1,50 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}One-pages{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">One-pages</h1>
+        <a href="{{ path('admin_onepage_new') }}" class="bo-btn bo-btn-accent">+ Nouvelle one-page</a>
+    </div>
+    <p class="bo-muted" style="margin:-6px 0 18px">Des pages autonomes en HTML, CSS et JavaScript. Deux d'entre elles peuvent avoir leur logo à côté du menu du site.</p>
+
+    <div class="bo-card">
+        {% if onepages|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>Logo</th><th>Titre</th><th>Statut</th><th>À côté du menu</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for onepage in onepages %}
+                        <tr>
+                            <td>{% if onepage.logo %}<img src="{{ onepage.logo }}" alt="" width="40" height="40" style="object-fit:contain">{% else %}<span class="bo-muted">—</span>{% endif %}</td>
+                            <td>
+                                <div style="font-weight:700">{{ onepage.title }}</div>
+                                <div class="bo-muted" style="font-size:11.5px">/i/{{ onepage.slug }}</div>
+                            </td>
+                            <td>
+                                {% if onepage.published %}
+                                    <span class="bo-status"><span class="dot" style="background:var(--sp-green)"></span>Publiée</span>
+                                {% else %}
+                                    <span class="bo-status"><span class="dot" style="background:var(--sp-gray-dot)"></span>Brouillon</span>
+                                {% endif %}
+                            </td>
+                            <td class="bo-muted">{% if onepage.headerSlot %}Icône {{ onepage.headerSlot }}{{ onepage.published ? '' : ', à la publication' }}{% else %}Non{% endif %}</td>
+                            <td style="text-align:right;white-space:nowrap">
+                                <a href="{{ path('app_onepage_show', { slug: onepage.slug }) }}" target="_blank" rel="noopener" class="bo-btn bo-btn-muted">{{ onepage.published ? 'Voir' : 'Aperçu' }}</a>
+                                <a href="{{ path('admin_onepage_edit', { id: onepage.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                <form method="post" action="{{ path('admin_onepage_delete', { id: onepage.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer cette one-page et son logo ?');">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Aucune one-page pour le moment.</p>
+        {% endif %}
+    </div>
+{% endblock %}

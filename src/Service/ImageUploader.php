@@ -32,11 +32,13 @@ final class ImageUploader
     private const QUALITY = 82;
     private const AVATAR_SIZE = 480;
     private const PHOTO_MAX_SIDE = 1200;
+    private const LOGO_MAX_SIDE = 320;
 
     public function __construct(
         #[Autowire('%kernel.project_dir%/public/uploads/images')]
         private string $uploadDir,
         private Filesystem $filesystem,
+        private SvgSanitizer $svgSanitizer,
     ) {
     }
 
@@ -121,6 +123,45 @@ final class ImageUploader
         $this->writeWebp($image, $this->uploadDir.\DIRECTORY_SEPARATOR.$filename);
 
         return $this->urlFor($filename);
+    }
+
+    /**
+     * Logo affiché en petit (one-pages, à côté du menu). Seul cas où un GIF
+     * garde son format d'origine : la conversion en WebP n'en conserverait que
+     * la première image. Celle-ci est tout de même enregistrée à côté, sous le
+     * même nom en .webp (App\Entity\OnePage::getLogoStill()). Un SVG reste un
+     * SVG, nettoyé par SvgSanitizer.
+     */
+    public function uploadLogo(UploadedFile $file): string
+    {
+        if ('svg' === strtolower($file->getClientOriginalExtension())) {
+            try {
+                $svg = $this->svgSanitizer->sanitize((string) file_get_contents($file->getPathname()));
+            } catch (\InvalidArgumentException $e) {
+                throw new FileException($e->getMessage(), previous: $e);
+            }
+            $filename = bin2hex(random_bytes(16)).'.svg';
+            $this->filesystem->dumpFile($this->uploadDir.'/'.$filename, $svg);
+
+            return $this->urlFor($filename);
+        }
+
+        if ('image/gif' !== $file->getMimeType()) {
+            if ('image/webp' === $file->getMimeType() && str_contains((string) file_get_contents($file->getPathname(), length: 64), 'ANIM')) {
+                throw new FileException('Les WebP animés ne sont pas pris en charge : utilisez un GIF.');
+            }
+
+            return $this->uploadPhoto($file, self::LOGO_MAX_SIDE);
+        }
+
+        // Décodé avant d'écrire quoi que ce soit : un GIF illisible est refusé ici.
+        $firstFrame = $this->decode($file);
+        $name = bin2hex(random_bytes(16));
+        $this->ensureUploadDir();
+        $this->writeWebp($firstFrame, $this->uploadDir.\DIRECTORY_SEPARATOR.$name.'.webp');
+        $file->move($this->uploadDir, $name.'.gif');
+
+        return $this->urlFor($name.'.gif');
     }
 
     /**

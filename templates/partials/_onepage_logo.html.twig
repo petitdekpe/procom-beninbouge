@@ -1,0 +1,8 @@
+{# Logo d'une one-page. Un GIF est remplacé par sa première image pour les
+   lecteurs qui ont demandé à leur appareil de réduire les animations.
+   Attend : onepage (App\Entity\OnePage), alt (vide si le titre est écrit à côté). #}
+<picture class="bb-onepage-logo">
+    {% if onepage.logoStill %}<source media="(prefers-reduced-motion: reduce)" srcset="{{ onepage.logoStill }}" type="image/webp">{% endif %}
+
+    <img src="{{ onepage.logo }}" alt="{{ alt }}">
+</picture>

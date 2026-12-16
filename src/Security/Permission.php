@@ -27,6 +27,8 @@ enum Permission: string
     case TaxonomyManage = 'taxonomy.manage';
     case MediaManage = 'media.manage';
     case PagesManage = 'pages.manage';
+    /** À part de PagesManage : une one-page peut contenir du JavaScript, qui agit avec la session de qui l'ouvre. */
+    case OnePagesManage = 'onepages.manage';
 
     // Rédaction
     case WorkflowReview = 'workflow.review';
@@ -64,6 +66,7 @@ enum Permission: string
             self::TaxonomyManage => 'Gérer catégories, mots-clés et dossiers',
             self::MediaManage => 'Gérer la médiathèque',
             self::PagesManage => 'Gérer les pages et les projets',
+            self::OnePagesManage => 'Gérer les one-pages (HTML, CSS et JavaScript) : à réserver aux personnes de confiance',
             self::WorkflowReview => 'Relire les articles (rédacteur en chef)',
             self::WorkflowProofread => 'Corriger les articles (correcteur)',
             self::CommentsModerate => 'Modérer les commentaires',
@@ -85,7 +88,7 @@ enum Permission: string
     public function group(): string
     {
         return match ($this) {
-            self::ArticlesWrite, self::ArticlesPublishDirect, self::ArticlesPublish, self::RecapsManage, self::CouncilManage, self::TaxonomyManage, self::MediaManage, self::PagesManage => 'Contenu',
+            self::ArticlesWrite, self::ArticlesPublishDirect, self::ArticlesPublish, self::RecapsManage, self::CouncilManage, self::TaxonomyManage, self::MediaManage, self::PagesManage, self::OnePagesManage => 'Contenu',
             self::WorkflowReview, self::WorkflowProofread, self::CommentsModerate, self::ValidationsManage => 'Rédaction',
             self::AnnouncementsManage, self::AnnouncementsPricing, self::AdsManage => 'Régie',
             self::StatsView, self::ContactManage => 'Audience',

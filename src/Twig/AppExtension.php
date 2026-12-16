@@ -8,10 +8,12 @@ use App\Entity\Enum\HomeSectionType;
 use App\Entity\Enum\MediaLicense;
 use App\Entity\Enum\ProjectProgress;
 use App\Entity\Enum\ProjectType;
+use App\Entity\OnePage;
 use App\Entity\Page;
 use App\Entity\SiteSettings;
 use App\Repository\ArticleViewRepository;
 use App\Repository\CategoryRepository;
+use App\Repository\OnePageRepository;
 use App\Repository\PageRepository;
 use App\Repository\SiteSettingsRepository;
 use App\Security\Permission;
@@ -30,11 +32,15 @@ final class AppExtension extends AbstractExtension implements ResetInterface
     /** @var list<Category>|null top-level rubriques, loaded once per request (header + homepage) */
     private ?array $navCategories = null;
 
+    /** @var list<OnePage>|null one-pages dont le logo est à côté du menu, chargées une fois par requête */
+    private ?array $headerOnePages = null;
+
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly SiteSettingsRepository $siteSettingsRepository,
         private readonly ArticleViewRepository $articleViewRepository,
         private readonly CategoryRepository $categoryRepository,
+        private readonly OnePageRepository $onePageRepository,
     ) {
     }
 
@@ -91,6 +97,7 @@ final class AppExtension extends AbstractExtension implements ResetInterface
             new TwigFunction('site_settings', [$this, 'siteSettings']),
             new TwigFunction('article_views', [$this, 'articleViews']),
             new TwigFunction('nav_categories', [$this, 'navCategories']),
+            new TwigFunction('header_onepages', [$this, 'headerOnePages']),
             new TwigFunction('permission_groups', [Permission::class, 'grouped']),
         ];
     }
@@ -105,6 +112,17 @@ final class AppExtension extends AbstractExtension implements ResetInterface
     public function navCategories(): array
     {
         return $this->navCategories ??= $this->categoryRepository->findTopLevel();
+    }
+
+    /**
+     * One-pages dont le logo est à côté du menu (deux au plus), pour
+     * l'en-tête et le menu mobile.
+     *
+     * @return list<OnePage>
+     */
+    public function headerOnePages(): array
+    {
+        return $this->headerOnePages ??= $this->onePageRepository->findForHeader();
     }
 
     /**
@@ -188,6 +206,7 @@ final class AppExtension extends AbstractExtension implements ResetInterface
     {
         $this->viewCounts = null;
         $this->navCategories = null;
+        $this->headerOnePages = null;
     }
 
     public function timeAgo(?\DateTimeInterface $date): string

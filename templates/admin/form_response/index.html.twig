@@ -20,7 +20,7 @@
                         <tr>
                             <td>
                                 <div style="font-weight:700">{{ onepage.title }}</div>
-                                <div class="bo-muted" style="font-size:11.5px">/i/{{ onepage.slug }}</div>
+                                <div class="bo-muted" style="font-size:11.5px">/{{ onepage.slug }}</div>
                             </td>
                             <td>{{ count.new|default(0) }}</td>
                             <td>{{ count.new|default(0) + count.in_progress|default(0) + count.done|default(0) }}</td>

@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Une one-page : page autonome écrite en HTML, CSS et JavaScript dans l'admin
- * (/i/{slug}), sans l'en-tête ni les styles du site. Deux d'entre
+ * (/{slug}), sans l'en-tête ni les styles du site. Deux d'entre
  * elles, au plus, ont leur logo à côté du menu (headerSlot 1 ou 2).
  *
  * Le HTML n'est pas nettoyé, contrairement à App\Entity\Page : voir
@@ -67,7 +67,7 @@ class OnePage
 
     /**
      * Champs du formulaire de la page ; null : pas de formulaire. Le HTML envoie
-     * ses données à /i/{slug}/formulaire (App\Controller\OnePageFormController).
+     * ses données à /{slug}/formulaire (App\Controller\OnePageFormController).
      *
      * @var list<array{name: string, label: string, type: string, required: bool, options: list<string>, maxLength: ?int}>|null
      */

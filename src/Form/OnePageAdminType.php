@@ -44,7 +44,7 @@ final class OnePageAdminType extends AbstractType
             ->add('slug', TextType::class, [
                 'label' => 'Adresse',
                 'required' => false,
-                'help' => 'Laissée vide : tirée du titre. Adresse finale : /i/votre-adresse. La changer casse les liens déjà partagés.',
+                'help' => 'Laissée vide : tirée du titre. Adresse finale : /votre-adresse, par exemple /vodundays. La changer casse les liens déjà partagés.',
             ])
             ->add('metaDescription', TextareaType::class, [
                 'label' => 'Description (Google et partages)',

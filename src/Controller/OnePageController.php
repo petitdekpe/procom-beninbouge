@@ -10,7 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Affiche une one-page (App\Entity\OnePage). Un brouillon n'est visible que
+ * Affiche une one-page (App\Entity\OnePage) à la racine du site : /{slug}.
+ * Priorité la plus basse : une page du site passe toujours avant. L'admin refuse
+ * les adresses déjà prises (App\Controller\Admin\OnePageController). Un brouillon n'est visible que
  * des utilisateurs qui gèrent les one-pages : c'est leur aperçu en taille
  * réelle.
  *
@@ -19,13 +21,16 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class OnePageController extends AbstractController
 {
+    /** Adresses changées après coup : ancienne => nouvelle. */
+    private const RENAMED = ['partenaires-vodun-days-2027' => 'vodundays'];
+
     public function __construct(
         private OnePageRepository $onePageRepository,
         private OnePageRenderer $renderer,
     ) {
     }
 
-    #[Route('/i/{slug}', name: 'app_onepage_show', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    #[Route('/{slug}', name: 'app_onepage_show', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'], priority: -100)]
     public function show(Request $request, string $slug): Response
     {
         $page = $this->onePageRepository->findOneBy(['slug' => $slug]);
@@ -48,5 +53,18 @@ final class OnePageController extends AbstractController
         }
 
         return $response;
+    }
+
+    /**
+     * Les one-pages étaient à /i/{slug} : liens déjà partagés, et envois d'une
+     * page restée ouverte (308 : le navigateur renvoie le formulaire tel quel).
+     */
+    #[Route('/i/{slug}/{action}', name: 'app_onepage_legacy', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'formulaire|vue'], defaults: ['action' => null], methods: ['GET', 'POST'])]
+    public function legacy(Request $request, string $slug, ?string $action): Response
+    {
+        $query = $request->getQueryString();
+        $url = $this->generateUrl('app_onepage_show', ['slug' => self::RENAMED[$slug] ?? $slug]).(null !== $action ? '/'.$action : '').(null !== $query ? '?'.$query : '');
+
+        return $this->redirect($url, $request->isMethod('POST') ? Response::HTTP_PERMANENTLY_REDIRECT : Response::HTTP_MOVED_PERMANENTLY);
     }
 }

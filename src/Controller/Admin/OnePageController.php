@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -32,6 +34,7 @@ final class OnePageController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ImageUploader $imageUploader,
         private SeoMetadataGenerator $seo,
+        private RouterInterface $router,
     ) {
     }
 
@@ -115,24 +118,44 @@ final class OnePageController extends AbstractController
     /** Adresse choisie (mise au format, refusée si elle est prise) ou tirée du titre. */
     private function applySlug(FormInterface $form, OnePage $page): bool
     {
-        $isTaken = fn (string $slug): bool => !\in_array($this->onePageRepository->findOneBy(['slug' => $slug]), [null, $page], true);
+        $isTaken = fn (string $slug): bool => $this->isReserved($slug) || !\in_array($this->onePageRepository->findOneBy(['slug' => $slug]), [null, $page], true);
 
         $requested = $this->seo->slugify((string) $page->getSlug());
         if ('' === $requested) {
             $base = $this->seo->slugify((string) $page->getTitle());
+            // Tout ce qui commence par « admin » demande une connexion (security.yaml).
+            $base = str_starts_with($base, 'admin') ? 'page-'.$base : $base;
             $page->setSlug($this->seo->uniqueSlug('' !== $base ? $base : 'onepage', $isTaken));
 
             return true;
         }
 
         if ($isTaken($requested)) {
-            $form->get('slug')->addError(new FormError('Cette adresse est déjà utilisée par une autre one-page.'));
+            $form->get('slug')->addError(new FormError('Cette adresse est déjà utilisée par une page du site ou une autre one-page.'));
 
             return false;
         }
         $page->setSlug($requested);
 
         return true;
+    }
+
+    /** Les one-pages sont à la racine : leur adresse ne doit être ni celle d'une page du site, ni un dossier de public/. */
+    private function isReserved(string $slug): bool
+    {
+        if (str_starts_with($slug, 'admin') || \in_array($slug, ['i', 'assets', 'build', 'bundles', 'images', 'redaction', 'uploads'], true)) {
+            return true;
+        }
+
+        $context = $this->router->getContext();
+        $this->router->setContext((clone $context)->setMethod('GET'));
+        try {
+            return 'app_onepage_show' !== $this->router->match('/'.$slug)['_route'];
+        } catch (RoutingException) {
+            return true;
+        } finally {
+            $this->router->setContext($context);
+        }
     }
 
     private function storeLogo(FormInterface $form, OnePage $page): bool

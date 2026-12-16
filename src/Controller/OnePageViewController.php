@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class OnePageViewController
 {
-    #[Route('/i/{slug}/vue', name: 'app_onepage_view', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['POST'])]
+    #[Route('/{slug}/vue', name: 'app_onepage_view', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['POST'], priority: -100)]
     public function __invoke(string $slug, Request $request, OnePageRepository $onePageRepository, EntityManagerInterface $entityManager): Response
     {
         $response = new Response(null, Response::HTTP_NO_CONTENT);

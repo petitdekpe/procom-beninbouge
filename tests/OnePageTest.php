@@ -61,7 +61,7 @@ final class OnePageTest extends WebTestCase
     {
         $this->page('Festival', html: '<h1>Le festival</h1><script>document.title = "ok";</script>', css: 'h1 { color: red; }');
 
-        $this->client->request('GET', '/i/festival');
+        $this->client->request('GET', '/festival');
         self::assertResponseIsSuccessful();
         $response = $this->client->getResponse();
         self::assertStringContainsString('<h1>Le festival</h1><script>document.title = "ok";</script>', (string) $response->getContent());
@@ -74,7 +74,7 @@ final class OnePageTest extends WebTestCase
     {
         $this->page('Complet', html: '<!DOCTYPE html><html lang="fr"><head><title>Mon titre</title></head><body><p>Contenu</p></body></html>', css: 'p { color: blue; }');
 
-        $crawler = $this->client->request('GET', '/i/complet');
+        $crawler = $this->client->request('GET', '/complet');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('title'));
         self::assertSame('Mon titre', $crawler->filter('title')->text());
@@ -87,7 +87,7 @@ final class OnePageTest extends WebTestCase
     {
         $this->page('Festival', html: '<h1>Le festival</h1>');
 
-        $this->client->request('GET', '/i/festival', server: ['HTTP_SEC_FETCH_DEST' => 'empty']);
+        $this->client->request('GET', '/festival', server: ['HTTP_SEC_FETCH_DEST' => 'empty']);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('meta[name="turbo-visit-control"][content="reload"]');
         self::assertStringNotContainsString('Le festival', (string) $this->client->getResponse()->getContent());
@@ -97,13 +97,13 @@ final class OnePageTest extends WebTestCase
     {
         $this->page('Brouillon', published: false);
 
-        $this->client->request('GET', '/i/brouillon');
+        $this->client->request('GET', '/brouillon');
         self::assertResponseStatusCodeSame(404);
 
         $this->asAdmin();
         $this->client->request('GET', '/admin/onepages');
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/i/brouillon');
+        $this->client->request('GET', '/brouillon');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
     }
@@ -119,7 +119,7 @@ final class OnePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Première', 'Deuxième'], $crawler->filter('.bb-header-logo')->extract(['title']));
         self::assertSame('/uploads/images/b.webp', $crawler->filter('.bb-header-logo source')->attr('srcset'), 'image fixe du GIF');
-        self::assertCount(2, $crawler->filter('.bb-drawer-link[href^="/i/"]'));
+        self::assertCount(2, $crawler->filter('.bb-drawer-link[data-turbo="false"]'));
     }
 
     public function testAdminCreatesAPageWithAnAnimatedLogo(): void
@@ -177,7 +177,7 @@ final class OnePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/admin/onepages');
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('GET', '/i/brouillon');
+        $this->client->request('GET', '/brouillon');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -246,6 +246,35 @@ final class OnePageTest extends WebTestCase
         $this->client->submit($crawler->filter('form.bo-wizard')->form(['one_page_admin[slug]' => 'prise']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('form.bo-wizard', 'déjà utilisée');
+    }
+
+    /** Une one-page est à la racine : elle ne masque ni une page du site, ni l'admin, ni un dossier. */
+    public function testAddressesOfTheSiteAreRefused(): void
+    {
+        $this->asAdmin();
+        $url = '/admin/onepages/'.$this->page('Libre')->getId().'/edit';
+        foreach (['videos', 'contact', 'api', 'uploads', 'administration'] as $slug) {
+            $form = $this->client->request('GET', $url)->filter('form.bo-wizard')->form(['one_page_admin[slug]' => $slug]);
+            $this->client->submit($form);
+            self::assertResponseStatusCodeSame(422, $slug);
+        }
+        $form = $this->client->request('GET', $url)->filter('form.bo-wizard')->form(['one_page_admin[slug]' => 'vodundays-test']);
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        $this->client->request('GET', '/vodundays-test');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testOldAddressesRedirect(): void
+    {
+        $this->client->request('GET', '/i/partenaires-vodun-days-2027?utm_source=whatsapp');
+        self::assertResponseRedirects('/vodundays?utm_source=whatsapp', 301);
+        $this->client->request('GET', '/i/festival');
+        self::assertResponseRedirects('/festival', 301);
+        $this->client->request('POST', '/i/partenaires-vodun-days-2027/formulaire');
+        self::assertResponseRedirects('/vodundays/formulaire', 308);
+        $this->client->request('GET', '/page-inconnue');
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function page(string $title, string $html = '<p>Contenu</p>', ?string $css = null, ?int $slot = null, ?string $logo = null, bool $published = true): OnePage

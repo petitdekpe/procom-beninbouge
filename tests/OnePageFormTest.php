@@ -31,22 +31,22 @@ final class OnePageFormTest extends WebTestCase
 
         $valid = ['entreprise' => 'Les Saveurs', 'telephone' => '01 97 45 12 36', 'jours' => ['Samedi', 'Dimanche'], 'intrus' => 'x'];
         foreach ([['entreprise' => ' '], ['entreprise' => str_repeat('a', 21)], ['telephone' => '123'], ['jours' => ['Lundi']]] as $wrong) {
-            $client->request('POST', '/i/salon/formulaire', $wrong + $valid);
+            $client->request('POST', '/salon/formulaire', $wrong + $valid);
             self::assertResponseStatusCodeSame(422);
         }
-        $client->request('POST', '/i/salon/formulaire', ['site' => 'robot'] + $valid);
+        $client->request('POST', '/salon/formulaire', ['site' => 'robot'] + $valid);
         self::assertResponseStatusCodeSame(200);
-        $client->request('POST', '/i/salon/formulaire', $valid);
+        $client->request('POST', '/salon/formulaire', $valid);
         self::assertResponseStatusCodeSame(201);
 
         $submissions = static::getContainer()->get(EntityManagerInterface::class)->getRepository(OnePageSubmission::class)->findAll();
         self::assertCount(1, $submissions);
         self::assertEquals(['entreprise' => 'Les Saveurs', 'telephone' => '+2290197451236', 'jours' => 'Samedi, Dimanche'], $submissions[0]->getAnswers());
 
-        $client->request('GET', '/i/salon');
-        self::assertStringContainsString('/i/salon/vue', (string) $client->getResponse()->getContent());
+        $client->request('GET', '/salon');
+        self::assertStringContainsString('/salon/vue', (string) $client->getResponse()->getContent());
         foreach (['Mozilla/5.0', 'Mozilla/5.0', 'Googlebot/2.1'] as $agent) {
-            $client->request('POST', '/i/salon/vue', ['source' => 'WhatsApp', 'visitorId' => 'abc'], server: ['HTTP_USER_AGENT' => $agent]);
+            $client->request('POST', '/salon/vue', ['source' => 'WhatsApp', 'visitorId' => 'abc'], server: ['HTTP_USER_AGENT' => $agent]);
             self::assertResponseStatusCodeSame(204);
         }
         $stats = static::getContainer()->get(OnePageViewRepository::class)->statsByPage(null);

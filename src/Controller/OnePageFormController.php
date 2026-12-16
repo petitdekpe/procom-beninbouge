@@ -27,7 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class OnePageFormController extends AbstractController
 {
-    #[Route('/i/{slug}/formulaire', name: 'app_onepage_form', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['POST'])]
+    #[Route('/{slug}/formulaire', name: 'app_onepage_form', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['POST'], priority: -100)]
     public function submit(
         string $slug,
         Request $request,

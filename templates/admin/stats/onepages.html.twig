@@ -38,7 +38,7 @@
                         <tr>
                             <td style="max-width:320px">
                                 <a href="{{ path('app_onepage_show', { slug: row.onepage.slug }) }}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">{{ row.onepage.title }}</a>
-                                <div class="bo-muted" style="font-size:11.5px">/i/{{ row.onepage.slug }}{{ row.onepage.published ? '' : ' · brouillon' }}</div>
+                                <div class="bo-muted" style="font-size:11.5px">/{{ row.onepage.slug }}{{ row.onepage.published ? '' : ' · brouillon' }}</div>
                             </td>
                             <td style="text-align:right">{{ row.views|format_number }}</td>
                             <td style="text-align:right">{{ row.visitors|format_number }}</td>

@@ -24,7 +24,7 @@
                             <td>{% if onepage.logo %}<img src="{{ onepage.logo }}" alt="" width="40" height="40" style="object-fit:contain">{% else %}<span class="bo-muted">—</span>{% endif %}</td>
                             <td>
                                 <div style="font-weight:700">{{ onepage.title }}</div>
-                                <div class="bo-muted" style="font-size:11.5px">/i/{{ onepage.slug }}</div>
+                                <div class="bo-muted" style="font-size:11.5px">/{{ onepage.slug }}</div>
                             </td>
                             <td>
                                 {% if onepage.published %}

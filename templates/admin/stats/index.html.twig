@@ -5,7 +5,10 @@
 {% block admin_body %}
     <div class="bo-page-head">
         <h1 class="bo-page-title">Statistiques</h1>
-        <a href="{{ path('admin_stats_articles') }}" class="bo-btn bo-btn-accent">Détail par article →</a>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a href="{{ path('admin_stats_onepages') }}" class="bo-btn bo-btn-muted">One-pages →</a>
+            <a href="{{ path('admin_stats_articles') }}" class="bo-btn bo-btn-accent">Détail par article →</a>
+        </div>
     </div>
     <p class="bo-muted" style="margin:0 0 22px;font-size:14px">Vues, lecteurs uniques, partages et taux de clic sont mesurés en direct depuis le site, uniquement pour les visites survenues depuis la mise en place du suivi.</p>
 

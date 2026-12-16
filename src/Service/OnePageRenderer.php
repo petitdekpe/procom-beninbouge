@@ -12,6 +12,7 @@ use Twig\Environment;
  *   partage, favicon, CSS) est fourni par templates/onepage/show.html.twig ;
  * - un document complet, avec son propre <head> : il est gardé tel quel, le
  *   CSS du champ CSS étant seulement ajouté à la fin de son <head>.
+ * Une page publiée reçoit aussi le script qui compte ses vues.
  */
 final class OnePageRenderer
 {
@@ -37,7 +38,10 @@ final class OnePageRenderer
         if (false !== stripos($html, '<html') && false !== $headEnd) {
             $style = '' !== trim($css) ? "<style>\n".$css."\n</style>\n" : '';
 
-            return substr_replace($html, self::FULL_LOAD_META."\n".$style, $headEnd, 0);
+            // Un brouillon n'est pas compté : seule l'équipe le voit.
+            $tracker = $page->isPublished() ? $this->twig->render('onepage/_tracker.html.twig', ['page' => $page]) : '';
+
+            return substr_replace($html, self::FULL_LOAD_META."\n".$style.$tracker, $headEnd, 0);
         }
 
         return $this->twig->render('onepage/show.html.twig', [

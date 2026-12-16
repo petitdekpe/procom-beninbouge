@@ -106,6 +106,9 @@ body.bb-site {
     --bb-nav-bg: #F3F2EE;
     --bb-nav-active-bg: #111B14;
     --bb-nav-active-ink: #FFFFFF;
+    /* Logos du menu en deux versions : laquelle montrer (.bb-menu-img). */
+    --bb-img-light: block;
+    --bb-img-dark: none;
     --bb-outline-bg: #FFFFFF;
     --bb-outline-ink: #111B14;
     --bb-outline-border: #111B14;
@@ -166,6 +169,8 @@ body.bb-site {
         --bb-nav-bg: #0E3F51;
         --bb-nav-active-bg: #F3F2EE;
         --bb-nav-active-ink: #111B14;
+        --bb-img-light: none;
+        --bb-img-dark: block;
         --bb-outline-bg: #F3F2EE;
         --bb-outline-ink: #111B14;
         --bb-outline-border: #F3F2EE;
@@ -205,6 +210,8 @@ html[data-theme="dark"] body.bb-site:not(.bb-site--light) {
     --bb-nav-bg: #0E3F51;
     --bb-nav-active-bg: #F3F2EE;
     --bb-nav-active-ink: #111B14;
+    --bb-img-light: none;
+    --bb-img-dark: block;
     --bb-outline-bg: #F3F2EE;
     --bb-outline-ink: #111B14;
     --bb-outline-border: #F3F2EE;

@@ -1,0 +1,71 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Réponses : {{ onepage.title }}{% endblock %}
+
+{% block admin_body %}
+    {% set filter = status ? status.value : null %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">{{ onepage.title }}</h1>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a href="{{ path('admin_form_response_index') }}" class="bo-btn bo-btn-muted">Tous les formulaires</a>
+            {% if submissions|length > 0 %}
+                <a href="{{ path('admin_form_response_export', { id: onepage.id, statut: filter }) }}" class="bo-btn bo-btn-accent" data-turbo="false">Exporter en Excel</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="bo-toolbar">
+        <div class="bo-filters">
+            <a href="{{ path('admin_form_response_show', { id: onepage.id }) }}" class="bo-pill {{ status ? '' : 'active' }}">Toutes</a>
+            {% for item in statuses %}
+                <a href="{{ path('admin_form_response_show', { id: onepage.id, statut: item.value }) }}" class="bo-pill {{ item == status ? 'active' : '' }}">{{ item.label }}{% if counts[item.value] is defined %} ({{ counts[item.value] }}){% endif %}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if status and status.value == 'spam' %}
+        <p class="bo-muted" style="margin:0 0 12px;font-size:13px">Réponses repérées automatiquement comme indésirables, jamais supprimées sans votre action. Si l'une d'elles est légitime, qualifiez-la « Nouveau » pour la remettre avec les autres.</p>
+    {% endif %}
+
+    <div class="bo-card">
+        {% if submissions|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>Date</th>{% for label in columns %}<th>{{ label }}</th>{% endfor %}<th>Statut</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for submission in submissions %}
+                        <tr>
+                            <td class="bo-muted" style="white-space:nowrap">{{ submission.createdAt|date('d/m/Y H:i') }}</td>
+                            {% for name in columns|keys %}
+                                <td style="max-width:320px;white-space:pre-line;overflow-wrap:anywhere">{{ submission.answers[name]|default('') }}</td>
+                            {% endfor %}
+                            <td style="white-space:nowrap">
+                                <form method="post" action="{{ path('admin_form_response_status', { id: submission.id, statut: filter }) }}">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Statut de la réponse du {{ submission.createdAt|date('d/m/Y H:i') }}">
+                                        {% for item in statuses %}
+                                            <option value="{{ item.value }}"{{ item == submission.status ? ' selected' }}>{{ item.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <noscript><button type="submit" class="bo-btn bo-btn-muted">OK</button></noscript>
+                                </form>
+                                {% if submission.spam or submission.suspect %}
+                                    <div class="bo-muted" style="margin-top:6px;font-size:11.5px;white-space:normal;max-width:220px">{{ submission.spam ? 'Spam probable' : 'Réponse suspecte' }} : {{ submission.spamReasons|join(', ') }}</div>
+                                {% endif %}
+                            </td>
+                            <td style="text-align:right">
+                                <form method="post" action="{{ path('admin_form_response_delete', { id: submission.id, statut: filter }) }}" onsubmit="return confirm('Supprimer définitivement cette réponse ?');">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">{{ status ? 'Aucune réponse avec ce statut.' : 'Aucune réponse pour le moment.' }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

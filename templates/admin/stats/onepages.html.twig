@@ -1,0 +1,60 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Statistiques des one-pages{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Statistiques des one-pages</h1>
+        <a href="{{ path('admin_stats_index') }}" class="bo-btn bo-btn-muted">← Vue d'ensemble</a>
+    </div>
+
+    <div class="bo-toolbar">
+        <div class="bo-filters">
+            {% for value, label in periods %}
+                <a href="{{ path('admin_stats_onepages', value != 30 ? { jours: value } : {}) }}" class="bo-pill {{ days == value ? 'active' : '' }}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <p class="bo-muted" style="margin:-6px 0 22px;font-size:14px">
+        Vues et visiteurs sont comptés depuis la mise en place du suivi, sans les robots ni les brouillons. Le taux de réponse compare les réponses au formulaire, hors spam, aux visiteurs uniques sur la même durée. Pour suivre un partage, ajoutez une source au lien, par exemple <code>?utm_source=whatsapp</code>.
+    </p>
+
+    <div class="bo-card">
+        {% if rows|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr>
+                        <th>One-page</th>
+                        <th style="text-align:right">Vues</th>
+                        <th style="text-align:right">Visiteurs uniques</th>
+                        <th style="text-align:right">Réponses</th>
+                        <th style="text-align:right">Taux de réponse</th>
+                        <th>Principales sources</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td style="max-width:320px">
+                                <a href="{{ path('app_onepage_show', { slug: row.onepage.slug }) }}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">{{ row.onepage.title }}</a>
+                                <div class="bo-muted" style="font-size:11.5px">/i/{{ row.onepage.slug }}{{ row.onepage.published ? '' : ' · brouillon' }}</div>
+                            </td>
+                            <td style="text-align:right">{{ row.views|format_number }}</td>
+                            <td style="text-align:right">{{ row.visitors|format_number }}</td>
+                            <td style="text-align:right">{{ row.onepage.formFields or row.responses > 0 ? row.responses|format_number : '—' }}</td>
+                            <td style="text-align:right;font-weight:700">{{ row.onepage.formFields and row.visitors > 0 ? (row.measured / row.visitors * 100)|number_format(1, ',', ' ') ~ ' %' : '—' }}</td>
+                            <td class="bo-muted">
+                                {% for source, count in row.sources|slice(0, 5, true) %}
+                                    <div>{{ { direct: 'Accès direct', internal: 'Depuis le site' }[source] ?? source }} : {{ count|format_number }}</div>
+                                {% else %}—{% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Aucune one-page pour le moment.</p>
+        {% endif %}
+    </div>
+{% endblock %}

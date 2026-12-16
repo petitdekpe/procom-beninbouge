@@ -17,6 +17,7 @@ use App\Repository\OnePageRepository;
 use App\Repository\PageRepository;
 use App\Repository\SiteSettingsRepository;
 use App\Security\Permission;
+use App\Service\MenuBuilder;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -41,6 +42,7 @@ final class AppExtension extends AbstractExtension implements ResetInterface
         private readonly ArticleViewRepository $articleViewRepository,
         private readonly CategoryRepository $categoryRepository,
         private readonly OnePageRepository $onePageRepository,
+        private readonly MenuBuilder $menuBuilder,
     ) {
     }
 
@@ -97,15 +99,16 @@ final class AppExtension extends AbstractExtension implements ResetInterface
             new TwigFunction('site_settings', [$this, 'siteSettings']),
             new TwigFunction('article_views', [$this, 'articleViews']),
             new TwigFunction('nav_categories', [$this, 'navCategories']),
+            new TwigFunction('site_menu', [$this->menuBuilder, 'build']),
             new TwigFunction('header_onepages', [$this, 'headerOnePages']),
             new TwigFunction('permission_groups', [Permission::class, 'grouped']),
         ];
     }
 
     /**
-     * Top-level rubriques for the public header navigation (and the
-     * homepage "Explorer" list): the menu follows the categories managed
-     * in the admin instead of a hard-coded list.
+     * Top-level rubriques for the mobile menu (and the homepage
+     * "Explorer" list): they follow the categories managed in the admin
+     * instead of a hard-coded list.
      *
      * @return list<Category>
      */

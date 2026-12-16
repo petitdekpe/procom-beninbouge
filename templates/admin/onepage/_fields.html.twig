@@ -1,0 +1,42 @@
+{# Champs du formulaire de la one-page (étape « Formulaire »). Attend : form, onepage. #}
+{% macro row(entry) %}
+    <div class="op-field" data-collection-row>
+        <div class="op-field-head">
+            <strong>Champ <span data-collection-number></span></strong>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="collection#moveUp" aria-label="Monter le champ" title="Monter">↑</button>
+            <button type="button" class="bo-btn bo-btn-muted" data-action="collection#moveDown" aria-label="Descendre le champ" title="Descendre">↓</button>
+            <button type="button" class="bo-btn bo-btn-danger" data-action="collection#remove">Retirer</button>
+        </div>
+        <div class="op-field-grid">
+            <div class="bo-form-row">{{ form_row(entry.label) }}</div>
+            <div class="bo-form-row">{{ form_row(entry.name) }}</div>
+            <div class="bo-form-row">{{ form_row(entry.type) }}</div>
+            <div class="bo-form-row">{{ form_row(entry.maxLength) }}</div>
+        </div>
+        <div class="bo-form-row">{{ form_row(entry.options) }}</div>
+        <div class="bo-form-row">{{ form_row(entry.required) }}</div>
+        {{ form_widget(entry.position) }}
+    </div>
+{% endmacro %}
+
+{% set fields = form.formFields %}
+<p class="bo-muted" style="margin:0 0 16px">Si la page contient un formulaire, déclarez ici ses champs. Une réponse est vérifiée d'après cette liste, et un champ non déclaré n'est pas enregistré. Sans champ, la page ne reçoit aucune réponse.</p>
+
+<div class="bo-form-row">{{ form_errors(fields) }}</div>
+<div data-controller="collection"
+     data-collection-index-value="{{ fields|length > 0 ? max(fields.children|keys) + 1 : 0 }}"
+     data-collection-prototype-value="{{ _self.row(fields.vars.prototype)|e('html_attr') }}">
+    <div data-collection-target="items">
+        {% for entry in fields %}{{ _self.row(entry) }}{% endfor %}
+    </div>
+    <p class="bo-empty" data-collection-target="empty">Aucun champ : cette page n'a pas de formulaire.</p>
+    <button type="button" class="bo-btn bo-btn-accent" data-action="collection#add">+ Ajouter un champ</button>
+</div>
+{% do fields.setRendered %}
+
+{% if onepage.id and onepage.formFields %}
+    <h2 style="font-size:15px;margin:28px 0 6px">Code du formulaire</h2>
+    <p class="bo-muted" style="margin:0 0 10px">Pour une page sans formulaire, collez ce code dans le HTML, puis habillez-le en CSS. Il correspond aux derniers champs enregistrés.</p>
+    {% set code %}{% include 'admin/onepage/_form_code.html.twig' with { fields: onepage.formFields } only %}{% endset %}
+    <textarea class="op-snippet" rows="14" readonly wrap="off" spellcheck="false" aria-label="Code du formulaire" onfocus="this.select()">{{ code|e('html') }}</textarea>
+{% endif %}

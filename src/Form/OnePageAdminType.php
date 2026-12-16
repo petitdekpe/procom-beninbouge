@@ -7,13 +7,16 @@ use App\Entity\OnePage;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final class OnePageAdminType extends AbstractType
 {
@@ -63,6 +66,20 @@ final class OnePageAdminType extends AbstractType
                 'required' => false,
                 'trim' => false,
                 'attr' => $code + ['rows' => 22, 'data-onepage-editor-target' => 'css'],
+            ])
+            ->add('formFields', CollectionType::class, [
+                'label' => false,
+                'entry_type' => OnePageFieldType::class,
+                'entry_options' => ['label' => false],
+                'allow_add' => true,
+                'allow_delete' => true,
+                'error_bubbling' => false,
+                'constraints' => [new Callback(static function (?array $fields, ExecutionContextInterface $context): void {
+                    $names = array_filter(array_column($fields ?? [], 'name'));
+                    if (\count($names) !== \count(array_unique($names))) {
+                        $context->addViolation('Deux champs ont le même nom dans le HTML : chaque nom doit être unique.');
+                    }
+                })],
             ])
             ->add('logoFile', FileType::class, [
                 'label' => 'Logo',

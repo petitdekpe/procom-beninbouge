@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\OnePage;
 use App\Form\OnePageAdminType;
 use App\Repository\OnePageRepository;
+use App\Repository\OnePageSubmissionRepository;
 use App\Service\ImageUploader;
 use App\Service\SeoMetadataGenerator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,10 +36,11 @@ final class OnePageController extends AbstractController
     }
 
     #[Route('', name: 'admin_onepage_index', methods: ['GET'])]
-    public function index(): Response
+    public function index(OnePageSubmissionRepository $submissionRepository): Response
     {
         return $this->render('admin/onepage/index.html.twig', [
             'onepages' => $this->onePageRepository->findBy([], ['id' => 'DESC']),
+            'responses' => $submissionRepository->countByPageAndStatus(),
         ]);
     }
 

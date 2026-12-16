@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Enum\ArticleStatus;
 use App\Entity\Enum\CommentStatus;
+use App\Entity\Enum\ContactStatus;
 use App\Repository\ActivityLogRepository;
 use App\Repository\AnnouncementRepository;
 use App\Repository\ArticleRepository;
@@ -18,6 +19,7 @@ use App\Repository\CouncilMeetingRepository;
 use App\Repository\DossierRepository;
 use App\Repository\MediaRepository;
 use App\Repository\NewsletterSubscriberRepository;
+use App\Repository\OnePageSubmissionRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\RecapRepository;
 use App\Repository\TagRepository;
@@ -52,6 +54,7 @@ final class DashboardController extends AbstractController
         private CouncilMeetingRepository $councilMeetingRepository,
         private CommentRepository $commentRepository,
         private ContactMessageRepository $contactMessageRepository,
+        private OnePageSubmissionRepository $onePageSubmissionRepository,
         private BillingRequestRepository $billingRequestRepository,
         private NewsletterSubscriberRepository $newsletterSubscriberRepository,
         private AnnouncementRepository $announcementRepository,
@@ -135,6 +138,7 @@ final class DashboardController extends AbstractController
         }
         if ($this->isGranted('contact.manage')) {
             $items[] = ['label' => 'Messages', 'count' => $this->contactMessageRepository->countUnread(), 'route' => 'admin_contact_message_index', 'params' => [], 'hint' => 'non lus'];
+            $items[] = ['label' => 'Réponses aux formulaires', 'count' => $this->onePageSubmissionRepository->count(['status' => ContactStatus::New]), 'route' => 'admin_form_response_index', 'params' => [], 'hint' => 'nouvelles'];
             $items[] = ['label' => 'Demandes de devis', 'count' => $this->billingRequestRepository->countUnread(), 'route' => 'admin_billing_request_index', 'params' => [], 'hint' => 'non lues'];
         }
 

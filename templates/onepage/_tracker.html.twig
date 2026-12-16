@@ -1,0 +1,12 @@
+{# Compte l'affichage de la one-page (App\Controller\OnePageViewController). Attend : page.
+   Après « load » : un import plus tôt gênerait l'importmap éventuel de la page. #}
+<script>
+addEventListener('load', async () => {
+  const { getVisitorId } = await import('{{ asset('visitor.js') }}');
+  const networks = { facebook: /(^|\.)(facebook\.com|fb\.me)$/, instagram: /(^|\.)instagram\.com$/, twitter: /(^|\.)(twitter\.com|x\.com|t\.co)$/, whatsapp: /(^|\.)(whatsapp\.com|wa\.me)$/, linkedin: /(^|\.)(linkedin\.com|lnkd\.in)$/, tiktok: /(^|\.)tiktok\.com$/, google: /(^|\.)google\./ };
+  const host = document.referrer ? new URL(document.referrer).hostname : '';
+  const source = new URLSearchParams(location.search).get('utm_source')
+    || (!host ? 'direct' : host === location.hostname ? 'internal' : Object.keys(networks).find((name) => networks[name].test(host)) || host.replace(/^www\./, ''));
+  navigator.sendBeacon('{{ path('app_onepage_view', { slug: page.slug }) }}', new URLSearchParams({ source, visitorId: getVisitorId() }));
+});
+</script>

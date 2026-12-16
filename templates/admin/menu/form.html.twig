@@ -1,0 +1,60 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}{{ heading }}{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-card" style="padding:28px">
+        {{ form_start(form, { attr: { class: 'bo-wizard', enctype: 'multipart/form-data' } }) }}
+            <div class="bo-wizard-head">
+                <div>
+                    <p class="bo-wizard-title">{{ heading }}</p>
+                    <div class="bo-stepper">
+                        <button type="button" class="bo-stepper-tab">Entrée</button>
+                        <span class="bo-stepper-sep">›</span>
+                        <button type="button" class="bo-stepper-tab">Icône ou logo</button>
+                    </div>
+                </div>
+                <a href="{{ path('admin_menu_index') }}" class="bo-wizard-close" title="Fermer">✕</a>
+            </div>
+
+            {{ form_errors(form) }}
+
+            <div class="bo-step">
+                <div class="bo-form-row">{{ form_row(form.label) }}</div>
+                <div class="bo-form-row">{{ form_row(form.target) }}</div>
+                <div class="bo-form-row">{{ form_row(form.url) }}</div>
+                {% if form.parent is defined %}
+                    <div class="bo-form-row">{{ form_row(form.parent) }}</div>
+                {% else %}
+                    <p class="bo-muted" style="margin:0 0 18px;font-size:13px">Cette entrée a un sous-menu : elle reste dans le menu principal.</p>
+                {% endif %}
+                <div class="bo-form-row">{{ form_row(form.enabled) }}</div>
+            </div>
+
+            <div class="bo-step">
+                <div class="bo-form-row">{{ form_row(form.icon) }}</div>
+                {% if item.image %}
+                    <div style="display:flex;gap:10px;margin-bottom:14px">
+                        <img src="{{ asset(item.image) }}" alt="Logo actuel" style="height:56px;padding:8px;border:1px solid var(--sp-border);border-radius:8px;background:#fff">
+                        {% if item.imageDark %}<img src="{{ asset(item.imageDark) }}" alt="Logo actuel pour fond sombre" style="height:56px;padding:8px;border-radius:8px;background:#111B14">{% endif %}
+                    </div>
+                {% endif %}
+                <div class="bo-form-row">{{ form_row(form.imageFile) }}</div>
+                <div class="bo-form-row">{{ form_row(form.imageDarkFile) }}</div>
+                {% if form.removeImages is defined %}<div class="bo-form-row">{{ form_row(form.removeImages) }}</div>{% endif %}
+                <div class="bo-form-row">{{ form_row(form.showLabel) }}</div>
+            </div>
+
+            {{ form_rest(form) }}
+
+            <div class="bo-wizard-footer">
+                <button type="button" class="bo-btn bo-btn-muted" data-step-prev>← Précédent</button>
+                <div style="display:flex;gap:10px">
+                    <a href="{{ path('admin_menu_index') }}" class="bo-btn bo-btn-muted">Annuler</a>
+                    <button type="button" class="bo-btn bo-btn-black" data-step-next>Suivant</button>
+                    <button type="submit" class="bo-btn bo-btn-accent" data-step-submit>Enregistrer</button>
+                </div>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

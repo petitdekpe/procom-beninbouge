@@ -24,9 +24,10 @@ final class PublicPostThrottleSubscriber implements EventSubscriberInterface
     /** Nom de route => limiteur : 'form', 'comment', 'upload' ou 'tracking'. */
     private const ROUTES = [
         'app_ad_event' => 'tracking',
+        'app_onepage_view' => 'tracking',
         'app_contact_submit' => 'form',
         'app_newsletter_subscribe' => 'form',
-        'app_vodun_days_partner' => 'comment',
+        'app_onepage_form' => 'comment',
         '_api_/users{._format}_post' => 'form',
         '_api_/submissions{._format}_post' => 'form',
         'app_comment_create' => 'comment',
@@ -74,7 +75,9 @@ final class PublicPostThrottleSubscriber implements EventSubscriberInterface
         }
 
         // Un compteur par route et par IP (clé hachée : les noms de route API contiennent « { } / »).
-        $limit = $factory->create(hash('sha256', $route.'|'.$request->getClientIp()))->consume();
+        // Les one-pages partagent une route : chacune garde son propre compteur.
+        $form = 'app_onepage_form' === $route ? '|'.$request->attributes->get('slug') : '';
+        $limit = $factory->create(hash('sha256', $route.$form.'|'.$request->getClientIp()))->consume();
         if (!$limit->isAccepted()) {
             $event->setResponse(new JsonResponse(
                 ['error' => 'Trop de demandes. Réessayez dans quelques minutes.'],

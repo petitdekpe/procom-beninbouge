@@ -24,6 +24,9 @@ class OnePage
     /** Emplacements de logo à côté du menu. */
     public const HEADER_SLOTS = [1, 2];
 
+    /** Champ piège des formulaires, réservé : un visiteur ne le voit pas, un robot le remplit. */
+    public const HONEYPOT_FIELD = 'site';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -61,6 +64,15 @@ class OnePage
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     #[Assert\Choice(choices: self::HEADER_SLOTS)]
     private ?int $headerSlot = null;
+
+    /**
+     * Champs du formulaire de la page ; null : pas de formulaire. Le HTML envoie
+     * ses données à /i/{slug}/formulaire (App\Controller\OnePageFormController).
+     *
+     * @var list<array{name: string, label: string, type: string, required: bool, options: list<string>, maxLength: ?int}>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $formFields = null;
 
     #[ORM\Column]
     private bool $published = false;
@@ -192,6 +204,35 @@ class OnePage
     public function setHeaderSlot(?int $headerSlot): static
     {
         $this->headerSlot = $headerSlot;
+
+        return $this;
+    }
+
+    /** @return list<array{name: string, label: string, type: string, required: bool, options: list<string>, maxLength: ?int}> */
+    public function getFormFields(): array
+    {
+        return $this->formFields ?? [];
+    }
+
+    /**
+     * Accepte les lignes du formulaire d'admin : « position », le rang choisi, sert à les trier.
+     *
+     * @param array<array-key, array<string, mixed>> $formFields
+     */
+    public function setFormFields(array $formFields): static
+    {
+        $rank = static fn (array $field): int => is_numeric($field['position'] ?? null) ? (int) $field['position'] : \PHP_INT_MAX;
+        usort($formFields, static fn (array $a, array $b): int => $rank($a) <=> $rank($b));
+
+        $fields = array_map(static fn (array $field): array => [
+            'name' => (string) ($field['name'] ?? ''),
+            'label' => (string) ($field['label'] ?? ''),
+            'type' => (string) ($field['type'] ?? 'text'),
+            'required' => (bool) ($field['required'] ?? false),
+            'options' => array_values($field['options'] ?? []),
+            'maxLength' => $field['maxLength'] ?? null,
+        ], $formFields);
+        $this->formFields = [] === $fields ? null : $fields;
 
         return $this;
     }

@@ -1,0 +1,12 @@
+{# Contenu d'une entrée du menu : texte, icône ou logo, seul ou avec le texte.
+   Attend : item (App\Entity\MenuItem). Les deux versions d'un logo sont dans la
+   page, le CSS montre celle du fond (.bb-menu-img, assets/styles/layout.css). #}
+{% set alt = item.labelVisible ? '' : item.label %}
+{% if item.image %}
+    <img src="{{ asset(item.image) }}" alt="{{ alt }}" class="bb-menu-img{{ item.imageDark ? ' bb-menu-img--light' }}">
+    {% if item.imageDark %}<img src="{{ asset(item.imageDark) }}" alt="{{ alt }}" class="bb-menu-img bb-menu-img--dark">{% endif %}
+{% elseif item.icon %}
+    <svg class="bb-menu-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ item.icon.svg|raw }}</svg>
+    {% if alt %}<span class="bb-sr-only">{{ alt }}</span>{% endif %}
+{% endif %}
+{% if item.labelVisible %}{{ item.label }}{% endif %}

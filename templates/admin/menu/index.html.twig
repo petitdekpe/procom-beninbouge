@@ -1,0 +1,72 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Menu{% endblock %}
+
+{% block admin_body %}
+    <style>
+        .mn-table .bo-btn{padding:8px 11px;font-size:13px}
+        .mn-visual{display:inline-grid;place-items:center;min-width:34px;height:30px;vertical-align:middle;margin-right:8px}
+        .mn-visual img{display:block;max-width:64px;max-height:30px}
+        .mn-visual svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Menu du site</h1>
+        <a href="{{ path('admin_menu_new') }}" class="bo-btn bo-btn-accent">+ Nouvelle entrée</a>
+    </div>
+    <p class="bo-muted" style="margin:-8px 0 20px">Une entrée peut ouvrir un sous-menu et être remplacée par une icône ou un logo. Les changements sont visibles immédiatement. Gardez huit entrées au plus : au-delà, le menu peut passer sur deux lignes. Le logo placé à côté du menu se règle dans la page One-pages.</p>
+
+    <div class="bo-card">
+        {% if rows|length > 0 %}
+            <table class="bo-table mn-table">
+                <thead>
+                    <tr><th>Entrée</th><th>Destination</th><th>Affichée</th><th>Ordre</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% set item = row.item %}
+                        <tr>
+                            <td style="font-weight:700;white-space:nowrap{{ item.parent ? ';padding-left:40px' }}">
+                                {% if item.parent %}<span class="bo-muted" style="font-weight:400">↳ </span>{% endif %}
+                                {% if item.image %}<span class="mn-visual"><img src="{{ asset(item.image) }}" alt=""></span>{% elseif item.icon %}<span class="mn-visual"><svg viewBox="0 0 24 24" aria-hidden="true">{{ item.icon.svg|raw }}</svg></span>{% endif %}
+                                {{ item.label }}
+                                {% if not item.labelVisible %}<span class="bo-muted" style="font-weight:400;font-size:12px"> (texte remplacé)</span>{% endif %}
+                            </td>
+                            <td class="bo-muted" style="overflow-wrap:anywhere">
+                                {% if row.href %}<a href="{{ row.href }}" target="_blank" rel="noopener">{{ row.href }}</a>
+                                {% elseif item.target %}<span style="color:var(--sp-danger-text);font-weight:700">Introuvable ou non publiée : lien masqué</span>
+                                {% else %}Titre de sous-menu{% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{{ path('admin_menu_toggle', { id: item.id }) }}">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <label class="bo-toggle">
+                                        <input type="checkbox" {{ item.enabled ? 'checked' }} onchange="this.form.requestSubmit()" aria-label="Afficher « {{ item.label }} » dans le menu">
+                                        <span class="bo-toggle-track"></span>
+                                    </label>
+                                </form>
+                            </td>
+                            <td style="white-space:nowrap">
+                                {% for direction, button in { up: ['↑', 'Monter', row.first], down: ['↓', 'Descendre', row.last] } %}
+                                    <form method="post" action="{{ path('admin_menu_move', { id: item.id, direction: direction }) }}" style="display:inline">
+                                        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                        <button type="submit" class="bo-btn bo-btn-muted" {{ button[2] ? 'disabled' }} title="{{ button[1] }}" aria-label="{{ button[1] }} « {{ item.label }} »">{{ button[0] }}</button>
+                                    </form>
+                                {% endfor %}
+                            </td>
+                            <td style="text-align:right;white-space:nowrap">
+                                {% if not item.parent %}<a href="{{ path('admin_menu_new', { parent: item.id }) }}" class="bo-btn bo-btn-muted">+ Sous-menu</a>{% endif %}
+                                <a href="{{ path('admin_menu_edit', { id: item.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
+                                <form method="post" action="{{ path('admin_menu_delete', { id: item.id }) }}" style="display:inline" onsubmit="return confirm('{{ item.parent ? 'Retirer cette entrée du menu ?' : 'Retirer cette entrée du menu, avec son sous-menu ?' }}');">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Le menu est vide.</p>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -68,8 +68,17 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     padding-block: 12px;
 }
 
+/* Le menu et, juste à côté, les logos des one-pages. */
+.bb-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
 .bb-nav {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     min-width: 0;
@@ -81,6 +90,9 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
 }
 
 .bb-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     padding: 10px 14px;
     border-radius: var(--bb-r-pill);
     white-space: nowrap;
@@ -103,7 +115,133 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     gap: 10px;
 }
 
-/* Logos des one-pages, à côté du menu (deux au plus, /admin/onepages). */
+/* Entrée avec sous-menu : le lien et la flèche forment une seule pilule. */
+.bb-nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: var(--bb-r-pill);
+}
+
+.bb-nav-item.is-active {
+    background: var(--bb-nav-active-bg);
+    color: var(--bb-nav-active-ink);
+}
+
+.bb-nav-item > a.bb-nav-link {
+    padding-right: 2px;
+}
+
+button.bb-nav-link,
+.bb-nav-caret,
+.bb-drawer-caret {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+button.bb-nav-link {
+    font: inherit;
+}
+
+.bb-nav-caret {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    padding: 0 12px 0 4px;
+    border-radius: var(--bb-r-pill);
+}
+
+.bb-nav-caret:hover {
+    color: var(--bb-hover);
+}
+
+.bb-nav-item.is-active .bb-nav-link:hover,
+.bb-nav-item.is-active .bb-nav-caret:hover {
+    color: inherit;
+}
+
+.bb-caret {
+    flex: none;
+    transition: transform .15s ease;
+}
+
+[aria-expanded="true"] > .bb-caret {
+    transform: rotate(180deg);
+}
+
+/* La marge haute fait partie du panneau : la souris le rejoint sans le fermer. */
+.bb-nav-sub {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1;
+    min-width: 100%;
+    padding-top: 10px;
+    color: var(--bb-ink);
+}
+
+.bb-nav-sub-list {
+    display: grid;
+    gap: 2px;
+    min-width: 180px;
+    padding: 6px;
+    border: 1px solid var(--bb-line);
+    border-radius: 16px;
+    background: var(--bb-raised);
+    box-shadow: var(--bb-shadow);
+}
+
+.bb-nav-sub-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.bb-nav-sub-link:hover,
+.bb-nav-sub-link[aria-current] {
+    background: var(--bb-nav-bg);
+}
+
+/* Icône ou logo d'une entrée (templates/partials/_menu_label.html.twig). */
+.bb-menu-icon {
+    flex: none;
+}
+
+.bb-menu-img {
+    display: block;
+    flex: none;
+    width: auto;
+    max-width: 120px;
+    height: 28px;
+    margin-block: -4px;
+    object-fit: contain;
+}
+
+.bb-nav-sub-link .bb-menu-img,
+.bb-drawer-link .bb-menu-img {
+    height: 36px;
+}
+
+/* L'entrée de la page en cours a un fond inversé : elle prend l'autre version du logo. */
+.bb-menu-img--light,
+.bb-nav .is-active > .bb-nav-link .bb-menu-img--dark,
+.bb-nav-link.is-active .bb-menu-img--dark {
+    display: var(--bb-img-light);
+}
+
+.bb-menu-img--dark,
+.bb-nav .is-active > .bb-nav-link .bb-menu-img--light,
+.bb-nav-link.is-active .bb-menu-img--light {
+    display: var(--bb-img-dark);
+}
+
+/* Logos des one-pages, collés au menu (deux au plus, /admin/onepages). */
 .bb-header-logo {
     display: grid;
     flex: none;
@@ -227,6 +365,15 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
         display: none;
     }
 
+    /* Le menu est dans le tiroir : les logos vont près du bouton qui l'ouvre. */
+    .bb-nav-group {
+        margin-left: auto;
+    }
+
+    .bb-header-inner {
+        gap: 10px;
+    }
+
     .bb-menu-toggle {
         display: grid;
     }
@@ -342,6 +489,38 @@ html[data-theme="dark"] .bb-site:not(.bb-site--light) .bb-logo-img--dark {
     flex: none;
     width: 32px;
     height: 32px;
+}
+
+.bb-drawer-row {
+    display: flex;
+    border-bottom: 1px solid var(--bb-line);
+}
+
+.bb-drawer-row .bb-drawer-link {
+    flex: 1;
+    border-bottom: 0;
+}
+
+.bb-drawer-caret {
+    min-width: 48px;
+    padding-inline: 15px;
+}
+
+.bb-drawer-caret.bb-drawer-link {
+    padding-left: 0;
+    text-align: left;
+}
+
+.bb-drawer-link > .bb-caret {
+    margin-left: auto;
+}
+
+.bb-drawer-sub {
+    padding-left: 18px;
+}
+
+.bb-drawer-sub .bb-drawer-link {
+    font-size: 20px;
 }
 
 .bb-drawer-link:hover,

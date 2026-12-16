@@ -1,0 +1,36 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Réponses aux formulaires{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Réponses aux formulaires</h1>
+    </div>
+    <p class="bo-muted" style="margin:-6px 0 18px">Les réponses reçues par les one-pages qui ont un formulaire.</p>
+
+    <div class="bo-card">
+        {% if onepages|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>One-page</th><th>Nouvelles</th><th>Total, hors spam</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for onepage in onepages %}
+                        {% set count = counts[onepage.id]|default({}) %}
+                        <tr>
+                            <td>
+                                <div style="font-weight:700">{{ onepage.title }}</div>
+                                <div class="bo-muted" style="font-size:11.5px">/i/{{ onepage.slug }}</div>
+                            </td>
+                            <td>{{ count.new|default(0) }}</td>
+                            <td>{{ count.new|default(0) + count.in_progress|default(0) + count.done|default(0) }}</td>
+                            <td style="text-align:right"><a href="{{ path('admin_form_response_show', { id: onepage.id }) }}" class="bo-btn bo-btn-muted">Voir les réponses</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Aucune one-page n'a de formulaire. Ses champs se déclarent dans la one-page, étape « Formulaire ».</p>
+        {% endif %}
+    </div>
+{% endblock %}

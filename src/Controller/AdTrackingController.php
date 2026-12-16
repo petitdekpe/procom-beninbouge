@@ -44,7 +44,8 @@ final class AdTrackingController extends AbstractController
         'click' => 120,
     ];
 
-    private const BOT_PATTERN = '/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|wget|python|httpclient|okhttp|postman/i';
+    /** Sert aussi à App\Controller\OnePageViewController. */
+    public const BOT_PATTERN = '/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|wget|python|httpclient|okhttp|postman/i';
 
     public function __construct(
         private HomeBannerRepository $bannerRepository,

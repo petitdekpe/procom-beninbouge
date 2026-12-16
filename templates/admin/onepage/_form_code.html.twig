@@ -1,0 +1,54 @@
+{# Code HTML à coller dans une one-page pour envoyer les champs déclarés. Attend : fields. #}
+<form id="formulaire">
+{% for field in fields %}
+{% set attrs %}{{ field.required ? ' required' }}{% if field.maxLength and field.type in ['text', 'textarea', 'tel', 'email'] %} maxlength="{{ field.maxLength }}"{% endif %}{% endset %}
+{% if field.type == 'textarea' %}
+  <label>{{ field.label }} <textarea name="{{ field.name }}"{{ attrs }}></textarea></label>
+{% elseif field.type == 'choice' %}
+  <label>{{ field.label }}
+    <select name="{{ field.name }}"{{ attrs }}>
+      <option value="">Choisir</option>
+{% for option in field.options %}
+      <option>{{ option }}</option>
+{% endfor %}
+    </select>
+  </label>
+{% elseif field.type == 'choices' %}
+  <fieldset>
+    <legend>{{ field.label }}</legend>
+{% for option in field.options %}
+    <label><input type="checkbox" name="{{ field.name }}[]" value="{{ option }}"> {{ option }}</label>
+{% endfor %}
+  </fieldset>
+{% elseif field.type == 'checkbox' %}
+  <label><input type="checkbox" name="{{ field.name }}" value="oui"{{ attrs }}> {{ field.label }}</label>
+{% else %}
+  <label>{{ field.label }} <input type="{{ field.type }}" name="{{ field.name }}"{{ attrs }}></label>
+{% endif %}
+{% endfor %}
+  <!-- Champ piège contre les robots : à garder, et à laisser invisible. -->
+  <div style="position:absolute;left:-9999px" aria-hidden="true"><input type="text" name="site" tabindex="-1" autocomplete="off"></div>
+  <p id="formulaire-message" role="status"></p>
+  <button type="submit">Envoyer</button>
+</form>
+<script>
+document.getElementById('formulaire').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector('[type=submit]');
+  const message = document.getElementById('formulaire-message');
+  button.disabled = true;
+  try {
+    const response = await fetch(`${location.pathname}/formulaire`, {
+      method: 'POST',
+      body: new URLSearchParams(new FormData(form))
+    });
+    const result = await response.json();
+    message.textContent = response.ok ? 'Merci, votre réponse est enregistrée.' : result.error;
+    if (response.ok) form.reset();
+  } catch {
+    message.textContent = "L'envoi a échoué. Vérifiez votre connexion et réessayez.";
+  }
+  button.disabled = false;
+});
+</script>

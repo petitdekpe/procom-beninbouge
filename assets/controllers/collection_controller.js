@@ -33,7 +33,7 @@ export default class extends Controller {
         holder.innerHTML = html.trim();
         const row = holder.firstElementChild;
         this.itemsTarget.appendChild(row);
-        this.refresh();
+        this.refresh(true);
         const first = row.querySelector('input');
         if (first) {
             first.focus();
@@ -69,7 +69,7 @@ export default class extends Controller {
         }
     }
 
-    // « renumber » : après un déplacement ou un retrait, les champs de rang suivent l'ordre des lignes.
+    // « renumber » : après un ajout, un déplacement ou un retrait, les champs de rang suivent l'ordre des lignes.
     // Pas à l'ouverture : un formulaire renvoyé avec une erreur garde l'ordre que l'utilisateur avait choisi.
     refresh(renumber = false) {
         const rows = this.itemsTarget.querySelectorAll('[data-collection-row]');

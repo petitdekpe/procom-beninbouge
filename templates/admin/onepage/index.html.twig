@@ -5,7 +5,10 @@
 {% block admin_body %}
     <div class="bo-page-head">
         <h1 class="bo-page-title">One-pages</h1>
-        <a href="{{ path('admin_onepage_new') }}" class="bo-btn bo-btn-accent">+ Nouvelle one-page</a>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+            {% if is_granted('stats.view') %}<a href="{{ path('admin_stats_onepages') }}" class="bo-btn bo-btn-muted">Statistiques</a>{% endif %}
+            <a href="{{ path('admin_onepage_new') }}" class="bo-btn bo-btn-accent">+ Nouvelle one-page</a>
+        </div>
     </div>
     <p class="bo-muted" style="margin:-6px 0 18px">Des pages autonomes en HTML, CSS et JavaScript. Deux d'entre elles peuvent avoir leur logo à côté du menu du site.</p>
 
@@ -33,8 +36,12 @@
                             <td class="bo-muted">{% if onepage.headerSlot %}Icône {{ onepage.headerSlot }}{{ onepage.published ? '' : ', à la publication' }}{% else %}Non{% endif %}</td>
                             <td style="text-align:right;white-space:nowrap">
                                 <a href="{{ path('app_onepage_show', { slug: onepage.slug }) }}" target="_blank" rel="noopener" class="bo-btn bo-btn-muted">{{ onepage.published ? 'Voir' : 'Aperçu' }}</a>
+                                {% set total = responses[onepage.id]|default({})|reduce((sum, count) => sum + count, 0) %}
+                                {% if (total > 0 or onepage.formFields) and is_granted('contact.manage') %}
+                                    <a href="{{ path('admin_form_response_show', { id: onepage.id }) }}" class="bo-btn bo-btn-muted">Réponses</a>
+                                {% endif %}
                                 <a href="{{ path('admin_onepage_edit', { id: onepage.id }) }}" class="bo-btn bo-btn-muted">Modifier</a>
-                                <form method="post" action="{{ path('admin_onepage_delete', { id: onepage.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer cette one-page et son logo ?');">
+                                <form method="post" action="{{ path('admin_onepage_delete', { id: onepage.id }) }}" style="display:inline" onsubmit="return confirm('Supprimer cette one-page et son logo{{ total > 0 ? ', ainsi que les réponses à son formulaire (' ~ total ~ ')' }} ?');">
                                     <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
                                     <button type="submit" class="bo-btn bo-btn-danger">Supprimer</button>
                                 </form>

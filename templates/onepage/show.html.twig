@@ -29,6 +29,8 @@
         <style>
 {{ css|raw }}
         </style>
+        {% if page.published %}{{ include('onepage/_tracker.html.twig') }}{% endif %}
+
     </head>
     <body>
 {{ page.html|raw }}

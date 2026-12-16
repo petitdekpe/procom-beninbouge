@@ -9,7 +9,8 @@ framework:
             policy: fixed_window
             limit: 10
             interval: '1 hour'
-        # Commentaires et relance de paiement.
+        # Commentaires, relance de paiement et inscription des partenaires Vodun Days
+        # (une même équipe peut inscrire plusieurs entreprises).
         public_comment:
             policy: fixed_window
             limit: 20

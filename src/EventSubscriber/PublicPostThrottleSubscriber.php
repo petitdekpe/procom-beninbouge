@@ -26,6 +26,7 @@ final class PublicPostThrottleSubscriber implements EventSubscriberInterface
         'app_ad_event' => 'tracking',
         'app_contact_submit' => 'form',
         'app_newsletter_subscribe' => 'form',
+        'app_vodun_days_partner' => 'comment',
         '_api_/users{._format}_post' => 'form',
         '_api_/submissions{._format}_post' => 'form',
         'app_comment_create' => 'comment',

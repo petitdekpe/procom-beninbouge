@@ -1,0 +1,67 @@
+body{margin:0;background:#DC1A3A}
+a{color:#FBF3E4}a:hover{color:#FFFFFF}
+button:focus-visible{outline:3px solid #F4C430;outline-offset:2px}
+.page{min-height:100vh}
+.logo-bb,.logo-vd{animation:drop .7s cubic-bezier(.2,.8,.2,1) backwards}
+.logo-vd{animation-delay:.12s}
+.art-in{position:relative;display:flex;justify-content:center;animation:enter-left 1s .15s cubic-bezier(.2,.9,.25,1.1) backwards}
+.egun{position:relative;transform-origin:50% 100%;animation:dance 5.5s 1.2s ease-in-out infinite}
+.hand{animation:rise .7s .4s ease-out backwards}
+.date{animation:rise .7s .55s ease-out backwards}
+.card{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) backwards}
+.pane{animation:slide-in .4s cubic-bezier(.2,.8,.2,1) backwards}
+.bar{transition:background-color .45s ease}
+.btn{transition:transform .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(60,0,10,.22)}
+.btn:active{transform:translateY(0) scale(.98)}
+.err{animation:shake .4s ease}
+.dot{transform-box:fill-box;transform-origin:center;animation:beat 2.8s ease-in-out infinite}
+.cowrie{animation:float 3.6s ease-in-out infinite}
+.ok{animation:pop .6s cubic-bezier(.2,1.6,.4,1) backwards}
+.ok path{stroke-dasharray:24;animation:draw .5s .35s ease-out backwards}
+.confetti{position:absolute;top:0;width:10px;height:14px;border-radius:50%;opacity:0;animation:fall 2s ease-in forwards}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}}
+@keyframes enter-left{from{opacity:0;transform:translateX(-80px)}}
+@keyframes dance{0%,100%{transform:rotate(0) translateY(0)}20%{transform:rotate(-1.6deg) translateY(-8px)}40%{transform:rotate(0) translateY(0)}65%{transform:rotate(1.6deg) translateY(-8px)}85%{transform:rotate(0) translateY(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+@keyframes slide-in{from{opacity:0;transform:translateX(28px)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes beat{50%{transform:scale(1.28)}}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes draw{from{stroke-dashoffset:24}}
+@keyframes fall{0%{opacity:1;transform:translateY(-10px) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translateY(300px) rotate(320deg)}}
+@media (prefers-reduced-motion:reduce){.page *{animation:none !important;transition:none !important}}
+.egun{height:min(74vh,720px);max-width:100%;object-fit:contain}
+@media (max-width:900px){.egun{height:250px}.col-art{order:0}.card{padding:28px 22px !important}.hand{font-size:40px !important}.logo-bb{height:54px !important}.logo-vd{height:58px !important}}
+
+/* Formulaire */
+[hidden]{display:none !important}
+.progress-head{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#5E5E5E}
+.bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 22px}
+.bar{height:6px;border-radius:4px;background:#EFE7D8}
+.bar.on{background:#DC1A3A}
+.steps{min-height:250px;display:flex;flex-direction:column;gap:16px;margin-bottom:22px}
+.card h1,.card h2{margin:0;font-family:'League Gothic',sans-serif;font-weight:400;text-transform:uppercase;font-size:46px;line-height:1}
+.help{margin:0;font-size:14px;line-height:22px;color:#5E5E5E}
+.pane{display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input,.field textarea{width:100%;box-sizing:border-box;border:2px solid #D9D0C0;border-radius:10px;font:16px/24px Inter,system-ui,sans-serif;color:#1D1D1D}
+.field input{height:54px;padding:0 16px}
+.field textarea{height:108px;padding:14px 16px;resize:none}
+.field input:focus,.field textarea:focus{border-color:#DC1A3A;outline:3px solid #F4C430}
+.count{font-size:12px;color:#5E5E5E;text-align:right}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:#DC1A3A}
+.hp{position:absolute;left:-9999px}
+.alert{min-height:18px}
+.alert p{margin:0;font-size:13px;font-weight:600;color:#B0102C}
+.actions{display:flex;gap:12px}
+.btn{height:54px;padding:0 22px;border-radius:10px;cursor:pointer;font-family:Inter,system-ui,sans-serif;font-size:15px}
+.btn-main{flex-grow:1;border:0;background:#DC1A3A;color:#FFF;font-weight:700;font-size:16px}
+.btn-main:disabled{opacity:.6;cursor:wait}
+.btn-ghost{border:2px solid #D9D0C0;background:#FFF;color:#1D1D1D;font-weight:600}
+.done{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:24px 0}
+.done p{margin:0;font-size:15px;line-height:24px}
+.ok{width:76px;height:76px;border-radius:50%;background:#127A69;display:flex;align-items:center;justify-content:center}

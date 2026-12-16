@@ -273,6 +273,10 @@ final class OnePageTest extends WebTestCase
         self::assertResponseRedirects('/festival', 301);
         $this->client->request('POST', '/i/partenaires-vodun-days-2027/formulaire');
         self::assertResponseRedirects('/vodundays/formulaire', 308);
+        $this->client->request('GET', '/partenariat-vodundays');
+        self::assertResponseRedirects('/vodundays', 301);
+        $this->client->request('POST', '/partenariat-vodundays/formulaire');
+        self::assertResponseRedirects('/vodundays/formulaire', 308);
         $this->client->request('GET', '/page-inconnue');
         self::assertResponseStatusCodeSame(404);
     }

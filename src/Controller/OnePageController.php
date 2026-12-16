@@ -22,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class OnePageController extends AbstractController
 {
     /** Adresses changées après coup : ancienne => nouvelle. */
-    private const RENAMED = ['partenaires-vodun-days-2027' => 'vodundays'];
+    private const RENAMED = ['partenaires-vodun-days-2027' => 'vodundays', 'partenariat-vodundays' => 'vodundays'];
 
     public function __construct(
         private OnePageRepository $onePageRepository,
@@ -58,7 +58,9 @@ final class OnePageController extends AbstractController
     /**
      * Les one-pages étaient à /i/{slug} : liens déjà partagés, et envois d'une
      * page restée ouverte (308 : le navigateur renvoie le formulaire tel quel).
+     * « partenariat-vodundays » a aussi été en ligne à la racine.
      */
+    #[Route('/{slug}/{action}', name: 'app_onepage_renamed', requirements: ['slug' => 'partenariat-vodundays', 'action' => 'formulaire|vue'], defaults: ['action' => null], methods: ['GET', 'POST'])]
     #[Route('/i/{slug}/{action}', name: 'app_onepage_legacy', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'action' => 'formulaire|vue'], defaults: ['action' => null], methods: ['GET', 'POST'])]
     public function legacy(Request $request, string $slug, ?string $action): Response
     {

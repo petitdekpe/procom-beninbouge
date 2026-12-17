@@ -6,6 +6,11 @@ framework:
     html_sanitizer:
         sanitizers:
             app.rich_text_sanitizer:
+                # Texte collé depuis Word, LinkedIn… : on retire ces balises mais on garde
+                # leur contenu. Sans cette liste, Symfony supprime la balise ET son texte
+                # (une annonce dont le texte est en couleur, donc en <span>, s'affichait vide).
+                # Toute autre balise (script, style, iframe…) reste supprimée avec son contenu.
+                block_elements: ['span', 'font', 'div', 'section', 'article', 'header', 'footer', 'main', 'aside', 'center', 'h1', 'h4', 'h5', 'h6', 'pre', 'code', 'small', 'big', 'mark', 'sub', 'sup', 'ins', 'del', 'strike', 'cite', 'abbr', 'time', 'label', 'figure', 'figcaption', 'dl', 'dt', 'dd', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']
                 allow_elements:
                     p: []
                     br: []

@@ -103,9 +103,42 @@ final class DocumentLibraryPageTest extends WebTestCase
         self::assertSelectorTextContains('.bb-empty', 'Aucun document publié');
     }
 
-    private function document(string $name): Document
+    public function testTruncatedDocumentLinkRedirectsToTheOnlyMatchingDocument(): void
     {
-        $document = (new Document())->setName($name)->setSlug('doc-'.bin2hex(random_bytes(6)))->setFilePath('/uploads/documents/absent.pdf')->setMimeType('application/pdf')->setSize(2048);
+        $this->document('Code de la route', 'nouvelle-loi-sur-le-code-de-la-route-loi-n-2026-18');
+        $this->document('Budget', 'loi-de-finances-2027');
+        $this->em()->flush();
+
+        foreach (['/documents/nouvelle-loi-sur-le-', '/documents/nouvelle', '/documents/nouvelle-loi-sur-le-code-de-la-route-loi-n-2026-18).'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseRedirects('/documents/nouvelle-loi-sur-le-code-de-la-route-loi-n-2026-18', 301, $url);
+        }
+    }
+
+    public function testTruncatedDocumentLinkIsNotFoundWhenAmbiguousOrHidden(): void
+    {
+        $category = (new Category())->setName('Société')->setSlug('societe')->setColor('#0B6E4F');
+        $author = (new Author())->setFirstName('Awa')->setLastName('Test')->setEmail('awa@test.bj');
+        array_map($this->em()->persist(...), [$category, $author]);
+
+        $this->document('Décret A', 'decret-2026-001');
+        $this->document('Décret B', 'decret-2026-002');
+        $this->em()->persist((new Article())
+            ->setTitle('Brouillon')->setSlug('brouillon')->setContent('Contenu')
+            ->setCategory($category)->setAuthor($author)
+            ->setStatus(ArticleStatus::Draft)
+            ->addDocument($this->document('Annexe cachée', 'annexe-confidentielle')));
+        $this->em()->flush();
+
+        foreach (['/documents/decret-2026', '/documents/annexe', '/documents/inconnu'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(404, $url);
+        }
+    }
+
+    private function document(string $name, ?string $slug = null): Document
+    {
+        $document = (new Document())->setName($name)->setSlug($slug ?? 'doc-'.bin2hex(random_bytes(6)))->setFilePath('/uploads/documents/absent.pdf')->setMimeType('application/pdf')->setSize(2048);
         $this->em()->persist($document);
 
         return $document;

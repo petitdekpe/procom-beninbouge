@@ -78,6 +78,48 @@
         {% block stylesheets %}
         {% endblock %}
 
+        {% block seasonal %}
+            {# Décor de fête (neige et guirlande à Noël, confettis au Nouvel An),
+               dessiné sur un canvas qui ne capte aucun clic : bibliothèque
+               Init Seasonal 1.0.0 (MIT, assets/lib/init-seasonal.js, sans appel
+               réseau). Elle ne tourne pas si l'appareil demande moins d'animations.
+               Turbo remplace <body> à chaque visite et emporterait le canvas : on
+               le recrée à chaque turbo:load, seulement si <body> porte
+               data-seasonal (pages publiques ; l'admin et sa page de connexion
+               redéfinissent body_attributes sans lui), et on l'enlève avant la mise
+               en cache de la page. Chargé partout pour que le passage de l'admin
+               au site par Turbo le trouve déjà là. #}
+            <script>
+                window.InitSeasonalConfig = window.InitSeasonalConfig || {
+                    themes: ['christmas', 'newyear'],
+                    amount: 18,
+                    opacity: 0.8,
+                    fps: 30,
+                    topOffset: '.bb-header',
+                    zIndex: 150,
+                    autoStart: false
+                };
+                if (!window.bbSeasonal) {
+                    window.bbSeasonal = function () {
+                        return window.__initseasonal_instance__ || (window.initSeasonal && window.initSeasonal(window.InitSeasonalConfig));
+                    };
+                    document.addEventListener('turbo:load', function () {
+                        var run = function () {
+                            var seasonal = window.bbSeasonal();
+                            if (!seasonal) { return; }
+                            if (document.body.hasAttribute('data-seasonal')) { seasonal.start(); } else { seasonal.stop(); }
+                        };
+                        if ('requestIdleCallback' in window) { requestIdleCallback(run, { timeout: 2000 }); } else { setTimeout(run, 200); }
+                    });
+                    document.addEventListener('turbo:before-cache', function () {
+                        var seasonal = window.__initseasonal_instance__;
+                        if (seasonal) { seasonal.stop(); }
+                    });
+                }
+            </script>
+            <script src="{{ asset('lib/init-seasonal.js') }}" defer></script>
+        {% endblock %}
+
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
@@ -91,8 +133,9 @@
     </head>
     {# .bb-site porte la charte publique (couleurs, thème sombre, typo). Elle
        est sur <body> et non <html> : Turbo remplace <body> à chaque visite
-       mais garde <html>, et l'admin (qui étend ce gabarit) ne doit pas en hériter. #}
-    <body{% block body_attributes %} class="bb-site"{% endblock %}>
+       mais garde <html>, et l'admin (qui étend ce gabarit) ne doit pas en hériter.
+       data-seasonal : le décor de fête peut s'afficher (block seasonal). #}
+    <body{% block body_attributes %} class="bb-site" data-seasonal{% endblock %}>
         {% block body %}{% endblock %}
     </body>
 </html>

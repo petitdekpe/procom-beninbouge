@@ -70,11 +70,16 @@ final class DocumentController extends AbstractController
     #[Route('/documents/{slug}', name: 'app_document_download', methods: ['GET'])]
     public function download(
         Request $request,
-        #[MapEntity(mapping: ['slug' => 'slug'])] Document $document,
+        string $slug,
+        #[MapEntity(mapping: ['slug' => 'slug'])] ?Document $document,
         DocumentLibrary $documentLibrary,
         DocumentRepository $documentRepository,
         HumanRequestDetector $humanRequest,
     ): Response {
+        if (null === $document) {
+            return $this->redirectTruncatedLink($slug, $documentRepository);
+        }
+
         $path = $documentLibrary->absolutePath($document);
         if (!is_file($path)) {
             throw $this->createNotFoundException('Fichier introuvable.');
@@ -94,5 +99,22 @@ final class DocumentController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * Lien coupé dans un post ou un message (« /documents/nouvelle-loi-sur-le- »),
+     * ou suivi d'une ponctuation collée (« …-18). ») : 301 vers le seul document
+     * public dont le slug commence ainsi. Plusieurs candidats ou aucun : 404.
+     */
+    private function redirectTruncatedLink(string $slug, DocumentRepository $documentRepository): Response
+    {
+        // Un slug ne contient que [a-z0-9-] : on coupe au premier autre caractère.
+        $prefix = (string) preg_replace('/[^a-z0-9-].*$/s', '', strtolower($slug));
+        $document = $documentRepository->findPublicBySlugPrefix($prefix);
+        if (null === $document) {
+            throw $this->createNotFoundException('Document introuvable.');
+        }
+
+        return $this->redirectToRoute('app_document_download', ['slug' => $document->getSlug()], Response::HTTP_MOVED_PERMANENTLY);
     }
 }

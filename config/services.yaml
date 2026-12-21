@@ -7,6 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Adresse canonique du site (App\EventSubscriber\CanonicalUrlSubscriber) quand
+    # la variable CANONICAL_URL n'est pas définie. Vide : URL générées sur l'hôte demandé.
+    app.canonical_url_default: ''
+
+when@prod:
+    parameters:
+        app.canonical_url_default: 'https://beninbouge.bj'
 
 services:
     # default configuration for services in *this* file

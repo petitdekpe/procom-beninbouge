@@ -9,6 +9,7 @@ use App\Entity\OnePageSubmission;
 use App\Repository\OnePageRepository;
 use App\Repository\OnePageSubmissionRepository;
 use App\Service\ActivityLogger;
+use App\Service\FormResponsePdf;
 use App\Service\FormResponseSpreadsheet;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Réponses aux formulaires des one-pages, page par page, avec export Excel.
+ * Réponses aux formulaires des one-pages, page par page, avec export Excel et PDF.
  * Même droit d'accès que « Messages » : elles contiennent des coordonnées.
  */
 #[IsGranted('contact.manage')]
@@ -86,7 +87,23 @@ final class FormResponseController extends AbstractController
         ]);
     }
 
-    #[Route('/reponse/{id}/status', name: 'admin_form_response_status', requirements: ['id' => '\d+'], methods: ['POST'])]
+    /** Les réponses affichées (même filtre), en PDF : paysage si le tableau est trop large. */
+    #[Route('/{id}/export.pdf', name: 'admin_form_response_export_pdf', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function exportPdf(Request $request, OnePage $page, FormResponsePdf $pdf): Response
+    {
+        $status = ContactStatus::tryFrom($request->query->getString('statut'));
+        $submissions = $this->submissionRepository->findForPage($page, $status);
+
+        $content = $pdf->render($page, $this->columns($page, $submissions), $submissions, $status, new \DateTimeImmutable());
+
+        return new Response($content, Response::HTTP_OK, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, \sprintf('reponses-%s-%s.pdf', $page->getSlug(), date('Y-m-d'))),
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    #[Route('/reponse/{id}/status',name: 'admin_form_response_status', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function status(Request $request, OnePageSubmission $submission): Response
     {
         $status = ContactStatus::tryFrom($request->request->getString('status'));

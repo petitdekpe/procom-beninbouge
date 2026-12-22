@@ -1,0 +1,98 @@
+{#
+   Réponses d'un formulaire en PDF (App\Service\FormResponsePdf), au style de
+   l'admin : fond gris, cartes blanches, titres en Anton, texte en Manrope.
+   dompdf ne connaît ni flex ni grid ni variables CSS : mise en page en tableaux
+   et couleurs écrites en dur (mêmes valeurs que admin/layout.html.twig).
+   Aucune police sous 9 pt.
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Réponses : {{ onepage.title }}</title>
+    <style>
+        @font-face{font-family:'Anton';font-weight:normal;src:url('{{ fontDir }}/anton-regular.ttf') format('truetype')}
+        @font-face{font-family:'Manrope';font-weight:normal;src:url('{{ fontDir }}/manrope-regular.ttf') format('truetype')}
+        @font-face{font-family:'Manrope';font-weight:bold;src:url('{{ fontDir }}/manrope-bold.ttf') format('truetype')}
+        @font-face{font-family:'ManropeX';font-weight:normal;src:url('{{ fontDir }}/manrope-extrabold.ttf') format('truetype')}
+
+        @page{margin:32pt 32pt 44pt}
+        body{margin:0;font-family:'Manrope';font-size:10pt;line-height:1;color:#0a0a0a}
+        .page-bg{position:fixed;top:-32pt;left:-32pt;width:{{ pageWidth }}pt;height:{{ pageHeight }}pt;background:#f6f6f7;z-index:-1}
+        .footer{position:fixed;left:0;bottom:-26pt;font-size:9.5pt;color:#6a6a6e}
+
+        table{width:100%;border-collapse:collapse}
+
+        .topbar{background:#fff;border:1pt solid #e5e5e6;border-radius:10pt;padding:10pt 16pt;margin-bottom:16pt}
+        .topbar td{vertical-align:middle}
+        .logo{height:30pt;width:79pt}
+        .brand{font-family:'ManropeX';font-size:10pt;text-transform:uppercase;letter-spacing:.6pt;color:#6a6a6e;border-left:1pt solid #e5e5e6;padding-left:10pt}
+        .generated{text-align:right;font-size:10pt;color:#6a6a6e}
+
+        h1{font-family:'Anton';font-weight:normal;font-size:26pt;line-height:1.1;margin:0}
+        .pill{display:inline-block;background:#0a0a0a;color:#fff;font-weight:bold;font-size:10pt;border-radius:11pt;padding:4pt 12pt;margin:6pt 6pt 0 0}
+        .pill-muted{background:#e5e5e6;color:#0a0a0a}
+        .gap{height:14pt}
+
+        .list{border:1pt solid #e5e5e6}
+        .list thead{display:table-header-group}
+        .list tr{page-break-inside:avoid}
+        .list th{font-family:'ManropeX';font-weight:normal;font-size:9.5pt;text-transform:uppercase;letter-spacing:.3pt;color:#6a6a6e;text-align:left;vertical-align:bottom;padding:7pt 6pt;background:#fff;border-bottom:1pt solid #e5e5e6;word-wrap:break-word}
+        .list td{font-size:{{ compact ? '9' : '10' }}pt;line-height:1.2;padding:6pt;background:#fff;border-bottom:1pt solid #f1f1f2;vertical-align:top;word-wrap:break-word;white-space:pre-line}
+        .list tr.alt td{background:#fafafa}
+        .nowrap{white-space:nowrap}
+        .muted{color:#6a6a6e}
+        .status{font-weight:bold;white-space:nowrap}
+        .status-new{color:#0a0a0a}
+        .status-in_progress{color:#9a6700}
+        .status-done{color:#1a7f37}
+        .status-spam{color:#b42318}
+        .empty{background:#fff;border:1pt solid #e5e5e6;border-radius:10pt;padding:20pt;text-align:center;color:#6a6a6e}
+    </style>
+</head>
+<body>
+    <div class="page-bg"></div>
+    <div class="footer">{{ site_settings().siteName }} · Réponses : {{ onepage.title }}</div>
+
+    <div class="topbar">
+        <table>
+            <tr>
+                <td style="width:92pt"><img class="logo" src="{{ logo }}" alt=""></td>
+                <td><span class="brand">Réponses aux formulaires</span></td>
+                <td class="generated">Export généré le {{ generatedAt|date('d/m/Y à H:i', generatedAt.timezone) }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <h1>{{ onepage.title }}</h1>
+    <div>
+        <span class="pill">{{ status ? status.label : 'Toutes les réponses' }}</span><span class="pill pill-muted">{{ submissions|length }} {{ submissions|length > 1 ? 'réponses' : 'réponse' }}</span>{% if not status %}<span class="pill pill-muted">Spam exclu</span>{% endif %}
+    </div>
+    <div class="gap"></div>
+
+    {% if submissions|length > 0 %}
+        <table class="list">
+            <thead>
+                <tr>
+                    <th class="nowrap">Date</th>
+                    {% for label in columns %}<th>{{ label }}</th>{% endfor %}
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for submission in submissions %}
+                    <tr{{ loop.index is even ? ' class="alt"' }}>
+                        <td class="muted">{{ submission.createdAt|date('d/m/Y') }}<br>{{ submission.createdAt|date('H:i') }}</td>
+                        {% for name in columns|keys %}
+                            <td>{{ submission.answers[name]|default('') }}</td>
+                        {% endfor %}
+                        <td><span class="status status-{{ submission.status.value }}">{{ submission.status.label }}</span></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty">{{ status ? 'Aucune réponse avec ce statut.' : 'Aucune réponse pour le moment.' }}</div>
+    {% endif %}
+</body>
+</html>

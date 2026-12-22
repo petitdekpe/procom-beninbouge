@@ -9,6 +9,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:10px">
             <a href="{{ path('admin_form_response_index') }}" class="bo-btn bo-btn-muted">Tous les formulaires</a>
             {% if submissions|length > 0 %}
+                <a href="{{ path('admin_form_response_export_pdf', { id: onepage.id, statut: filter }) }}" class="bo-btn bo-btn-accent" data-turbo="false">Exporter en PDF</a>
                 <a href="{{ path('admin_form_response_export', { id: onepage.id, statut: filter }) }}" class="bo-btn bo-btn-accent" data-turbo="false">Exporter en Excel</a>
             {% endif %}
         </div>
@@ -43,7 +44,7 @@
                             <td style="white-space:nowrap">
                                 <form method="post" action="{{ path('admin_form_response_status', { id: submission.id, statut: filter }) }}">
                                     <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
-                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Statut de la réponse du {{ submission.createdAt|date('d/m/Y H:i') }}">
+                                    <select name="status" class="bo-select" onchange="this.form.requestSubmit()" aria-label="Statut de la réponse du {{ submission.createdAt|date('d/m/Y H:i') }}">
                                         {% for item in statuses %}
                                             <option value="{{ item.value }}"{{ item == submission.status ? ' selected' }}>{{ item.label }}</option>
                                         {% endfor %}

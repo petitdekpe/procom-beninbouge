@@ -74,7 +74,7 @@
                             <td style="white-space:nowrap;vertical-align:top">
                                 <form method="post" action="{{ path('admin_billing_request_status', { id: billing.id, filter: filter }) }}">
                                     <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
-                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Qualification de la demande de {{ billing.fullName }}">
+                                    <select name="status" class="bo-select" onchange="this.form.requestSubmit()" aria-label="Qualification de la demande de {{ billing.fullName }}">
                                         {% for status in statuses %}
                                             <option value="{{ status.value }}"{{ status == billing.status ? ' selected' }}>{{ status.label }}</option>
                                         {% endfor %}

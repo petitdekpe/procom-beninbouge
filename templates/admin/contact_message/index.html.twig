@@ -38,7 +38,7 @@
                             <td style="white-space:nowrap">
                                 <form method="post" action="{{ path('admin_contact_message_status', { id: message.id, filter: filter }) }}">
                                     <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
-                                    <select name="status" class="bo-select" onchange="this.form.submit()" aria-label="Qualification du message de {{ message.fullName }}">
+                                    <select name="status" class="bo-select" onchange="this.form.requestSubmit()" aria-label="Qualification du message de {{ message.fullName }}">
                                         {% for status in statuses %}
                                             <option value="{{ status.value }}"{{ status == message.status ? ' selected' }}>{{ status.label }}</option>
                                         {% endfor %}

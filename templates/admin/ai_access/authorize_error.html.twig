@@ -1,0 +1,9 @@
+{% extends 'admin/security/_auth_layout.html.twig' %}
+
+{% block auth_title %}Autorisation impossible{% endblock %}
+
+{% block auth_body %}
+    <h1 class="bb-display bb-auth-title" style="font-size:clamp(30px,7vw,44px)">Autorisation <span class="bb-accent-forest">impossible</span></h1>
+    <p class="bb-auth-alert bb-auth-alert--error" role="alert">{{ message }}</p>
+    <p class="bb-auth-foot"><a href="{{ path('admin_dashboard') }}">← Retour à l'administration</a></p>
+{% endblock %}

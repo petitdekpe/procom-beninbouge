@@ -1,0 +1,34 @@
+{# Accord donné à une application d'IA (App\Controller\Admin\AiAccessController::authorize). #}
+{% extends 'admin/security/_auth_layout.html.twig' %}
+
+{% block auth_title %}Autoriser {{ client.name }}{% endblock %}
+
+{% block auth_body %}
+    <h1 class="bb-display bb-auth-title" style="font-size:clamp(30px,7vw,44px)">Autoriser <span class="bb-accent-forest">{{ client.name }}</span> ?</h1>
+    <p class="bb-auth-lead">
+        Cette application d'IA demande à agir sur Bénin Bouge <strong>en votre nom</strong>
+        ({{ app.user.displayName }}). Ce qu'elle fera apparaîtra sous votre signature.
+    </p>
+
+    <div style="width:100%;text-align:left;border:1px solid var(--bb-line);border-radius:var(--bb-r-md);padding:16px 18px">
+        <p style="margin:0 0 8px;font-weight:700">Elle pourra :</p>
+        <ul style="margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45">
+            {% for capability in capabilities %}<li>{{ capability }}</li>{% endfor %}
+        </ul>
+        <p style="margin:12px 0 0;color:var(--bb-ink-muted);font-size:14px;line-height:1.45">
+            Elle ne pourra ni supprimer définitivement, ni gérer les comptes, ni modifier les réglages du site.
+            Vous retirez cet accès quand vous voulez, depuis « Accès IA » dans l'administration.
+        </p>
+    </div>
+
+    <p style="margin:0;color:var(--bb-ink-muted);font-size:14px">Retour vers <strong>{{ redirectHost }}</strong> après votre choix.</p>
+
+    <form method="post" action="{{ path('admin_ai_authorize') }}" class="bb-auth-form" data-turbo="false">
+        <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+        {% for name, value in fields %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+        <button type="submit" name="decision" value="allow" class="bb-btn bb-btn--cta bb-btn--block">Autoriser</button>
+        <button type="submit" name="decision" value="deny" class="bb-btn bb-btn--ghost bb-btn--block">Refuser</button>
+    </form>
+{% endblock %}

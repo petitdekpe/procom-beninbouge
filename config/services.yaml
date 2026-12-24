@@ -10,6 +10,10 @@ parameters:
     # Adresse canonique du site (App\EventSubscriber\CanonicalUrlSubscriber) quand
     # la variable CANONICAL_URL n'est pas définie. Vide : URL générées sur l'hôte demandé.
     app.canonical_url_default: ''
+    # Hôtes HTTPS où une application d'IA peut renvoyer après autorisation
+    # (App\Security\Ai\RedirectUriPolicy), si AI_OAUTH_REDIRECT_HOSTS n'est pas
+    # définie. Les adresses locales (localhost) sont toujours admises.
+    app.ai_redirect_hosts_default: 'claude.ai,claude.com'
 
 when@prod:
     parameters:

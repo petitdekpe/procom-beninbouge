@@ -41,7 +41,9 @@ final class MaintenanceModeSubscriber implements EventSubscriberInterface
 
         $path = $event->getRequest()->getPathInfo();
 
-        if (str_starts_with($path, '/admin') || str_starts_with($path, '/api')) {
+        // Administration, API et accès des applications d'IA (MCP, OAuth) restent ouverts.
+        if (str_starts_with($path, '/admin') || str_starts_with($path, '/api')
+            || '/mcp' === $path || str_starts_with($path, '/oauth/') || str_starts_with($path, '/.well-known/oauth-')) {
             return;
         }
 

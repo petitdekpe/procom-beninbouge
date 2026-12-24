@@ -1,0 +1,54 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Accès IA{% endblock %}
+
+{% block admin_body %}
+    <div class="bo-page-head">
+        <h1 class="bo-page-title">Accès IA</h1>
+    </div>
+
+    <div class="bo-card" style="padding:28px;max-width:760px;margin-bottom:18px">
+        <h2 style="margin:0 0 6px;font-size:17px">Brancher Claude sur le site</h2>
+        {% if canUse %}
+            <p class="bo-muted" style="margin:0 0 14px">Claude peut alors lire et rédiger des articles, les faire avancer dans le circuit et modérer, <strong>en votre nom et avec vos droits</strong>, rien de plus.</p>
+            <ol style="margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.5">
+                <li>Dans claude.ai (ou l'application Claude) : <strong>Paramètres → Connecteurs → Ajouter un connecteur personnalisé</strong>.</li>
+                <li>Nom : <strong>Bénin Bouge</strong>. Adresse du serveur :
+                    <code style="display:block;margin-top:6px;padding:8px 10px;background:var(--sp-bg);border-radius:8px;font-size:14px;font-weight:700;word-break:break-all;user-select:all">{{ mcpUrl }}</code>
+                </li>
+                <li>Cliquez sur <strong>Se connecter</strong> : connectez-vous ici avec votre compte, puis <strong>Autoriser</strong>.</li>
+            </ol>
+            <p class="bo-muted" style="margin:14px 0 0">Avec Claude Code : <code>claude mcp add --transport http benin-bouge {{ mcpUrl }}</code>, puis <code>/mcp</code> pour se connecter.</p>
+        {% else %}
+            <p class="bo-muted" style="margin:0">Votre compte n'a accès à aucune fonction de la rédaction : il ne peut pas autoriser d'application.</p>
+        {% endif %}
+    </div>
+
+    <div class="bo-card">
+        {% if grants|length > 0 %}
+            <table class="bo-table">
+                <thead>
+                    <tr><th>Application</th>{% if showUsers %}<th>Compte</th>{% endif %}<th>Autorisée le</th><th>Dernier usage</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for grant in grants %}
+                        <tr>
+                            <td style="font-weight:700">{{ grant.client.name }}</td>
+                            {% if showUsers %}<td>{{ grant.user.displayName }} <span class="bo-muted">{{ grant.user.email }}</span></td>{% endif %}
+                            <td class="bo-muted">{{ grant.createdAt|date('d/m/Y H:i') }}</td>
+                            <td class="bo-muted">{{ grant.lastUsedAt|date('d/m/Y H:i') }}</td>
+                            <td style="text-align:right;white-space:nowrap">
+                                <form method="post" action="{{ path('admin_ai_revoke', { id: grant.id }) }}" style="display:inline" onsubmit="return confirm('Retirer cet accès ? L\'application devra être autorisée de nouveau.');">
+                                    <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger">Retirer l'accès</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="bo-empty">Aucune application d'IA n'est autorisée{{ showUsers ? '' : ' sur votre compte' }}.</p>
+        {% endif %}
+    </div>
+{% endblock %}

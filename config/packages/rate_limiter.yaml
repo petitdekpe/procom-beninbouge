@@ -34,3 +34,14 @@ framework:
             policy: fixed_window
             limit: 300
             interval: '10 minutes'
+        # Serveur OAuth des applications d'IA (App\Controller\Ai\OAuthController),
+        # par IP. Claude passe par les serveurs d'Anthropic : toute la rédaction
+        # partage alors une même adresse, d'où des plafonds larges.
+        ai_oauth_register:
+            policy: fixed_window
+            limit: 30
+            interval: '1 hour'
+        ai_oauth_token:
+            policy: fixed_window
+            limit: 120
+            interval: '10 minutes'

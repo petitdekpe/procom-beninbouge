@@ -37,6 +37,25 @@ security:
             user_checker: App\Security\UserChecker
             access_token:
                 token_handler: App\Security\Mobile\MobileTokenHandler
+        # Serveur OAuth des applications d'IA (App\Controller\Ai\OAuthController) :
+        # découverte, inscription, jetons. Chaque requête y est vérifiée par le
+        # contrôleur ; l'accord, lui, se donne connecté à l'admin (pare-feu « main »).
+        ai_oauth:
+            pattern: ^/(\.well-known/oauth-|oauth/)
+            security: false
+        # Serveur MCP (App\Controller\Ai\McpController) : jeton OAuth révocable,
+        # l'IA agit au nom de la personne qui l'a autorisée. Sans jeton valide,
+        # 401 avec l'adresse de la description OAuth (App\Security\Ai\AiAuthenticationResponder).
+        mcp:
+            pattern: ^/mcp$
+            lazy: false
+            stateless: true
+            provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            entry_point: App\Security\Ai\AiAuthenticationResponder
+            access_token:
+                token_handler: App\Security\Ai\AiTokenHandler
+                failure_handler: App\Security\Ai\AiAuthenticationResponder
         # API Platform (/api/…) : routes déclarées « sans état », donc pare-feu sans
         # session. L'authentification HTTP Basic y reste possible (comme avant) pour
         # les comptes SANS double authentification : sinon elle la contournerait
@@ -96,6 +115,8 @@ security:
         - { path: ^/api/mobile/v1/login$, roles: PUBLIC_ACCESS }
         # « admin.access » : au moins une permission (App\Security\PermissionVoter).
         - { path: ^/api/mobile/, roles: admin.access }
+        # Serveur MCP : jeton obligatoire. Les permissions sont vérifiées outil par outil.
+        - { path: ^/mcp$, roles: IS_AUTHENTICATED }
         # Connexion : publique. Saisie du code de la double authentification :
         # réservée à qui vient de donner son mot de passe.
         - { path: ^/admin/connexion$, roles: PUBLIC_ACCESS }

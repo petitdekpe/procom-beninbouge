@@ -4,7 +4,7 @@
    ordinateur ; vidéo puis texte empilés sur mobile.
    Styles : .bb-recap* dans assets/styles/content.css. #}
 {% set recapUrl = url('app_recap_show', { slug: recap.slug }) %}
-{% set metaDescription = (recap.metaDescription ?: recap.content)|excerpt(180) %}
+{% set metaDescription = (recap.metaDescription ?: recap.content)|excerpt(155) %}
 
 {% block title %}{{ recap.metaTitle ?: recap.title }} | {{ site_settings().siteName }}{% endblock %}
 
@@ -52,7 +52,7 @@
                                     allowfullscreen
                                     referrerpolicy="strict-origin-when-cross-origin"></iframe>
                         {% else %}
-                            <video controls playsinline preload="metadata"{% if recap.coverImage %} poster="{{ recap.coverImage }}"{% endif %}>
+                            <video controls playsinline preload="{{ recap.coverImage ? 'none' : 'metadata' }}"{% if recap.coverImage %} poster="{{ recap.coverImage }}"{% endif %}>
                                 <source src="{{ recap.videoFileUrl }}">
                                 Votre navigateur ne peut pas lire cette vidéo.
                             </video>

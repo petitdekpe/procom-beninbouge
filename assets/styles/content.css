@@ -502,6 +502,19 @@
     max-height: min(82vh, 760px);
 }
 
+/* Dimensions connues (templates/article/show.html.twig) : même rendu, mais
+   la largeur du cadre est calculée avant le chargement de l'image (sa
+   largeur réelle, la colonne, ou la hauteur maximale × le ratio), et
+   l'image en déduit sa hauteur : rien ne bouge quand elle arrive. */
+.bb-article-cover-frame--sized {
+    width: min(100%, var(--bb-cover-w), calc(min(82vh, 760px) * var(--bb-cover-ratio)));
+}
+
+.bb-article-cover-frame--sized img {
+    width: 100%;
+    max-height: none;
+}
+
 /* Colonne de lecture. */
 .bb-prose {
     max-width: 720px;

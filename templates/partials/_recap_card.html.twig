@@ -1,15 +1,15 @@
 {# Carte Récap : visuel vertical 9:16 avec bouton lecture, rubrique et titre.
    La carte entière est un lien vers la page du récap.
    Attend : recap (App\Entity\Recap). Optionnel : isNew (badge « Nouveau »).
-   Styles : .bb-recap-card* dans assets/styles/home.css. #}
+   Styles : .bb-recap-card* dans assets/styles/home.css.
+   La vidéo elle-même n'est jamais chargée ici (un MP4 pèse plusieurs Mo) :
+   elle se lit sur la page du récap. Sans couverture, la carte garde son fond
+   de couleur ; « php bin/console app:recap:generate-covers » en crée une. #}
 {% set thumb = recap.thumbnail %}
 <a href="{{ path('app_recap_show', { slug: recap.slug }) }}" class="bb-recap-card"{% if recap.category %} style="--bb-cat:{{ recap.category.color }}"{% endif %}>
     <span class="bb-recap-card-media">
         {% if thumb %}
-            <img src="{{ thumb }}" alt="" loading="lazy">
-        {% elseif recap.videoFileUrl %}
-            {# Fichier sans couverture : la première image de la vidéo fait office de visuel. #}
-            <video src="{{ recap.videoFileUrl }}#t=0.1" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>
+            <img src="{{ thumb|thumb(480) }}" alt="{{ recap.title }}" loading="lazy">
         {% endif %}
     </span>
     {% if isNew|default(false) %}

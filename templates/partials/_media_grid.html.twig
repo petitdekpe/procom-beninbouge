@@ -9,7 +9,7 @@
             <li>
                 <a href="{{ mediaLink ?: '#' }}" class="bb-media-card"{% if not item.article %} target="_blank" rel="noopener"{% endif %}>
                     <span class="bb-media-thumb bb-placeholder">
-                        {% if item.effectiveThumbnail or item.imageUrl %}<img src="{{ item.effectiveThumbnail ?: item.imageUrl }}" alt="" loading="lazy">{% endif %}
+                        {% if item.effectiveThumbnail or item.imageUrl %}<img src="{{ item.effectiveThumbnail ?: item.imageUrl }}" alt="{{ item.title }}" loading="lazy">{% endif %}
                         <span class="bb-chip bb-chip--black bb-media-type">{{ typeLabels[item.type.value] ?? item.type.value }}</span>
                     </span>
                     <span class="bb-media-title">{{ item.title ?: 'Sans titre' }}</span>

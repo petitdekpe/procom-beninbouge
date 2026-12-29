@@ -3,9 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Article;
-use App\Entity\ArticleView;
 use App\Entity\Category;
 use App\Entity\Enum\ArticleStatus;
+use App\Entity\Enum\ArticleType;
 use App\Entity\Tag;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -103,6 +103,31 @@ class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
+     * Articles de la rédaction publiés depuis $since, les plus récents
+     * d'abord : le sitemap Google News (App\Controller\SitemapController).
+     * Les publi-reportages n'y figurent pas, Google News n'accepte que
+     * l'information.
+     *
+     * @return list<Article>
+     */
+    public function findNewsPublishedSince(\DateTimeImmutable $since, int $limit = 1000): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.status = :status')
+            ->andWhere('a.type = :type')
+            ->andWhere('a.publishedAt >= :since')
+            ->andWhere('a.publishedAt <= :now')
+            ->setParameter('status', ArticleStatus::Published)
+            ->setParameter('type', ArticleType::Editorial)
+            ->setParameter('since', $since)
+            ->setParameter('now', new \DateTimeImmutable())
+            ->orderBy('a.publishedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Published articles marked "featured" ("À la une"), most recent
      * first — feeds the homepage hero slider (App\Controller\HomeController).
      * Backfills with the latest published articles when there aren't
@@ -129,35 +154,6 @@ class ArticleRepository extends ServiceEntityRepository
         $excludedIds = array_map(static fn (Article $a) => $a->getId(), $featured);
 
         return array_merge($featured, $this->findLatestPublished($limit - \count($featured), $excludedIds));
-    }
-
-    /**
-     * Published articles ordered by total view count (App\Entity\ArticleView),
-     * most viewed first — feeds the homepage "Articles populaires" section.
-     * Unviewed articles (0 rows in article_view) are still included, via
-     * the left join, so a freshly published article isn't excluded outright.
-     *
-     * @param list<int> $excludedIds articles already shown elsewhere on the page
-     *
-     * @return list<Article>
-     */
-    public function findMostViewedPublished(int $limit, array $excludedIds = []): array
-    {
-        $qb = $this->createQueryBuilder('a')
-            ->addSelect('COUNT(v.id) AS HIDDEN viewsCount')
-            ->leftJoin(ArticleView::class, 'v', 'WITH', 'v.article = a')
-            ->andWhere('a.status = :status')
-            ->setParameter('status', ArticleStatus::Published)
-            ->groupBy('a.id')
-            ->orderBy('viewsCount', 'DESC')
-            ->addOrderBy('a.publishedAt', 'DESC')
-            ->setMaxResults($limit);
-
-        if ([] !== $excludedIds) {
-            $qb->andWhere('a.id NOT IN (:excludedIds)')->setParameter('excludedIds', $excludedIds);
-        }
-
-        return $qb->getQuery()->getResult();
     }
 
     /**

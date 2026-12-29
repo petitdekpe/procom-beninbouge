@@ -27,7 +27,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeController extends AbstractController
 {
     private const UNE_SIZE = 3;
-    private const MOST_READ_SIZE = 4;
     private const FIL_SIZE = 6;
     private const RECAP_SIZE = 5;
     private const CAROUSEL_SIZE = 4;
@@ -52,26 +51,13 @@ final class HomeController extends AbstractController
         $enabledTypes = array_map(static fn ($section) => $section->getType(), $homeSections);
         $isEnabled = static fn (HomeSectionType $type): bool => \in_array($type, $enabledTypes, true);
 
-        $shownIds = [];
-        $remember = static function (array $articles) use (&$shownIds): array {
-            foreach ($articles as $article) {
-                $shownIds[] = $article->getId();
-            }
-
-            return $articles;
-        };
-
-        // « La une » (ex-slider) : 3 articles à la une + les plus lus dans la même grille.
+        // « La une » (ex-slider) : 3 articles à la une.
         $une = $isEnabled(HomeSectionType::HeroSlider)
-            ? $remember($this->articleRepository->findFeaturedPublished(self::UNE_SIZE))
-            : [];
-
-        $mostRead = $isEnabled(HomeSectionType::HeroSlider) || $isEnabled(HomeSectionType::PopularArticles)
-            ? $remember($this->articleRepository->findMostViewedPublished(self::MOST_READ_SIZE, $shownIds))
+            ? $this->articleRepository->findFeaturedPublished(self::UNE_SIZE)
             : [];
 
         // « Le fil » = les derniers articles publiés du site, sans exclusion :
-        // un article à la une ou parmi les plus lus peut aussi y figurer.
+        // un article à la une peut aussi y figurer.
         $fil = $isEnabled(HomeSectionType::LatestNews)
             ? $this->articleRepository->findLatestPublished(self::FIL_SIZE)
             : [];
@@ -101,7 +87,6 @@ final class HomeController extends AbstractController
             // pendant 7 jours, puis au-dessus de « Récap » (voir home/index.html.twig).
             'council' => $this->councilRepository->findLatestPublished(),
             'une' => $une,
-            'mostRead' => $mostRead,
             'fil' => $fil,
             // Les récaps sont leur propre contenu (App\Entity\Recap), sans lien avec les articles.
             'banners' => $isEnabled(HomeSectionType::Banner)

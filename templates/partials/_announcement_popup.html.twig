@@ -22,7 +22,7 @@
                          {% if announcements|length > 1 %}role="group" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ announcements|length }}"{% endif %}>
                     {% if announcement.image %}
                         <div class="bb-ann-popup-media">
-                            <img src="{{ announcement.image }}" alt="" class="bb-ann-popup-image" data-controller="cover-fit">
+                            <img src="{{ announcement.image }}" alt="{{ announcement.title }}" class="bb-ann-popup-image" data-controller="cover-fit">
                         </div>
                     {% endif %}
                     <div class="bb-ann-popup-text">

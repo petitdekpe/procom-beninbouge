@@ -6,7 +6,7 @@
    en texte enrichi, puis articles associés. Tout est géré depuis
    l'admin. Styles : .bb-article*, .bb-prose, .bb-docs* (content.css). #}
 {% set councilUrl = url('app_council_show', { slug: council.slug }) %}
-{% set councilDescription = (council.metaDescription ?: council.visibleSummary ?: council.title)|excerpt(180) %}
+{% set councilDescription = (council.metaDescription ?: council.visibleSummary ?: council.title)|excerpt(155) %}
 
 {% block title %}{{ council.metaTitle ?: council.title }} | {{ site_settings().siteName }}{% endblock %}
 
@@ -112,7 +112,7 @@
                             <li class="bb-appointment">
                                 <span class="bb-appointment-photo{{ appointment.photo ? ' bb-appointment-photo--image' }}" aria-hidden="true">
                                     {%- if appointment.photo -%}
-                                        <img src="{{ appointment.photo }}" alt="" loading="lazy">
+                                        <img src="{{ appointment.photo }}" alt="{{ appointment.name }}" loading="lazy">
                                     {%- else -%}
                                         {{- appointment.initials -}}
                                     {%- endif -%}

@@ -1,26 +1,24 @@
 {# « La une » (section « Slider principal » de l'admin), en mosaïque au lieu
-   d'un carrousel plein écran : un grand article, deux moyens, les plus lus
-   et la tuile « Focus emploi », soit 5 à 7 contenus visibles sans défiler.
-   Attend : une (list<Article>, 3 au plus), mostRead (list<Article>),
+   d'un carrousel plein écran : un grand article, deux moyens et la tuile
+   « Focus emploi », visibles sans défiler.
+   Attend : une (list<Article>, 3 au plus),
    jobsCount (int, offres d'emploi en ligne), jobsAnnouncement (Announcement|null :
    la dernière offre d'emploi en ligne avec un visuel, montrée dans la tuile
    « Focus emploi », qui mène à la rubrique /focus-emploi).
    Les titres d'articles sont dans la police du texte (pas en capitales) ;
-   le bloc « Les plus lus » n'apparaît qu'à partir de 3 articles, sinon les
-   tuiles s'étirent. Rien n'est affiché sans article.
+   avec moins de 3 articles, les tuiles s'étirent. Rien n'est affiché sans article.
    Styles : .bb-une* dans assets/styles/home.css. #}
 {% if une|length > 0 %}
     {% set main = une|first %}
     {% set second = une[1] ?? null %}
     {% set third = une[2] ?? null %}
-    {% set showMostRead = mostRead|length >= 3 %}
     <section class="bb-container bb-une" aria-labelledby="une-title">
         <h2 id="une-title" class="bb-sr-only">À la une</h2>
-        <div class="bb-une-grid is-count-{{ une|length }}{{ showMostRead ? ' has-mostread' }}" data-controller="impression-tracker" data-impression-tracker-context-value="home_une">
+        <div class="bb-une-grid is-count-{{ une|length }}" data-controller="impression-tracker" data-impression-tracker-context-value="home_une">
 
             <a href="{{ path('app_article_show', { slug: main.slug }) }}" class="bb-une-main" data-impression-tracker-target="card" data-article-id="{{ main.id }}">
                 <div class="bb-une-main-media bb-placeholder"{% if main.category %} style="--bb-cat:{{ main.category.color }}"{% endif %}>
-                    {% if main.displayCoverImage %}<img src="{{ main.displayCoverImage }}" alt="" fetchpriority="high" data-controller="cover-fit">{% endif %}
+                    {% if main.displayCoverImage %}<img src="{{ main.displayCoverImage|thumb(960) }}" alt="{{ main.title }}" fetchpriority="high" data-controller="cover-fit">{% endif %}
                 </div>
                 <div class="bb-une-main-text">
                     {% if main.category %}<span class="bb-chip bb-chip--tomato">{{ main.category.name }}</span>{% endif %}
@@ -37,7 +35,7 @@
                         </div>
                     {% endif %}
                     <div class="bb-une-second-body">
-                        {% if second.displayCoverImage %}<span class="bb-une-second-thumb"><img src="{{ second.displayCoverImage }}" alt="" loading="lazy" data-controller="cover-fit"></span>{% endif %}
+                        {% if second.displayCoverImage %}<span class="bb-une-second-thumb"><img src="{{ second.displayCoverImage|thumb(480) }}" alt="{{ second.title }}" loading="lazy" data-controller="cover-fit"></span>{% endif %}
                         <h3 class="bb-une-second-title" style="--len:{{ second.title|length }}">{{ second.title }}</h3>
                         <span class="bb-une-pill">Lire l'article <span aria-hidden="true">→</span></span>
                     </div>
@@ -49,10 +47,6 @@
                     {% if third.category %}<span class="bb-chip">{{ third.category.name }}</span>{% endif %}
                     <h3 class="bb-une-third-title" style="--len:{{ third.title|length }}">{{ third.title }}</h3>
                 </a>
-            {% endif %}
-
-            {% if showMostRead %}
-                {{ include('partials/home_sections/_most_read.html.twig', { items: mostRead, extraClass: 'bb-une-mostread' }) }}
             {% endif %}
 
             {% set jobsArrow %}
@@ -73,7 +67,7 @@
                 </span>
                 {% if jobsAnnouncement %}
                     <span class="bb-une-jobs-media">
-                        <img src="{{ jobsAnnouncement.image }}" alt="" loading="lazy" data-controller="cover-fit">
+                        <img src="{{ jobsAnnouncement.image|thumb(640) }}" alt="{{ jobsAnnouncement.title }}" loading="lazy" data-controller="cover-fit">
                         {{ jobsArrow }}
                     </span>
                 {% else %}

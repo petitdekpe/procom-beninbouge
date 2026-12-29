@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set articleUrl = url('app_article_show', { slug: article.slug }) %}
-{% set metaDescription = (article.metaDescription ?: article.content)|excerpt(180) %}
+{% set metaDescription = (article.metaDescription ?: article.content)|excerpt(155) %}
 
 {% block title %}{{ article.metaTitle ?: article.title }} | {{ site_settings().siteName }}{% endblock %}
 
@@ -12,8 +12,14 @@
         canonicalUrl: articleUrl,
         ogType: 'article',
         ogImage: article.displayCoverImage,
-        structuredData: article.structuredData,
+        structuredData: article_structured_data(article),
     }) }}
+    {% if article.publishedAt %}<meta property="article:published_time" content="{{ article.publishedAt|date('c') }}">{% endif %}
+    {% if article.updatedAt and article.publishedAt and article.updatedAt > article.publishedAt %}<meta property="article:modified_time" content="{{ article.updatedAt|date('c') }}">{% endif %}
+    {% for section in article.allCategories %}<meta property="article:section" content="{{ section.name }}">
+    {% endfor %}
+    {% for tag in article.tags %}<meta property="article:tag" content="{{ tag.name }}">
+    {% endfor %}
     {% if article.status.value != 'published' %}<meta name="robots" content="noindex, nofollow">{% endif %}
 {% endblock %}
 
@@ -99,10 +105,21 @@
             </header>
 
             {% if article.displayCoverImage %}
+                {# Dimensions connues (image locale) : la place est réservée avant le
+                   chargement, le texte ne saute pas ; sur mobile, une version de
+                   720 px suffit (srcset). Image externe : affichage d'origine. #}
+                {% set cover = article.displayCoverImage %}
+                {% set coverSize = image_size(cover) %}
                 <figure class="bb-container bb-article-cover">
-                    <div class="bb-article-cover-frame">
-                        <img src="{{ article.displayCoverImage }}" alt="" fetchpriority="high">
-                    </div>
+                    {% if coverSize %}
+                        <div class="bb-article-cover-frame bb-article-cover-frame--sized" style="--bb-cover-w:{{ coverSize.width }}px;--bb-cover-ratio:{{ (coverSize.width / coverSize.height)|round(4) }}">
+                            <img src="{{ cover }}"{% if coverSize.width > 720 %} srcset="{{ cover|thumb(720) }} 720w, {{ cover }} {{ coverSize.width }}w" sizes="(max-width: 1180px) 100vw, 1180px"{% endif %} width="{{ coverSize.width }}" height="{{ coverSize.height }}" alt="{{ article.title }}" fetchpriority="high">
+                        </div>
+                    {% else %}
+                        <div class="bb-article-cover-frame">
+                            <img src="{{ cover }}" alt="{{ article.title }}" fetchpriority="high">
+                        </div>
+                    {% endif %}
                 </figure>
             {% endif %}
 

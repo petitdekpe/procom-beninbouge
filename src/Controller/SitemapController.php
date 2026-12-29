@@ -49,4 +49,20 @@ final class SitemapController extends AbstractController
 
         return $response;
     }
+
+    /**
+     * Sitemap Google News : les articles des 48 dernières heures, au plus
+     * 1 000 (limites fixées par Google), pour une indexation rapide.
+     */
+    #[Route('/news-sitemap.xml', name: 'app_news_sitemap', methods: ['GET'], format: 'xml')]
+    public function news(): Response
+    {
+        $response = $this->render('news_sitemap.xml.twig', [
+            'articles' => $this->articleRepository->findNewsPublishedSince(new \DateTimeImmutable('-48 hours')),
+        ]);
+
+        $response->headers->set('Content-Type', 'application/xml; charset=UTF-8');
+
+        return $response;
+    }
 }

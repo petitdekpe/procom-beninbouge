@@ -11,7 +11,7 @@
 {% block stylesheets %}
     {{ include('partials/_seo_meta.html.twig', {
         ogTitle: pageTitle,
-        metaDescription: appointment.bio|excerpt(180),
+        metaDescription: appointment.bio|excerpt(155),
         canonicalUrl: pageUrl,
         ogImage: appointment.photo ?: constant('App\\Entity\\CouncilMeeting::DEFAULT_COVER'),
     }) }}

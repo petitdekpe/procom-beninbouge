@@ -21,7 +21,8 @@
                     'url': homeUrl,
                 },
                 {
-                    '@type': 'Organization',
+                    '@type': 'NewsMediaOrganization',
+                    '@id': homeUrl ~ '#organization',
                     'name': homeSettings.siteName,
                     'url': homeUrl,
                     'logo': homeSettings.logoUrl ? absolute_url(homeSettings.logoUrl) : absolute_url(asset('images/logo-benin-bouge-noir.png')),
@@ -39,7 +40,6 @@
    templates/partials/home_sections/. Une section sans contenu n'est pas
    affichée, et un article n'apparaît qu'une fois sur la page. #}
 {% set enabledTypes = homeSections|map(s => s.type.value) %}
-{% set uneEnabled = 'hero_slider' in enabledTypes %}
 <div class="bb-home" data-controller="video-modal">
 
     {{ include('partials/_header.html.twig') }}
@@ -58,14 +58,11 @@
 
         {% for section in homeSections %}
             {% if section.type.value == 'hero_slider' %}
-                {{ include('partials/home_sections/_hero_slider.html.twig', { une: une, mostRead: mostRead, jobsCount: focusEmploiCount, jobsAnnouncement: jobsAnnouncement }) }}
+                {{ include('partials/home_sections/_hero_slider.html.twig', { une: une, jobsCount: focusEmploiCount, jobsAnnouncement: jobsAnnouncement }) }}
             {% elseif section.type.value == 'banner' %}
                 {{ include('partials/home_sections/_banner.html.twig', { banners: banners }) }}
             {% elseif section.type.value == 'latest_news' %}
                 {{ include('partials/home_sections/_latest_news.html.twig', { fil: fil }) }}
-            {% elseif section.type.value == 'popular_articles' and not uneEnabled %}
-                {# Avec « La une », les plus lus sont déjà dans sa grille. #}
-                {{ include('partials/home_sections/_popular_articles.html.twig', { popular: mostRead }) }}
             {% elseif section.type.value == 'recap' %}
                 {% if council and not councilFresh %}
                     {{ include('partials/home_sections/_council.html.twig', { council: council }) }}

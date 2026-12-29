@@ -5,7 +5,7 @@
 {% set thumb = carousel.thumbnail %}
 <a href="{{ path('app_carousel_show', { slug: carousel.slug }) }}" class="bb-carousel-card"{% if carousel.category %} style="--bb-cat:{{ carousel.category.color }}"{% endif %}>
     <span class="bb-carousel-card-media">
-        {% if thumb %}<img src="{{ thumb }}" alt="" loading="lazy">{% endif %}
+        {% if thumb %}<img src="{{ thumb|thumb(640) }}" alt="{{ carousel.title }}" loading="lazy">{% endif %}
     </span>
     {% if isNew|default(false) %}
         <span class="bb-chip bb-chip--tomato bb-carousel-card-badge">Nouveau</span>

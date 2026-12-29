@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set categoryUrl = url('app_category_show', { slug: category.slug }) %}
-{% set categoryDescription = category.metaDescription ?: (category.description ? category.description|excerpt(160) : null) %}
+{% set categoryDescription = category.metaDescription ?: (category.description ? category.description|excerpt(155) : null) %}
 
 {% block title %}{{ category.metaTitle ?: category.name }} | {{ site_settings().siteName }}{% endblock %}
 

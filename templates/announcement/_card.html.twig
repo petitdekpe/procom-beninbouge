@@ -13,7 +13,7 @@
    data-controller="ad-tracker" data-ad-tracker-target-value="announcement" data-ad-tracker-id-value="{{ announcement.id }}" data-ad-tracker-placement-value="list">
     <div class="bb-ann-card-media">
         {% if announcement.image %}
-            <img src="{{ announcement.image }}" alt="" loading="lazy" data-controller="cover-fit">
+            <img src="{{ announcement.image }}" alt="{{ announcement.title }}" loading="lazy" data-controller="cover-fit">
         {% else %}
             <span class="bb-ann-card-placeholder" aria-hidden="true">{{ announcement.organization|slice(0, 1)|upper }}</span>
         {% endif %}

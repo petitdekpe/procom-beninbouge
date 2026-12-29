@@ -1,10 +1,10 @@
-{# Pastille ronde d'un journaliste : sa photo, sinon ses initiales. Décorative
-   (le nom est toujours écrit à côté).
+{# Pastille ronde d'un journaliste : sa photo, sinon ses initiales. Masquée aux lecteurs d'écran
+   (le nom est toujours écrit à côté) ; le alt sert aux moteurs d'images.
    Attend : author (App\Entity\Author). Optionnel : class (taille, voir
    .bb-author-avatar dans assets/styles/content.css). #}
 <span class="{{ class|default('bb-author-avatar') }}" aria-hidden="true">
     {%- if author.avatar -%}
-        <img src="{{ author.avatar }}" alt="" loading="lazy">
+        <img src="{{ author.avatar }}" alt="{{ author.firstName }} {{ author.lastName }}" loading="lazy">
     {%- else -%}
         {{- (author.firstName|first ~ author.lastName|first)|upper -}}
     {%- endif -%}

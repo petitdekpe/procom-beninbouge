@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set pageUrl = url('app_page_show', { slug: page.slug }) %}
-{% set metaDescription = page.metaDescription|excerpt(180) %}
+{% set metaDescription = page.metaDescription|excerpt(155) %}
 
 {% block title %}{{ page.metaTitle ?: page.title }} | {{ site_settings().siteName }}{% endblock %}
 

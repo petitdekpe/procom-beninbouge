@@ -12,7 +12,7 @@
 {% block stylesheets %}
     {{ include('partials/_seo_meta.html.twig', {
         ogTitle: announcement.title ~ ' | ' ~ announcement.organization,
-        metaDescription: announcement.description|excerpt(160),
+        metaDescription: announcement.description|excerpt(155),
         canonicalUrl: pageUrl,
         ogImage: announcement.image,
     }) }}

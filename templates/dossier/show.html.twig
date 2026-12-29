@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set dossierUrl = url('app_dossier_show', { slug: dossier.slug }) %}
-{% set dossierDescription = dossier.metaDescription ?: (dossier.description ? dossier.description|excerpt(180) : null) %}
+{% set dossierDescription = dossier.metaDescription ?: (dossier.description ? dossier.description|excerpt(155) : null) %}
 
 {% block title %}{{ dossier.metaTitle ?: dossier.title }} | Dossier {{ site_settings().siteName }}{% endblock %}
 
@@ -29,7 +29,7 @@
         <header class="bb-container bb-dossier-hero-wrap">
             <div class="bb-dossier-hero">
                 <div class="bb-dossier-hero-media bb-placeholder" style="--bb-cat:#0E3F51">
-                    {% if dossier.coverImage %}<img src="{{ dossier.coverImage }}" alt="">{% endif %}
+                    {% if dossier.coverImage %}<img src="{{ dossier.coverImage }}" alt="{{ dossier.title }}">{% endif %}
                 </div>
                 <div class="bb-dossier-hero-text">
                     <nav class="bb-breadcrumb" aria-label="Fil d'Ariane">

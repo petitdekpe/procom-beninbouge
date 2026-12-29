@@ -29,8 +29,8 @@
 <header class="bb-header" data-controller="nav-toggle" data-action="keydown.esc@window->nav-toggle#close">
     <div class="bb-container bb-header-inner">
         <a href="{{ path('app_home') }}" class="bb-logo" aria-label="{{ settings.siteName }}, accueil">
-            <img class="bb-logo-img bb-logo-img--light" src="{{ asset('images/logo-benin-bouge-noir.png') }}" alt="" width="800" height="302">
-            <img class="bb-logo-img bb-logo-img--dark" src="{{ asset('images/logo-benin-bouge-blanc.png') }}" alt="" width="800" height="302">
+            <img class="bb-logo-img bb-logo-img--light" src="{{ asset('images/logo-benin-bouge-noir.png') }}" alt="{{ settings.siteName }}" width="800" height="302">
+            <img class="bb-logo-img bb-logo-img--dark" src="{{ asset('images/logo-benin-bouge-blanc.png') }}" alt="{{ settings.siteName }}" width="800" height="302">
         </a>
 
         <div class="bb-nav-group">

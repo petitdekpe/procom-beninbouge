@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{# Sitemap Google News (App\Controller\SitemapController::news). Le nom de
+   publication doit rester celui déclaré dans Google Publisher Center. #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+    {% set publicationName = site_settings().siteName %}
+    {% for article in articles %}
+    <url>
+        <loc>{{ url('app_article_show', { slug: article.slug }) }}</loc>
+        <news:news>
+            <news:publication>
+                <news:name>{{ publicationName }}</news:name>
+                <news:language>fr</news:language>
+            </news:publication>
+            <news:publication_date>{{ article.publishedAt|date('c') }}</news:publication_date>
+            <news:title>{{ article.title }}</news:title>
+        </news:news>
+    </url>
+    {% endfor %}
+</urlset>

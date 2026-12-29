@@ -18,6 +18,7 @@ use App\Repository\PageRepository;
 use App\Repository\SiteSettingsRepository;
 use App\Security\Permission;
 use App\Service\MenuBuilder;
+use App\Service\SeoMetadataGenerator;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -81,7 +82,7 @@ final class AppExtension extends AbstractExtension implements ResetInterface
             HomeSectionType::HeroSlider => 'Slider principal',
             HomeSectionType::Banner => 'Bannières (slider d\'images)',
             HomeSectionType::LatestNews =>'Dernières actualités',
-            HomeSectionType::PopularArticles => 'Articles populaires',
+            HomeSectionType::PopularArticles => 'Articles populaires (retirée)',
             HomeSectionType::Videos => 'Vidéos',
             HomeSectionType::Recap => 'Récap (vidéos verticales)',
             HomeSectionType::Carousel => 'Carrousels (séries d\'images)',
@@ -158,22 +159,13 @@ final class AppExtension extends AbstractExtension implements ResetInterface
 
     public function excerpt(?string $text, int $length = 140): string
     {
-        // Espace avant chaque balise pour ne pas coller les paragraphes
-        // (« fin.</p><p>Début »), puis décodage des entités de l'éditeur
-        // riche (&nbsp;, &amp;…) et espaces normalisés.
-        $text = strip_tags(str_replace('<', ' <', (string) $text));
-        $text = html_entity_decode($text, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        $text = SeoMetadataGenerator::plainText((string) $text);
 
         if ('' === $text) {
             return '';
         }
 
-        if (mb_strlen($text) <= $length) {
-            return $text;
-        }
-
-        return rtrim(mb_substr($text, 0, $length)).'…';
+        return SeoMetadataGenerator::shorten($text, $length);
     }
 
     public function frenchDate(\DateTimeInterface $date): string

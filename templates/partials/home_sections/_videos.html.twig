@@ -29,7 +29,7 @@
                            data-action="video-modal#open"
                            data-video-modal-url-param="{{ media.youtubeEmbedSrc }}">
                             <span class="bb-vrail-media">
-                                {% if media.effectiveThumbnail %}<img src="{{ media.effectiveThumbnail }}" alt="" loading="lazy">{% endif %}
+                                {% if media.effectiveThumbnail %}<img src="{{ media.effectiveThumbnail|thumb(640) }}" alt="{{ media.title }}" loading="lazy">{% endif %}
                             </span>
                             {% if media.createdAt and media.createdAt > newSince %}
                                 <span class="bb-chip bb-chip--tomato bb-vrail-badge">Nouveau</span>
